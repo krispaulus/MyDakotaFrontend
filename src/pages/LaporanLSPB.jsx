@@ -364,7 +364,16 @@ const LaporanLSPB = () => {
         { header: 'BERAT VOLUME', accessor: 'bttt_beratvol', align: 'right' },
         { header: 'VOLUME', accessor: 'bttt_ukuran', align: 'right' },
         { header: 'BERAT', accessor: 'bttt_berat', align: 'right' },
-        { header: 'NO SKB', accessor: 'noskb' }
+        {
+            header: 'TANGGAL TERIMA BTT KEMBALI',
+            accessor: 'tgl_terima_btt_kembali',
+            align: 'center',
+            render: (r) => {
+                if (!r.tgl_terima_btt_kembali) return '-';
+                const [y, m, d] = r.tgl_terima_btt_kembali.split('-');
+                return (y && m && d) ? `${d}/${m}/${y}` : r.tgl_terima_btt_kembali;
+            }
+        }
     ];
 
     const filteredData = dataList.filter(item => {

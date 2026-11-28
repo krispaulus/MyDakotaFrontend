@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Calendar, FileText, User, Layers, RefreshCw } from 'lucide-react';
+import { Search, Calendar, FileText, User, Layers, RefreshCw, Trash2 } from 'lucide-react';
 import api from '../api/axios';
 import DataTableTemplate from '../components/organisms/DataTableTemplate';
 import TambahPengembalianSuratJalan from './TambahPengembalianSuratJalan';
+import Swal from 'sweetalert2';
 
 const PengembalianSuratJalanCustomer = ({ isDarkMode = false }) => {
     const getTanggalBawaan = () => {
@@ -20,6 +21,7 @@ const PengembalianSuratJalanCustomer = ({ isDarkMode = false }) => {
     const [loading, setLoading] = useState(false);
     const [showFilter, setShowFilter] = useState(false);
     const [isFormOpen, setIsFormOpen] = useState(false);
+    const [globalSearch, setGlobalSearch] = useState('');
 
     const [filter, setFilter] = useState({
         tgl_awal: defaultTanggal.awal,
@@ -29,17 +31,18 @@ const PengembalianSuratJalanCustomer = ({ isDarkMode = false }) => {
         no_sj: ''
     });
 
-    // Ambil daftar customer untuk dropdown filter
     useEffect(() => {
         const fetchCustomers = async () => {
             try {
                 const token = localStorage.getItem('token');
-                const response = await api.get('/customer', {
+                const res = await api.get('/master/customer/active-list', {
                     headers: { Authorization: `Bearer ${token}` }
-                });
-                if (response.data && response.data.status === "success") {
-                    setCustomerOptions(response.data.data || []);
-                }
+                }).catch(() => api.get('/customer', {
+                    headers: { Authorization: `Bearer ${token}` }
+                }));
+
+                const list = res.data?.data || res.data || [];
+                setCustomerOptions(Array.isArray(list) ? list : []);
             } catch (err) {
                 console.error("Gagal memuat opsi customer:", err);
             }
@@ -84,16 +87,52 @@ const PengembalianSuratJalanCustomer = ({ isDarkMode = false }) => {
     };
 
     const handleResetFilter = () => {
-        setFilter({
+        const resetVal = {
             tgl_awal: defaultTanggal.awal,
             tgl_akhir: defaultTanggal.akhir,
             customer_name: '',
             document_id: '',
             no_sj: ''
+        };
+        setFilter(resetVal);
+    };
+
+    // Hapus / Batalkan Pengembalian SJ (Sesuai p-mkt_t_kembaliSJ_h.asp)
+    const handleDelete = (item) => {
+        const idSJ = item.mkt_t_kembalisj_id;
+        Swal.fire({
+            title: 'Batalkan Pengembalian SJ?',
+            text: `Data No. Pengembalian ${idSJ} akan dibatalkan dan status SJ dikembalikan ke belum kembali.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#e11d48',
+            confirmButtonText: 'Ya, Batalkan!'
+        }).then(async (result) => {
+            if (result.isConfirmed) {
+                try {
+                    const token = localStorage.getItem('token');
+                    await api.delete(`/marketing/kembali-sj/${encodeURIComponent(idSJ)}`, {
+                        headers: { Authorization: `Bearer ${token}` }
+                    });
+                    Swal.fire('Berhasil', `Pengembalian ${idSJ} berhasil dibatalkan.`, 'success');
+                    fetchDataPengembalian();
+                } catch (err) {
+                    Swal.fire('Gagal', err.response?.data?.message || 'Gagal membatalkan pengembalian SJ', 'error');
+                }
+            }
         });
     };
 
-    // 8 Kolom persis sistem lawas ASP
+    const filteredList = (Array.isArray(dataList) ? dataList : []).filter(item => {
+        if (!globalSearch.trim()) return true;
+        const q = globalSearch.toLowerCase();
+        return (
+            (item.mkt_t_kembalisj_id && item.mkt_t_kembalisj_id.toLowerCase().includes(q)) ||
+            (item.cust_name && item.cust_name.toLowerCase().includes(q)) ||
+            (item.mkt_t_kembalisj_keterangan && item.mkt_t_kembalisj_keterangan.toLowerCase().includes(q))
+        );
+    });
+
     const columns = [
         {
             header: 'NO. PENGEMBALIAN',
@@ -169,8 +208,8 @@ const PengembalianSuratJalanCustomer = ({ isDarkMode = false }) => {
                 const isAktif = item.mkt_t_kembalisj_aktifyn === 'Y';
                 return (
                     <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isAktif
-                            ? 'bg-emerald-100 text-emerald-700 border border-emerald-300'
-                            : 'bg-rose-100 text-rose-700 border border-rose-300'
+                        ? 'bg-emerald-100 text-emerald-700 border border-emerald-300'
+                        : 'bg-rose-100 text-rose-700 border border-rose-300'
                         }`}>
                         {isAktif ? 'Ya' : 'Tidak'}
                     </span>
@@ -204,7 +243,6 @@ const PengembalianSuratJalanCustomer = ({ isDarkMode = false }) => {
                             <input type="date" name="tgl_akhir" value={filter.tgl_akhir} onChange={handleInputChange} className="w-full h-11 px-3 border border-slate-200 rounded-xl font-bold text-indigo-600 outline-none focus:border-indigo-500" />
                         </div>
 
-                        {/* Dropdown Customer seperti sistem lawas */}
                         <div>
                             <label className="text-slate-500 uppercase block mb-1.5"><User size={12} className="inline mr-1" /> Nama Customer</label>
                             <select
@@ -214,9 +252,9 @@ const PengembalianSuratJalanCustomer = ({ isDarkMode = false }) => {
                                 className="w-full h-11 px-3 border border-slate-200 rounded-xl outline-none focus:border-indigo-500 font-semibold bg-white uppercase text-slate-700"
                             >
                                 <option value="">-- SEMUA CUSTOMER --</option>
-                                {customerOptions.map((cust) => (
-                                    <option key={cust.cust_id} value={cust.cust_name}>
-                                        {cust.cust_name.toUpperCase()}
+                                {customerOptions.map((cust, idx) => (
+                                    <option key={idx} value={cust.cust_name || cust.Cust_Name}>
+                                        {(cust.cust_name || cust.Cust_Name || '').toUpperCase()}
                                     </option>
                                 ))}
                             </select>
@@ -246,15 +284,17 @@ const PengembalianSuratJalanCustomer = ({ isDarkMode = false }) => {
                 <DataTableTemplate
                     title="PENGEMBALIAN SURAT JALAN CUSTOMER"
                     columns={columns}
-                    data={Array.isArray(dataList) ? dataList : []}
+                    data={filteredList}
                     loading={loading}
+                    searchValue={globalSearch}
+                    onSearchChange={(e) => setGlobalSearch(e.target.value)}
                     onAdd={() => setIsFormOpen(true)}
-                    onEdit={() => setIsFormOpen(true)}
-                    onDelete={() => { }}
+                    onDelete={handleDelete}
                     onFilter={() => setShowFilter(prev => !prev)}
                 />
             </div>
 
+            {/* MODAL TAMBAH (MEMANGGIL TambahPengembalianSuratJalan) */}
             {isFormOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in duration-200">
                     <div className="bg-[#f8fafc] rounded-2xl w-full max-w-5xl max-h-[90vh] overflow-y-auto shadow-2xl relative border border-slate-100 p-2 animate-in zoom-in-95 duration-200">
