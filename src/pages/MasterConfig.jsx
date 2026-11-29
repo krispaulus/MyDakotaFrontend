@@ -4,6 +4,7 @@ import DataTableTemplate from '../components/organisms/DataTableTemplate';
 import { useDarkMode } from '../context/DarkModeContext';
 import { Filter, RotateCcw, RefreshCw, X } from 'lucide-react';
 import Swal from 'sweetalert2';
+//backend : param_handler.go
 
 const MasterConfigParam = () => {
     const { isDarkMode } = useDarkMode();

@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Calendar, FileText, User, Layers, RefreshCw, Trash2 } from 'lucide-react';
+import {
+    Search, Calendar, FileText, User, Layers, RefreshCw,
+    Trash2, Edit3, Printer, Mail
+} from 'lucide-react';
 import api from '../api/axios';
 import DataTableTemplate from '../components/organisms/DataTableTemplate';
 import TambahPengembalianSuratJalan from './TambahPengembalianSuratJalan';
+import PrintKembaliSJModal from '../components/organisms/PrintKembaliSJModal';
 import Swal from 'sweetalert2';
 
 const PengembalianSuratJalanCustomer = ({ isDarkMode = false }) => {
@@ -19,8 +23,15 @@ const PengembalianSuratJalanCustomer = ({ isDarkMode = false }) => {
     const [dataList, setDataList] = useState([]);
     const [customerOptions, setCustomerOptions] = useState([]);
     const [loading, setLoading] = useState(false);
-    const [showFilter, setShowFilter] = useState(false);
+
+    // 1. Default Filter selalu terbuka (true), diklik baru tertutup
+    const [showFilter, setShowFilter] = useState(true);
+
+    // State Modal Tambah / Edit & Modal Print
     const [isFormOpen, setIsFormOpen] = useState(false);
+    const [editDocId, setEditDocId] = useState(null);
+    const [printDocId, setPrintDocId] = useState(null);
+
     const [globalSearch, setGlobalSearch] = useState('');
 
     const [filter, setFilter] = useState({
@@ -87,17 +98,161 @@ const PengembalianSuratJalanCustomer = ({ isDarkMode = false }) => {
     };
 
     const handleResetFilter = () => {
-        const resetVal = {
+        setFilter({
             tgl_awal: defaultTanggal.awal,
             tgl_akhir: defaultTanggal.akhir,
             customer_name: '',
             document_id: '',
             no_sj: ''
-        };
-        setFilter(resetVal);
+        });
     };
 
-    // Hapus / Batalkan Pengembalian SJ (Sesuai p-mkt_t_kembaliSJ_h.asp)
+    // Action 1: Edit
+    const handleOpenEdit = (item) => {
+        setEditDocId(item.mkt_t_kembalisj_id);
+        setIsFormOpen(true);
+    };
+
+    // Action 2: Print / Preview
+    const handleOpenPrint = (item) => {
+        setPrintDocId(item.mkt_t_kembalisj_id);
+    };
+
+    // Action 3: Send Email langsung dari grid (Modal Modern + Loading + Notifikasi Jelas)
+    const handleSendEmailDirect = async (item) => {
+        const idSJ = item.mkt_t_kembalisj_id;
+        try {
+            const token = localStorage.getItem('token');
+
+            // Tampilkan loading singkat saat menarik config email tujuan
+            Swal.fire({
+                title: 'Memuat Konfigurasi Email...',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+
+            const detailRes = await api.get(`/marketing/kembali-sj/detail/${encodeURIComponent(idSJ)}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+
+            const defaultEmail = detailRes.data?.default_email_to || detailRes.data?.header?.cust_email || '';
+            const defaultCC = detailRes.data?.default_email_cc || '';
+            const custEmailRef = detailRes.data?.header?.cust_email || '-';
+
+            const { value: formValues } = await Swal.fire({
+                title: '',
+                width: 520,
+                padding: '1.5rem',
+                html: `
+                    <div style="text-align:left;font-family:Inter,sans-serif;">
+                        <div style="display:flex;align-items:center;gap:12px;border-bottom:1px solid #e2e8f0;padding-bottom:12px;margin-bottom:14px;">
+                            <div style="width:42px;height:42px;border-radius:12px;background:#eef2ff;color:#4f46e5;display:flex;align-items:center;justify-content:center;font-size:20px;">
+                                ✉️
+                            </div>
+                            <div>
+                                <div style="font-size:15px;font-weight:800;color:#0f172a;">KIRIM DOKUMEN PENGEMBALIAN SJ</div>
+                                <div style="font-size:11px;color:#64748b;">Pengecekan internal / pengiriman laporan manifest SJ</div>
+                            </div>
+                        </div>
+
+                        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:12px;">
+                            <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                                <span style="color:#64748b;">No. Pengembalian</span>
+                                <span style="font-family:monospace;font-weight:800;color:#1d4ed8;">${idSJ}</span>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+                                <span style="color:#64748b;">Customer</span>
+                                <span style="font-weight:700;color:#0f172a;text-align:right;">${item.cust_name || '-'}</span>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;">
+                                <span style="color:#64748b;">Email Master Customer</span>
+                                <span style="font-weight:600;color:#475569;">${custEmailRef}</span>
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom:10px;">
+                            <label style="display:block;font-size:11px;font-weight:800;color:#475569;text-transform:uppercase;margin-bottom:4px;">
+                                Email Tujuan (TO) <span style="color:#e11d48;">*</span>
+                            </label>
+                            <input id="swal-to-email" type="text" value="${defaultEmail}" placeholder="contoh: admin@dakotacargo.co.id"
+                                style="width:100%;height:40px;padding:0 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:13px;font-weight:600;color:#0f172a;outline:none;" />
+                            <div style="font-size:10px;color:#64748b;margin-top:3px;">Pisahkan dengan koma (,) jika mengirim ke lebih dari 1 email</div>
+                        </div>
+
+                        <div style="margin-bottom:10px;">
+                            <label style="display:block;font-size:11px;font-weight:800;color:#475569;text-transform:uppercase;margin-bottom:4px;">
+                                Tembusan (CC)
+                            </label>
+                            <input id="swal-cc-email" type="text" value="${defaultCC}" placeholder="Opsional..."
+                                style="width:100%;height:38px;padding:0 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:12px;font-weight:500;color:#0f172a;outline:none;" />
+                        </div>
+
+                        <div>
+                            <label style="display:block;font-size:11px;font-weight:800;color:#475569;text-transform:uppercase;margin-bottom:4px;">
+                                Subjek Email
+                            </label>
+                            <input id="swal-subject-email" type="text" value="Pengembalian Surat Jalan Customer - ${idSJ} (${item.cust_name || ''})"
+                                style="width:100%;height:38px;padding:0 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:12px;font-weight:600;color:#0f172a;outline:none;" />
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Kirim Email Sekarang',
+                confirmButtonColor: '#4f46e5',
+                cancelButtonText: 'Batal',
+                cancelButtonColor: '#64748b',
+                focusConfirm: false,
+                preConfirm: () => {
+                    const toVal = document.getElementById('swal-to-email').value.trim();
+                    const ccVal = document.getElementById('swal-cc-email').value.trim();
+                    const subjVal = document.getElementById('swal-subject-email').value.trim();
+                    if (!toVal) {
+                        Swal.showValidationMessage('Alamat Email Tujuan (TO) wajib diisi!');
+                        return false;
+                    }
+                    return { to_email: toVal, cc_email: ccVal, subject: subjVal };
+                }
+            });
+
+            if (!formValues) return;
+
+            // Tampilkan loading saat server mengirim SMTP
+            Swal.fire({
+                title: 'Mengirim Email...',
+                html: `Sedang mengirim dokumen <b>${idSJ}</b> ke <b>${formValues.to_email}</b>...`,
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+
+            const sendRes = await api.post('/marketing/kembali-sj/send-email', {
+                id: idSJ,
+                to_email: formValues.to_email,
+                cc_email: formValues.cc_email,
+                subject: formValues.subject
+            }, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+
+            await Swal.fire({
+                icon: 'success',
+                title: 'Email Berhasil Terkirim!',
+                html: `<div style="font-size:13px;color:#334155;">${sendRes.data?.message || `Dokumen <b>${idSJ}</b> berhasil dikirim ke <b>${formValues.to_email}</b>.`}</div>`,
+                confirmButtonColor: '#059669',
+                confirmButtonText: 'OK'
+            });
+        } catch (err) {
+            const errMsg = err.response?.data?.message || err.message || 'Gagal mengirim email ke server SMTP';
+            await Swal.fire({
+                icon: 'error',
+                title: 'Gagal Mengirim Email',
+                html: `<div style="font-size:13px;color:#991b1b;">${errMsg}</div>`,
+                confirmButtonColor: '#e11d48',
+                confirmButtonText: 'Tutup'
+            });
+        }
+    };
+
+    // Action 4: Batalkan / Hapus
     const handleDelete = (item) => {
         const idSJ = item.mkt_t_kembalisj_id;
         Swal.fire({
@@ -138,7 +293,11 @@ const PengembalianSuratJalanCustomer = ({ isDarkMode = false }) => {
             header: 'NO. PENGEMBALIAN',
             accessor: 'mkt_t_kembalisj_id',
             render: (item) => (
-                <span className="font-mono font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                <span
+                    onClick={() => handleOpenPrint(item)}
+                    title="Klik untuk cetak / preview dokumen"
+                    className="font-mono font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded border border-blue-200 cursor-pointer transition"
+                >
                     {item.mkt_t_kembalisj_id}
                 </span>
             )
@@ -215,6 +374,46 @@ const PengembalianSuratJalanCustomer = ({ isDarkMode = false }) => {
                     </span>
                 );
             }
+        },
+        {
+            header: 'ACTION',
+            accessor: 'action',
+            render: (item) => (
+                <div className="flex items-center justify-center gap-1.5">
+                    <button
+                        type="button"
+                        onClick={() => handleOpenEdit(item)}
+                        title="Edit Pengembalian SJ"
+                        className="p-1.5 text-amber-600 hover:text-amber-800 hover:bg-amber-50 rounded-lg transition cursor-pointer"
+                    >
+                        <Edit3 size={15} />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => handleOpenPrint(item)}
+                        title="Print / Export Dokumen"
+                        className="p-1.5 text-sky-600 hover:text-sky-800 hover:bg-sky-50 rounded-lg transition cursor-pointer"
+                    >
+                        <Printer size={15} />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => handleSendEmailDirect(item)}
+                        title="Send Email to Customer"
+                        className="p-1.5 text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 rounded-lg transition cursor-pointer"
+                    >
+                        <Mail size={15} />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => handleDelete(item)}
+                        title="Batalkan / Hapus Pengembalian SJ"
+                        className="p-1.5 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                    >
+                        <Trash2 size={15} />
+                    </button>
+                </div>
+            )
         }
     ];
 
@@ -230,7 +429,7 @@ const PengembalianSuratJalanCustomer = ({ isDarkMode = false }) => {
                 </div>
             </div>
 
-            {/* Panel Filter */}
+            {/* Panel Filter (Default Terbuka, Klik Tombol Filter untuk Tutup/Buka) */}
             {showFilter && (
                 <form onSubmit={handleSearchSubmit} className={`p-6 rounded-2xl border mb-6 shadow-sm transition-all animate-in fade-in duration-200 ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-slate-100'}`}>
                     <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end text-xs font-bold">
@@ -288,25 +487,37 @@ const PengembalianSuratJalanCustomer = ({ isDarkMode = false }) => {
                     loading={loading}
                     searchValue={globalSearch}
                     onSearchChange={(e) => setGlobalSearch(e.target.value)}
-                    onAdd={() => setIsFormOpen(true)}
-                    onDelete={handleDelete}
+                    onAdd={() => {
+                        setEditDocId(null);
+                        setIsFormOpen(true);
+                    }}
                     onFilter={() => setShowFilter(prev => !prev)}
                 />
             </div>
 
-            {/* MODAL TAMBAH (MEMANGGIL TambahPengembalianSuratJalan) */}
+            {/* MODAL TAMBAH / EDIT */}
             {isFormOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in duration-200">
                     <div className="bg-[#f8fafc] rounded-2xl w-full max-w-5xl max-h-[90vh] overflow-y-auto shadow-2xl relative border border-slate-100 p-2 animate-in zoom-in-95 duration-200">
                         <TambahPengembalianSuratJalan
                             isDarkMode={isDarkMode}
+                            editId={editDocId}
                             onClose={() => {
                                 setIsFormOpen(false);
+                                setEditDocId(null);
                                 fetchDataPengembalian();
                             }}
                         />
                     </div>
                 </div>
+            )}
+
+            {/* MODAL PRINT / EXPORT / SEND EMAIL */}
+            {printDocId && (
+                <PrintKembaliSJModal
+                    idSJ={printDocId}
+                    onClose={() => setPrintDocId(null)}
+                />
             )}
         </div>
     );

@@ -6,7 +6,7 @@ import {
 import api from '../api/axios';
 import Swal from 'sweetalert2';
 
-const TambahPengembalianSuratJalan = ({ onClose, isDarkMode = false }) => {
+const TambahPengembalianSuratJalan = ({ onClose, isDarkMode = false, editId = null }) => {
     const todayStr = new Date().toISOString().split('T')[0];
     const defaultCabang = localStorage.getItem('active_agen_nama') || 'DLI PUSAT';
 
@@ -71,6 +71,37 @@ const TambahPengembalianSuratJalan = ({ onClose, isDarkMode = false }) => {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
+    useEffect(() => {
+        if (!editId) return;
+        const loadEditData = async () => {
+            setLoadingSJ(true);
+            try {
+                const token = localStorage.getItem('token');
+                const res = await api.get(`/marketing/kembali-sj/detail/${encodeURIComponent(editId)}`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                if (res.data?.status === 'success') {
+                    const h = res.data.header || {};
+                    const d = Array.isArray(res.data.details) ? res.data.details : [];
+                    setTanggal(h.mkt_t_kembalisj_tanggal || todayStr);
+                    setKeterangan(h.mkt_t_kembalisj_keterangan || '');
+                    setCustomerId(h.mkt_t_kembalisj_custid || '');
+                    setCustomerSearch((h.cust_name || '').toUpperCase());
+                    setInvYN(h.inv_yn || 'N');
+                    setLampDO(h.lamp_do || '0');
+                    setSjRows(d);
+                    setSelectedKeys(new Set(d.map(r => `${r.no_sj}#${r.no_btt}`)));
+                    setOptionMode('scan'); // Agar tombol hapus per baris aktif saat edit
+                }
+            } catch (err) {
+                Swal.fire('Gagal', 'Gagal memuat data untuk diedit', 'error');
+            } finally {
+                setLoadingSJ(false);
+            }
+        };
+        loadEditData();
+    }, [editId]);
+
     // Filter customer berdasarkan ketikan user
     const filteredCustomers = customerOptions.filter(c => {
         const q = customerSearch.trim().toLowerCase();
@@ -91,13 +122,14 @@ const TambahPengembalianSuratJalan = ({ onClose, isDarkMode = false }) => {
         setScanWarning(false);
     };
 
-    // Ganti Mode Radio Button
+    // Ganti Mode Radio Button (Pertahankan baris yang sudah dicentang agar tidak hilang saat mode Edit)
     const handleSelectMode = (mode) => {
         setOptionMode(mode);
-        setSjRows([]);
-        setSelectedKeys(new Set());
         setScanWarning(false);
         setScanInput('');
+
+        // Pertahankan hanya baris yang sudah dicentang
+        setSjRows(prev => prev.filter(r => selectedKeys.has(`${r.no_sj}#${r.no_btt}`)));
 
         if (mode === 'scan') {
             setTimeout(() => {
@@ -132,8 +164,12 @@ const TambahPengembalianSuratJalan = ({ onClose, isDarkMode = false }) => {
             });
 
             const rows = Array.isArray(res.data?.data) ? res.data.data : [];
-            setSjRows(rows);
-            setSelectedKeys(new Set());
+            setSjRows(prev => {
+                const keptChecked = prev.filter(r => selectedKeys.has(`${r.no_sj}#${r.no_btt}`));
+                const existingKeys = new Set(keptChecked.map(r => `${r.no_sj}#${r.no_btt}`));
+                const newItems = rows.filter(r => !existingKeys.has(`${r.no_sj}#${r.no_btt}`));
+                return [...keptChecked, ...newItems];
+            });
 
             if (rows.length === 0) {
                 Swal.fire({
@@ -281,7 +317,7 @@ const TambahPengembalianSuratJalan = ({ onClose, isDarkMode = false }) => {
         setSaving(true);
         try {
             const token = localStorage.getItem('token');
-            const res = await api.post('/marketing/kembali-sj', {
+            const payload = {
                 customer_id: customerId,
                 tanggal: tanggal,
                 pengirim: pengirim,
@@ -289,13 +325,19 @@ const TambahPengembalianSuratJalan = ({ onClose, isDarkMode = false }) => {
                 inv_yn: invYN,
                 lamp_do: lampDO,
                 list_sj: chosenList
-            }, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            };
+
+            const res = editId
+                ? await api.put(`/marketing/kembali-sj/${encodeURIComponent(editId)}`, payload, {
+                    headers: { Authorization: `Bearer ${token}` }
+                })
+                : await api.post('/marketing/kembali-sj', payload, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
 
             Swal.fire({
                 icon: 'success',
-                title: 'Berhasil Disimpan!',
+                title: editId ? 'Berhasil Diperbarui!' : 'Berhasil Disimpan!',
                 text: res.data?.message || 'Data pengembalian surat jalan berhasil disimpan.',
                 confirmButtonColor: '#059669',
                 customClass: { container: 'z-[999999]' }
@@ -320,7 +362,9 @@ const TambahPengembalianSuratJalan = ({ onClose, isDarkMode = false }) => {
             <div className="flex items-start justify-between border-b border-slate-200 pb-4">
                 <div>
                     <h2 className="text-xl font-black text-emerald-600 tracking-wide uppercase">
-                        TAMBAH DATA PENGEMBALIAN SURAT JALAN CUSTOMER
+                        {editId
+                            ? `EDIT DATA PENGEMBALIAN SURAT JALAN (${editId})`
+                            : 'TAMBAH DATA PENGEMBALIAN SURAT JALAN CUSTOMER'}
                     </h2>
                     <p className="text-xs text-slate-400 mt-0.5">
                         Pembuatan manifes serah terima berkas dokumen loper balik kargo
