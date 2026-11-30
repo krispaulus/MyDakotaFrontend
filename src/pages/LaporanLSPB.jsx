@@ -5,7 +5,7 @@ import { useDarkMode } from '../context/DarkModeContext';
 import {
     Search, X, RefreshCw, Plus, Printer,
     FileSpreadsheet, Download, AlertTriangle, LogOut,
-    Truck, PackageCheck, FileCheck2, ClipboardList, UserCheck
+    Truck, PackageCheck, FileCheck2, ClipboardList, UserCheck, UploadCloud
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import { exportDataToExcel, exportDataToCSV } from '../utils/exportTableHelper';
@@ -37,6 +37,48 @@ const LaporanLSPB = () => {
     const [dataList, setDataList] = useState([]);
     const [customerList, setCustomerList] = useState([]);
     const [loading, setLoading] = useState(false);
+
+    const [syncingMerck, setSyncingMerck] = useState(false);
+
+    const handleSyncMerckSFTP = async () => {
+        const confirm = await Swal.fire({
+            title: 'Kirim CSV ke SFTP Merck?',
+            text: 'Sistem akan men-generate file recuring_data.csv (30 hari terakhir khusus customer MERCK) dan mengunggahnya ke server SFTP Merck.',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#4f46e5',
+            cancelButtonColor: '#64748b',
+            confirmButtonText: 'Ya, Kirim Sekarang!',
+            cancelButtonText: 'Batal'
+        });
+
+        if (!confirm.isConfirmed) return;
+
+        setSyncingMerck(true);
+        try {
+            const token = localStorage.getItem('token');
+            const res = await api.post(
+                '/integration/merck-wims/sync',
+                {},
+                { headers: { Authorization: `Bearer ${token}` } }
+            );
+
+            Swal.fire(
+                'Berhasil Terkirim!',
+                res.data?.message || 'File recuring_data.csv berhasil dikirim ke SFTP Merck.',
+                'success'
+            );
+        } catch (err) {
+            console.error('Gagal sync SFTP Merck:', err);
+            Swal.fire(
+                'Gagal Kirim SFTP',
+                err.response?.data?.message || err.message || 'Terjadi kesalahan saat koneksi ke server SFTP Merck.',
+                'error'
+            );
+        } finally {
+            setSyncingMerck(false);
+        }
+    };
 
     const currentUsername = (
         localStorage.getItem('user_nama') ||
@@ -580,6 +622,16 @@ const LaporanLSPB = () => {
                     className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs uppercase flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer"
                 >
                     <Download size={13} /> GENERATE CSV
+                </button>
+
+                <button
+                    type="button"
+                    onClick={handleSyncMerckSFTP}
+                    disabled={syncingMerck}
+                    className="px-4 py-2 bg-indigo-700 hover:bg-indigo-800 disabled:bg-slate-400 text-white font-bold rounded-xl text-xs uppercase flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer"
+                >
+                    <UploadCloud size={13} className={syncingMerck ? "animate-bounce" : ""} />
+                    {syncingMerck ? 'MENGIRIM SFTP MERCK...' : 'KIRIM SFTP MERCK'}
                 </button>
 
                 <button

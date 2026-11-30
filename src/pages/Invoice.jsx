@@ -1514,7 +1514,7 @@ const Invoice = () => {
                 }
             }
 
-            // Cek apakah invoice diterbitkan oleh DLI PUSAT (kode cabang '001' atau nama cabang mengandung 'PUSAT')
+            // Cek murni dari cabang penerbit INVOICE (kode '001' = DLI PUSAT, cabang lain dikosongkan)
             const invKodeCabang = String(
                 header.artih_agenid ||
                 String(header.artih_id || '').trim().slice(0, 3) ||
