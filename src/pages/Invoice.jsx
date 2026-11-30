@@ -2182,6 +2182,11 @@ const Invoice = () => {
                     const diskonNominal = (harga * (disc / 100.0));
                     const biayaKirimBersih = (harga - diskonNominal) + penerus;
 
+                    const cleanKetFaktur = String(b.bttt_ket || '')
+                        .replace(/\[B\.PACKING:.*?\]/gi, '')
+                        .replace(/^.*?\(\d+\s*KOLI\)\s*-\s*CABANG:\s*[^\s-]+(?:\s*-\s*CARTER:\s*[^\n]+)?\s*/i, '')
+                        .trim();
+
                     totalBiayaKirim += biayaKirimBersih;
                     totalDiskon += diskonNominal;
                     totalPacking += packing;
@@ -2208,7 +2213,7 @@ const Invoice = () => {
                             <td style="border: 1px solid #cbd5e1; padding: 5px 3px; text-align: center; ">-</td>
                             <td style="border: 1px solid #cbd5e1; padding: 5px 3px; text-align: center; ">-</td>
                             <td style="border: 1px solid #cbd5e1; padding: 5px 4px; text-align: right;  font-weight: 600;">${biayaKirimBersih.toLocaleString('id-ID')}</td>
-                            <td style="border: 1px solid #cbd5e1; padding: 5px 4px; font-size: 8.5px; color: #475569;">${b.bttt_namabarang || '-'}</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 5px 4px; font-size: 8.5px; color: #475569;">${cleanKetFaktur || '-'}</td>
                         </tr>
                     `;
                 }).join('');
@@ -2408,6 +2413,11 @@ const Invoice = () => {
                     const berat = Number(b.bttt_berat || 0);
                     const harga = Number(b.subtotal || b.bttt_harga || 0);
 
+                    const cleanRemark = String(b.bttt_ket || '')
+                        .replace(/\[B\.PACKING:.*?\]/gi, '')
+                        .replace(/^.*?\(\d+\s*KOLI\)\s*-\s*CABANG:\s*[^\s-]+(?:\s*-\s*CARTER:\s*[^\n]+)?\s*/i, '')
+                        .trim();
+
                     totalKoli += koli;
                     totalVolume += volume;
                     totalBerat += berat;
@@ -2433,7 +2443,7 @@ const Invoice = () => {
                             <td style="border: 1px solid #cbd5e1; padding: 4px 3px; text-align: right; ">${berat.toLocaleString('id-ID')}</td>
                             <td colspan="4" style="border: 1px solid #cbd5e1; text-align: center;">-</td>
                             <td style="border: 1px solid #cbd5e1; padding: 4px 4px; text-align: right;  font-weight: bold; color: #0f172a;">${harga.toLocaleString('id-ID')}</td>
-                            <td style="border: 1px solid #cbd5e1; padding: 4px 3px; font-size: 8.5px; color: #475569;">${b.bttt_namabarang || '-'}</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 4px 3px; font-size: 8.5px; color: #475569;">${cleanRemark || '-'}</td>
                         </tr>
                     `;
                 }).join('');
