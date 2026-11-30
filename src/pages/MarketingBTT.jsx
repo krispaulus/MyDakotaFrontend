@@ -208,7 +208,11 @@ const MarketingBTT = () => {
             accessor: 'tanggal',
             render: (item) => new Date(item.tanggal).toLocaleDateString('id-ID')
         },
-        { header: 'PENGIRIM', accessor: 'asal_name' },
+        {
+            header: 'PENGIRIM',
+            accessor: 'customer_nama',
+            render: (item) => item.customer_nama || item.asal_name || '-'
+        },
         { header: 'PENERIMA', accessor: 'tujuan_nama' },
         { header: 'TUJUAN', accessor: 'tujuan_kota' },
         { header: "BARANG", accessor: "nama_barang" },
@@ -423,7 +427,10 @@ const MarketingBTT = () => {
                 header: 'TANGGAL',
                 accessor: (row) => row.tanggal ? new Date(row.tanggal).toLocaleDateString('id-ID') : '-'
             },
-            { header: 'PENGIRIM', key: 'asal_name' },
+            {
+                header: 'PENGIRIM',
+                accessor: (row) => row.customer_nama || row.asal_name || '-'
+            },
             { header: 'PENERIMA', key: 'tujuan_nama' },
             { header: 'TUJUAN', key: 'tujuan_kota' },
             { header: 'BARANG', key: 'nama_barang' },

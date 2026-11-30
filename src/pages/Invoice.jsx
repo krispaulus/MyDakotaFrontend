@@ -1493,26 +1493,12 @@ const Invoice = () => {
             const token = localStorage.getItem('token');
             const ptId = localStorage.getItem('pt_id') || 'C';
 
-            const [res, resParam] = await Promise.all([
-                api.get(`/piutang/invoice/detail?id=${encodeURIComponent(item.artih_id)}&pt_id=${ptId}`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                }),
-                api.get(`/config/params?search=Acc_Head`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                }).catch(() => ({ data: null }))
-            ]);
+            const res = await api.get(`/piutang/invoice/detail?id=${encodeURIComponent(item.artih_id)}&pt_id=${ptId}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
 
             const header = res.data?.data?.header || res.data?.header || item;
             const btts = res.data?.data?.btt_list || res.data?.btt_list || persistedSelectedBtts || [];
-
-            let dbAccHead = res.data?.acc_head || res.data?.data?.acc_head || '';
-            if (!dbAccHead && resParam?.data) {
-                const list = resParam.data.data || resParam.data;
-                if (Array.isArray(list)) {
-                    const found = list.find(p => String(p.set_varname || '').toLowerCase() === 'acc_head');
-                    if (found) dbAccHead = found.set_varvalue;
-                }
-            }
 
             // Cek murni dari cabang penerbit INVOICE (kode '001' = DLI PUSAT, cabang lain dikosongkan)
             const invKodeCabang = String(
@@ -1521,12 +1507,11 @@ const Invoice = () => {
                 ''
             ).trim().padStart(3, '0');
 
-            const invNamaCabang = `${header.agen_nama || ''} ${btts[0]?.bttt_asalagennama || ''}`.toUpperCase();
-            const isDliPusat = invKodeCabang === '001' || invNamaCabang.includes('PUSAT');
+            const isDliPusat = invKodeCabang === '001';
+            const dbAccHead = String(res.data?.acc_head || res.data?.data?.acc_head || '').trim();
+            const pejabatAccounting = isDliPusat ? dbAccHead : '';
 
-            const pejabatAccounting = isDliPusat
-                ? (dbAccHead && dbAccHead.trim() !== '' ? dbAccHead.trim() : '')
-                : '';
+            const invNamaCabang = `${header.agen_nama || ''} ${btts[0]?.bttt_asalagennama || ''}`.toUpperCase();
 
             const rawNoKW = header.artih_nokw || savedKwitansiNo || '';
             const kwitansiDisplayNo = String(rawNoKW).trim().replace(/\/OTA\//g, '/001/');
