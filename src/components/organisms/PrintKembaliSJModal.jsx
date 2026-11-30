@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Printer, FileSpreadsheet, Mail, X, Loader2, Send } from 'lucide-react';
+import { Printer, FileSpreadsheet, Mail, X, Loader2 } from 'lucide-react';
 import api from '../../api/axios';
 import Swal from 'sweetalert2';
 import { exportDataToExcel } from '../../utils/exportTableHelper';
@@ -79,38 +79,18 @@ const PrintKembaliSJModal = ({ idSJ, onClose }) => {
             { header: 'NO. SURAT JALAN', key: 'no_sj' },
             { header: 'NO. BTT', key: 'no_btt' },
             { header: 'TUJUAN KEPADA', key: 'tujuan_nama' },
-            { header: 'COLLY', key: 'colly', align: 'right' },
-            { header: 'BERAT', key: 'berat', align: 'right' },
-            { header: 'VOLUME', key: 'volume', align: 'right' },
-            { header: 'BERAT VOLUME', key: 'berat_vol', align: 'right' },
-            { header: 'DITERIMA OLEH', key: 'diterima_info' },
-            { header: 'INVOICE', key: 'inv_label' },
-            { header: 'KET', key: 'ket_label' }
+            { header: 'DITERIMA OLEH (MM/DD/YYYY)', key: 'diterima_info' },
+            { header: 'REMARKS', key: 'remarks' }
         ];
 
-        const isLegacyRule = header.mkt_t_kembalisj_tanggal && header.mkt_t_kembalisj_tanggal <= '2024-08-14';
-        let prevBTT = '';
-        const rows = details.map((d, idx) => {
-            const sameBTT = d.no_btt && d.no_btt === prevBTT;
-            if (d.no_btt) prevBTT = d.no_btt;
-            return {
-                no: idx + 1,
-                no_sj: d.no_sj,
-                no_btt: d.no_btt,
-                tujuan_nama: d.tujuan_nama,
-                colly: sameBTT ? '' : d.colly,
-                berat: sameBTT ? '' : d.berat,
-                volume: sameBTT ? '' : d.volume,
-                berat_vol: sameBTT ? '' : d.berat_vol,
-                diterima_info: `${d.nama_penerima || ''} - ${d.tgl_diterima || ''}`,
-                inv_label: isLegacyRule
-                    ? (header.inv_yn === 'Y' ? 'YES' : 'NO')
-                    : (d.inv === 'Y' ? 'YES' : 'NO'),
-                ket_label: isLegacyRule
-                    ? (header.lamp_do === '1' ? 'ASLI' : header.lamp_do === '2' ? 'COPY(ORIG)' : '-')
-                    : (d.grn === 'Y' ? 'ORIGINAL' : 'COPY')
-            };
-        });
+        const rows = details.map((d, idx) => ({
+            no: idx + 1,
+            no_sj: d.no_sj,
+            no_btt: d.no_btt,
+            tujuan_nama: d.tujuan_nama,
+            diterima_info: d.nama_penerima ? `${d.nama_penerima} - ${formatMMDDYYYY(d.tgl_diterima)}` : '',
+            remarks: ''
+        }));
 
         exportDataToExcel({
             filename: `PENGEMBALIAN_SJ_${header.mkt_t_kembalisj_id}.xls`,
@@ -167,13 +147,10 @@ const PrintKembaliSJModal = ({ idSJ, onClose }) => {
         }
     };
 
-    const isLegacyRule = header.mkt_t_kembalisj_tanggal && header.mkt_t_kembalisj_tanggal <= '2024-08-14';
-    let lastBTT = '';
-
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
             <div className="bg-white rounded-2xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
-                {/* ACTION BAR MODERN (MENGGANTIKAN KOTAK BIRU LAWAS #divprintpagebutton) */}
+                {/* ACTION BAR MODERN */}
                 <div className="px-6 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3 shrink-0">
                     <div className="flex items-center gap-2">
                         <span className="font-black text-sm uppercase tracking-wider">
@@ -218,7 +195,7 @@ const PrintKembaliSJModal = ({ idSJ, onClose }) => {
                     </div>
                 </div>
 
-                {/* ISI DOKUMEN PRINT (SESUAI mkt_t_kembaliSJ_print.asp) */}
+                {/* ISI DOKUMEN PRINT */}
                 <div className="p-6 overflow-y-auto bg-white text-slate-900">
                     {loading ? (
                         <div className="py-16 flex flex-col items-center justify-center text-slate-500 gap-2">
@@ -235,7 +212,7 @@ const PrintKembaliSJModal = ({ idSJ, onClose }) => {
                                     className="h-14 w-auto object-contain shrink-0"
                                 />
                                 <div className="leading-relaxed">
-                                    <div className="font-bold text-sm">PT. Dakota Lintas Buana</div>
+                                    <div className="font-bold text-sm">DAKOTA LOGISTIK INDONESIA (DLI)</div>
                                     <div>{agen.agen_alamat || 'Jl. Wibawa Mukti II No. 8 Jatiasih, Bekasi'}</div>
                                     <div>{agen.agen_kota || 'BEKASI KOTA'}</div>
                                     <div>
@@ -278,64 +255,34 @@ const PrintKembaliSJModal = ({ idSJ, onClose }) => {
                                 </tbody>
                             </table>
 
-                            {/* Tabel Daftar Surat Jalan */}
+                            {/* Tabel Daftar Surat Jalan (6 Kolom Bersih) */}
                             <div className="overflow-x-auto">
                                 <table className="w-full border-collapse text-[11px] grid-table">
                                     <thead>
                                         <tr className="bg-slate-500 text-white font-bold">
-                                            <th className="p-1.5 border border-slate-400 text-center">No</th>
+                                            <th className="p-1.5 border border-slate-400 text-center w-12">No</th>
                                             <th className="p-1.5 border border-slate-400 text-center">No. Surat Jalan</th>
                                             <th className="p-1.5 border border-slate-400 text-center">No. BTT</th>
                                             <th className="p-1.5 border border-slate-400 text-center">Tujuan Kepada</th>
-                                            <th className="p-1.5 border border-slate-400 text-center">Colly (Jmlh Unit)</th>
-                                            <th className="p-1.5 border border-slate-400 text-center">Berat</th>
-                                            <th className="p-1.5 border border-slate-400 text-center">Volume</th>
-                                            <th className="p-1.5 border border-slate-400 text-center">Berat Volume</th>
                                             <th className="p-1.5 border border-slate-400 text-center">Diterima Oleh (mm/dd/yyyy)</th>
-                                            <th className="p-1.5 border border-slate-400 text-center">Invoice</th>
-                                            <th className="p-1.5 border border-slate-400 text-center">Ket</th>
-                                            <th className="p-1.5 border border-slate-400 text-center">Lampiran</th>
-                                            <th className="p-1.5 border border-slate-400 text-center">Status</th>
-                                            <th className="p-1.5 border border-slate-400 text-center">Check List</th>
                                             <th className="p-1.5 border border-slate-400 text-center">Remarks</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {details.map((item, idx) => {
-                                            const isSameBTT = item.no_btt && item.no_btt === lastBTT;
-                                            if (item.no_btt) lastBTT = item.no_btt;
-
-                                            const invText = isLegacyRule
-                                                ? (header.inv_yn === 'Y' ? 'YES' : 'NO')
-                                                : (item.inv === 'Y' ? 'YES' : 'NO');
-                                            const ketText = isLegacyRule
-                                                ? (header.lamp_do === '1' ? 'ASLI' : header.lamp_do === '2' ? 'COPY(ORIG)' : '-')
-                                                : (item.grn === 'Y' ? 'ORIGINAL' : 'COPY');
-
-                                            return (
-                                                <tr key={idx} className="border-b border-slate-200">
-                                                    <td className="p-1.5 text-right">{idx + 1}</td>
-                                                    <td className="p-1.5 font-mono">{item.no_sj}</td>
-                                                    <td className="p-1.5 font-mono">{item.no_btt}</td>
-                                                    <td className="p-1.5">{item.tujuan_nama}</td>
-                                                    <td className="p-1.5 text-right">{isSameBTT ? '' : item.colly}</td>
-                                                    <td className="p-1.5 text-right">{isSameBTT ? '' : item.berat}</td>
-                                                    <td className="p-1.5 text-right">{isSameBTT ? '' : item.volume}</td>
-                                                    <td className="p-1.5 text-right">{isSameBTT ? '' : item.berat_vol}</td>
-                                                    <td className="p-1.5">
-                                                        {item.nama_penerima ? `${item.nama_penerima} - ${formatMMDDYYYY(item.tgl_diterima)}` : ''}
-                                                    </td>
-                                                    <td className="p-1.5 text-center">{invText}</td>
-                                                    <td className="p-1.5 text-center">{ketText}</td>
-                                                    <td className="p-1.5"></td>
-                                                    <td className="p-1.5"></td>
-                                                    <td className="p-1.5"></td>
-                                                    <td className="p-1.5"></td>
-                                                </tr>
-                                            );
-                                        })}
+                                        {details.map((item, idx) => (
+                                            <tr key={idx} className="border-b border-slate-200">
+                                                <td className="p-1.5 text-center">{idx + 1}</td>
+                                                <td className="p-1.5 font-mono">{item.no_sj}</td>
+                                                <td className="p-1.5 font-mono">{item.no_btt}</td>
+                                                <td className="p-1.5">{item.tujuan_nama}</td>
+                                                <td className="p-1.5">
+                                                    {item.nama_penerima ? `${item.nama_penerima} - ${formatMMDDYYYY(item.tgl_diterima)}` : ''}
+                                                </td>
+                                                <td className="p-1.5"></td>
+                                            </tr>
+                                        ))}
                                         <tr className="bg-slate-200 h-5">
-                                            <td colSpan={15}></td>
+                                            <td colSpan={6}></td>
                                         </tr>
                                     </tbody>
                                 </table>
