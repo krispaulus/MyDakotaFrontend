@@ -5,6 +5,7 @@ import { useDarkMode } from '../context/DarkModeContext';
 import Swal from 'sweetalert2';
 import dakotaLogo from '../assets/new_logo 2.png';
 import { Filter, CheckCircle2, XCircle, RefreshCw, Printer, FileSpreadsheet, FileText } from 'lucide-react';
+import * as XLSX from 'xlsx';
 
 const KondisiBTT = () => {
     const { isDarkMode } = useDarkMode();
@@ -548,6 +549,46 @@ const KondisiBTT = () => {
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(downloadUrl);
+
+        const worksheetData = data.map((item) => ({
+            'Jenis': item.tipe_dokumen || 'BTT NAIK',
+            'Tanggal': formatTanggalSlash(item.tgl_dokumen),
+            'No Transaksi': item.no_dokumen || '',
+            'Cabang Asal': item.agen_asal_nama || '',
+            'Kode Pelanggan': item.cust_id || '',
+            'Nama Pelanggan': item.cust_name || '',
+            'Layanan': item.layanan || '',
+            'Bayar': item.metode_bayar || '',
+            'Packing': item.packing_id || '',
+            'By Packing': Number(item.by_packing || 0),
+            'No Kwitansi': item.no_kwitansi || '',
+            'Tgl Kwitansi': formatTanggalSlash(item.tgl_kwitansi),
+            'No TT': item.no_tt || '',
+            'Tgl TT': formatTanggalSlash(item.tgl_tt),
+            'No Pembayaran': item.no_pembayaran || '',
+            'Tgl Bayar': formatTanggalSlash(item.tgl_bayar),
+            'No Jurnal Pembayaran': item.no_jurnal_pembayaran || '',
+            'By Kirim': Number(item.by_kirim ?? item.total_biaya ?? 0),
+            'Uang Muka': Number(item.uang_muka || 0),
+            'Terbayar': Number(item.terbayar_nominal || 0),
+            'Dikembalikan': Number(item.dikembalikan || 0),
+            'Koli': Number(item.koli || 0),
+            'Berat': Number(item.berat || 0),
+            'Tujuan': item.kota_tujuan || '',
+            'Kecamatan': item.kecamatan || '',
+            'Penerima': item.penerima || '',
+            'Tgl BTT Kembali': formatTanggalSlash(item.tgl_btt_kembali),
+            'No. SPB': item.no_spb || '',
+            'Umur BTT': item.btt_kembali_yn === 'Y' ? '' : (item.umur_btt ?? ''),
+            'BTT DBS': item.btt_dbs || '',
+            'PIC': item.pic || '',
+            'Cabang Berwenang': item.cabang_berwenang || '',
+        }));
+
+        const ws = XLSX.utils.json_to_sheet(worksheetData);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Kondisi BTT');
+        XLSX.writeFile(wb, `Kondisi_BTT_OrderJemput_${today.replace(/-/g, '')}.xlsx`);
     };
 
     // 📊 CETAK REKAP KONDISI BTT & ORDER JEMPUT (RINGKASAN AGREGAT PER CUSTOMER)
