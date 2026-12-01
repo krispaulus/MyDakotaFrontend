@@ -25,6 +25,18 @@ const PenerimaanPembayaran = () => {
     const [dataTipe2, setDataTipe2] = useState([]);
     const [loadingTipe2, setLoadingTipe2] = useState(false);
 
+    // Deteksi sesi cabang login (identik perilaku ASP lawas, tanpa hardcode)
+    const activeAgenId = (localStorage.getItem('active_agen_id') || localStorage.getItem('active_cabang_id') || '').trim();
+    const activeAgenNama = (
+        localStorage.getItem('active_agen_nama') ||
+        localStorage.getItem('active_cabang_nama') ||
+        ''
+    ).trim().toUpperCase();
+
+    const isPusatUser =
+        !activeAgenId ||
+        activeAgenNama.includes('PUSAT') ||
+        activeAgenNama.includes('HOLDING');
 
     // Filter Form State
     const [startDate, setStartDate] = useState(() => {
@@ -32,7 +44,7 @@ const PenerimaanPembayaran = () => {
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
     });
     const [endDate, setEndDate] = useState(() => new Date().toISOString().split('T')[0]);
-    const [filterCabang, setFilterCabang] = useState('ALL');
+    const [filterCabang, setFilterCabang] = useState(() => (isPusatUser ? 'ALL' : (activeAgenNama || activeAgenId)));
     const [filterCustomer, setFilterCustomer] = useState('');
     const [filterNoReceipt, setFilterNoReceipt] = useState('');
     const [filterNoKwitansi, setFilterNoKwitansi] = useState('');
@@ -258,7 +270,8 @@ const PenerimaanPembayaran = () => {
     const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
     const [editForm, setEditForm] = useState({
         noreceipt: '',
-        cabang: 'DLI PUSAT',
+        cabang: activeAgenNama || '',
+        cabang_id: activeAgenId || '',
         posting_yn: 'N',
         nojurnal: '',
         customer: '',
@@ -269,6 +282,9 @@ const PenerimaanPembayaran = () => {
         pelunasan_faktur: [],
         kurang_lebih: []
     });
+
+    const [custSearchQuery, setCustSearchQuery] = useState('');
+    const [showCustModalDropdown, setShowCustModalDropdown] = useState(false);
 
     // Sub-tab Rincian: 'terima' | 'pelunasan' | 'hub'
     const [activeTabRincian, setActiveTabRincian] = useState('terima');
@@ -334,14 +350,15 @@ const PenerimaanPembayaran = () => {
             const token = localStorage.getItem('token');
             const ptId = localStorage.getItem('pt_id') || 'C';
 
-            const [resAgen, resCust, resAcc] = await Promise.all([
+            const [resAgen, resAcc] = await Promise.all([
                 api.get(`/agens?pt_id=${ptId}`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => ({ data: { data: [] } })),
-                api.get(`/customers?pt_id=${ptId}`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => ({ data: { data: [] } })),
                 api.get(`/akun/kas-bank-dropdown?pt_id=${ptId}`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => ({ data: { data: [] } }))
             ]);
 
-            setAgens(resAgen.data?.data || []);
-            setCustomers(resCust.data?.data || resCust.data?.customers || []);
+            const agenList = resAgen.data?.data || [];
+            setAgens(agenList);
+            await fetchCustomersByCabang(isPusatUser ? 'ALL' : (activeAgenNama || activeAgenId));
+
             const accList = resAcc.data?.data || [];
             setAccounts(accList);
             if (accList.length > 0) {
@@ -357,7 +374,7 @@ const PenerimaanPembayaran = () => {
         const d = new Date();
         setStartDate(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`);
         setEndDate(new Date().toISOString().split('T')[0]);
-        setFilterCabang('ALL');
+        setFilterCabang(isPusatUser ? 'ALL' : (activeAgenNama || activeAgenId));
         setFilterCustomer('');
         setFilterNoReceipt('');
         setFilterNoKwitansi('');
@@ -411,9 +428,15 @@ const PenerimaanPembayaran = () => {
 
     // Buka Modal Tambah Baru
     const handleOpenCreate = () => {
+        const pusatAgenObj = agens.find(a => String(a.agen_nama || '').toUpperCase().includes('PUSAT'));
+        const defaultCabang = isPusatUser
+            ? (activeAgenNama || pusatAgenObj?.agen_nama || (agens[0]?.agen_nama || ''))
+            : (activeAgenNama || activeAgenId);
+
         setEditForm({
             noreceipt: '(OTOMATIS SISTEM)',
-            cabang: 'DLI PUSAT',
+            cabang: defaultCabang,
+            cabang_id: activeAgenId || pusatAgenObj?.agen_id || '',
             posting_yn: 'N',
             nojurnal: '',
             customer: '',
@@ -424,8 +447,31 @@ const PenerimaanPembayaran = () => {
             pelunasan_faktur: [],
             kurang_lebih: []
         });
+        fetchCustomersByCabang(defaultCabang);
         setActiveTabRincian('terima');
         setIsTransactionModalOpen(true);
+        setCustSearchQuery('');
+        setShowCustModalDropdown(false);
+    };
+
+    const fetchCustomersByCabang = async (cabangParam = '') => {
+        try {
+            const token = localStorage.getItem('token');
+            const ptId = localStorage.getItem('pt_id') || 'C';
+            const targetCabang = cabangParam || (isPusatUser ? 'ALL' : (activeAgenNama || activeAgenId));
+
+            const resCust = await api.get('/piutang/penerimaan-pembayaran-kredit/customers', {
+                params: {
+                    pt_id: ptId,
+                    cabang: targetCabang,
+                    agen_id: isPusatUser ? '' : activeAgenId
+                },
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setCustomers(resCust.data?.data || []);
+        } catch (err) {
+            console.error("Gagal load customer per cabang:", err);
+        }
     };
 
     // Buka Modal Edit
@@ -444,7 +490,7 @@ const PenerimaanPembayaran = () => {
 
             setEditForm({
                 noreceipt: h.trecth_no || receiptNo,
-                cabang: 'DLI PUSAT',
+                cabang: h.agen_nama || activeAgenNama || 'DLI PUSAT',
                 posting_yn: h.trecth_postingyn || 'N',
                 nojurnal: h.trecth_tjurhno && h.trecth_tjurhno !== '-' ? h.trecth_tjurhno : '',
                 customer: h.trecth_custname || '',
@@ -458,6 +504,8 @@ const PenerimaanPembayaran = () => {
 
             setActiveTabRincian('pelunasan');
             setIsTransactionModalOpen(true);
+            setCustSearchQuery(h.trecth_custname || '');
+            setShowCustModalDropdown(false);
         } catch (err) {
             console.error("Gagal load detail receipt:", err);
             Swal.fire('Error', 'Gagal memuat rincian transaksi', 'error');
@@ -1747,14 +1795,25 @@ const PenerimaanPembayaran = () => {
                             </label>
                             <select
                                 value={filterCabang}
-                                onChange={(e) => setFilterCabang(e.target.value)}
-                                className="w-full h-10 px-3 border rounded-xl font-bold outline-none bg-slate-50 border-slate-200 text-slate-800 cursor-pointer"
+                                disabled={!isPusatUser}
+                                onChange={(e) => {
+                                    setFilterCabang(e.target.value);
+                                    fetchCustomersByCabang(e.target.value);
+                                    setCustSearchQuery('');
+                                    setShowCustModalDropdown(false);
+                                }}
+                                className={`w-full h-10 px-3 border rounded-xl font-bold outline-none ${!isPusatUser ? 'bg-slate-200/70 border-slate-300 text-slate-700 cursor-not-allowed' : 'bg-slate-50 border-slate-200 text-slate-800 cursor-pointer'}`}
                             >
-                                <option value="ALL">-- SEMUA CABANG --</option>
-                                <option value="DLI PUSAT">DLI PUSAT</option>
-                                {agens.map((a) => (
-                                    <option key={a.agen_id} value={a.agen_nama}>{a.agen_nama}</option>
-                                ))}
+                                {isPusatUser ? (
+                                    <>
+                                        <option value="ALL">-- SEMUA CABANG --</option>
+                                        {agens.map((a) => (
+                                            <option key={a.agen_id} value={a.agen_nama}>{a.agen_nama}</option>
+                                        ))}
+                                    </>
+                                ) : (
+                                    <option value={activeAgenNama || activeAgenId}>{activeAgenNama || activeAgenId}</option>
+                                )}
                             </select>
                         </div>
                         <div className="md:col-span-3">
@@ -1928,14 +1987,24 @@ const PenerimaanPembayaran = () => {
                                     <div className="md:col-span-3">
                                         <label className="block text-[10px] text-slate-500 font-bold uppercase mb-1">CABANG / AGEN :</label>
                                         <select
-                                            value={editForm.cabang || 'DLI PUSAT'}
-                                            onChange={(e) => setEditForm({ ...editForm, cabang: e.target.value })}
-                                            className="w-full h-9 px-3 bg-white border border-slate-300 rounded-xl font-bold text-xs uppercase outline-none focus:border-blue-500 cursor-pointer"
+                                            value={editForm.cabang || (isPusatUser ? '' : activeAgenNama)}
+                                            disabled={!isPusatUser}
+                                            onChange={(e) => {
+                                                const selectedCab = e.target.value;
+                                                setEditForm({ ...editForm, cabang: selectedCab, custid: '', customer: '' });
+                                                fetchCustomersByCabang(selectedCab);
+                                                setCustSearchQuery('');
+                                                setShowCustModalDropdown(false);
+                                            }}
+                                            className={`w-full h-9 px-3 border rounded-xl font-bold text-xs uppercase outline-none ${!isPusatUser ? 'bg-slate-200/70 border-slate-300 text-slate-700 cursor-not-allowed' : 'bg-white border-slate-300 focus:border-blue-500 cursor-pointer'}`}
                                         >
-                                            <option value="DLI PUSAT">DLI PUSAT</option>
-                                            {agens.map((a) => (
-                                                <option key={a.agen_id} value={a.agen_nama}>{a.agen_nama}</option>
-                                            ))}
+                                            {isPusatUser ? (
+                                                agens.map((a) => (
+                                                    <option key={a.agen_id} value={a.agen_nama}>{a.agen_nama}</option>
+                                                ))
+                                            ) : (
+                                                <option value={activeAgenNama || activeAgenId}>{activeAgenNama || activeAgenId}</option>
+                                            )}
                                         </select>
                                     </div>
                                     <div className="md:col-span-2">
@@ -1988,29 +2057,92 @@ const PenerimaanPembayaran = () => {
                                     </div>
 
                                     {/* Baris 2: Customer, Cust ID, Tanggal, Keterangan */}
-                                    <div className="md:col-span-4">
-                                        <label className="block text-[10px] text-slate-500 font-bold uppercase mb-1">CUSTOMER :</label>
-                                        <select
-                                            value={editForm.custid || ''}
-                                            onChange={(e) => {
-                                                const cId = e.target.value;
-                                                const cObj = customers.find(c => String(c.cust_id) === String(cId));
-                                                setEditForm({
-                                                    ...editForm,
-                                                    custid: cId,
-                                                    customer: cObj ? cObj.cust_name : ''
-                                                });
-                                                if (cId) fetchUnpaidInvoices(cId);
-                                            }}
-                                            className="w-full h-9 px-3 bg-white border border-slate-300 rounded-xl font-bold text-xs uppercase outline-none focus:border-blue-500 cursor-pointer"
-                                        >
-                                            <option value="">-- PILIH CUSTOMER --</option>
-                                            {customers.map((c) => (
-                                                <option key={c.cust_id} value={c.cust_id}>
-                                                    {c.cust_name}
-                                                </option>
-                                            ))}
-                                        </select>
+                                    {/* Baris 2: Customer (Searchable Autocomplete), Cust ID, Tanggal, Keterangan */}
+                                    <div className="md:col-span-4 relative">
+                                        <label className="block text-[10px] text-slate-500 font-bold uppercase mb-1">
+                                            CUSTOMER : <span className="text-slate-400 font-normal">(Ketik untuk cari)</span>
+                                        </label>
+                                        <div className="relative">
+                                            <input
+                                                type="text"
+                                                placeholder="Ketik nama customer (misal: LIMANDARA)..."
+                                                value={custSearchQuery}
+                                                onFocus={() => setShowCustModalDropdown(true)}
+                                                onBlur={() => setTimeout(() => setShowCustModalDropdown(false), 180)}
+                                                onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    setCustSearchQuery(val);
+                                                    setShowCustModalDropdown(true);
+                                                    if (!val.trim()) {
+                                                        setEditForm(prev => ({ ...prev, custid: '', customer: '' }));
+                                                    }
+                                                }}
+                                                className="w-full h-9 pl-3 pr-8 bg-white border border-slate-300 rounded-xl font-bold text-xs uppercase outline-none focus:border-blue-500"
+                                            />
+                                            {custSearchQuery && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setCustSearchQuery('');
+                                                        setEditForm(prev => ({ ...prev, custid: '', customer: '' }));
+                                                        setUnpaidInvoices([]);
+                                                        setShowCustModalDropdown(true);
+                                                    }}
+                                                    className="absolute right-2.5 top-2.5 text-slate-400 hover:text-rose-600 cursor-pointer font-bold"
+                                                    title="Hapus pilihan customer"
+                                                >
+                                                    <X size={13} />
+                                                </button>
+                                            )}
+                                        </div>
+
+                                        {showCustModalDropdown && (
+                                            <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-300 rounded-xl shadow-2xl max-h-60 overflow-y-auto z-50 divide-y divide-slate-100 text-xs">
+                                                {(() => {
+                                                    const q = custSearchQuery.trim().toLowerCase();
+                                                    const filtered = customers.filter(c => {
+                                                        const nama = String(c.cust_name || c.CustName || '').toLowerCase();
+                                                        const id = String(c.cust_id || c.CustID || '').toLowerCase();
+                                                        return !q || nama.includes(q) || id.includes(q);
+                                                    });
+
+                                                    if (filtered.length === 0) {
+                                                        return (
+                                                            <div className="p-3 text-center text-slate-400 italic">
+                                                                Customer tidak ditemukan di cabang ini
+                                                            </div>
+                                                        );
+                                                    }
+
+                                                    return filtered.map((c, idx) => {
+                                                        const cId = String(c.cust_id || c.CustID || '').trim();
+                                                        const cName = String(c.cust_name || c.CustName || '').trim();
+                                                        return (
+                                                            <div
+                                                                key={`${cId}-${idx}`}
+                                                                onMouseDown={(e) => {
+                                                                    e.preventDefault();
+                                                                    setCustSearchQuery(cName);
+                                                                    setShowCustModalDropdown(false);
+                                                                    setEditForm(prev => ({
+                                                                        ...prev,
+                                                                        custid: cId,
+                                                                        customer: cName
+                                                                    }));
+                                                                    if (cId) fetchUnpaidInvoices(cId);
+                                                                }}
+                                                                className={`px-3 py-2 hover:bg-sky-50 cursor-pointer flex items-center justify-between gap-2 transition ${String(editForm.custid).trim() === cId ? 'bg-sky-100 font-black text-sky-900' : 'text-slate-800 font-bold'}`}
+                                                            >
+                                                                <span className="truncate uppercase">{cName}</span>
+                                                                <span className="font-mono text-[10px] text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-200 shrink-0">
+                                                                    {cId}
+                                                                </span>
+                                                            </div>
+                                                        );
+                                                    });
+                                                })()}
+                                            </div>
+                                        )}
                                     </div>
                                     <div className="md:col-span-2">
                                         <label className="block text-[10px] text-slate-500 font-bold uppercase mb-1">CUST ID :</label>
