@@ -156,17 +156,28 @@ const PrintKembaliSJModal = ({ idSJ, onClose }) => {
     };
 
     const handleSendEmail = async () => {
-        const { value: emailTarget } = await Swal.fire({
+        const { value: emailTujuan } = await Swal.fire({
             title: 'Kirim Dokumen ke Email Customer',
-            input: 'email',
-            inputLabel: `No. Pengembalian: ${header.mkt_t_kembalisj_id} (${header.cust_name})`,
-            inputValue: header.cust_email || '',
-            inputPlaceholder: 'Masukkan alamat email customer...',
+            text: `No. Pengembalian: ${idSJ} (${header.cust_name || ''})`,
+            input: 'text',
+            inputValue: defaultEmailTo || header.cust_email || '',
+            inputPlaceholder: 'Pisahkan dengan koma (,) jika lebih dari 1 email',
             showCancelButton: true,
             confirmButtonText: 'Kirim Email',
-            confirmButtonColor: '#2563eb',
             cancelButtonText: 'Batal',
-            customClass: { container: 'z-[999999]' }
+            confirmButtonColor: '#2563eb',
+            inputValidator: (value) => {
+                if (!value || !value.trim()) {
+                    return 'Alamat email tujuan wajib diisi!';
+                }
+                const emails = value.split(',').map(e => e.trim()).filter(Boolean);
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                const invalid = emails.find(e => !emailRegex.test(e));
+                if (invalid) {
+                    return `Format email tidak valid: ${invalid}`;
+                }
+                return null;
+            }
         });
 
         if (!emailTarget) return;
