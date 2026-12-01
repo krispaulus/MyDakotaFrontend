@@ -14,7 +14,7 @@ const Jurnal = () => {
     const [loading, setLoading] = useState(false);
 
     // 🌟 STATE TOGGLE FILTER (BUKA / TUTUP)
-    const [showFilter, setShowFilter] = useState(false);
+    const [showFilter, setShowFilter] = useState(true);
 
     // Filter State
     const now = new Date();
@@ -834,28 +834,30 @@ const Jurnal = () => {
 
             const mainCredit = creditRows[0] || {};
             const lawanCode = mainCredit.tjurd_acccode || '-';
-            const lawanName = mainCredit.ca_name || '-';
+            const lawanName = mainCredit.sakun_nama || mainCredit.ca_name || '-';
 
-            const details = debitRows.map(d => ({
+            const allRows = jDetails.map(d => ({
                 code: d.tjurd_acccode,
-                nama: d.ca_name,
-                keterangan: d.tjurd_keterangan,
-                nominal: Number(d.tjurd_debet) || 0
+                nama: d.sakun_nama || d.ca_name || d.tjurd_acccode,
+                keterangan: d.tjurd_keterangan || item.tjurh_keterangan,
+                debet: Number(d.tjurd_debet) || 0,
+                kredit: Number(d.tjurd_kredit) || 0
             }));
 
-            const totalAmount = item.total_amount ||
-                debitRows.reduce((sum, d) => sum + Number(d.tjurd_debet || 0), 0) ||
-                creditRows.reduce((sum, d) => sum + Number(d.tjurd_kredit || 0), 0);
+            const totalDebetPrint = allRows.reduce((sum, r) => sum + r.debet, 0);
+            const totalKreditPrint = allRows.reduce((sum, r) => sum + r.kredit, 0);
 
             setPrintData({
                 noTrans: item.tjurh_no,
                 tanggal: formatDate(item.tjurh_tanggal),
                 keterangan: item.tjurh_keterangan,
                 tipe: item.tjurh_type,
-                total: totalAmount,
+                total: totalDebetPrint || totalKreditPrint,
+                totalDebet: totalDebetPrint,
+                totalKredit: totalKreditPrint,
                 lawanCode,
                 lawanName,
-                details
+                allRows
             });
             setIsPrintOpen(true);
         } catch (err) {
@@ -1022,7 +1024,15 @@ const Jurnal = () => {
 
                             <div className="text-center">
                                 <span className="font-black text-sm uppercase underline tracking-wider text-slate-900">
-                                    VOUCHER PENGELUARAN KAS
+                                    {printData.tipe === 'T'
+                                        ? 'VOUCHER PENERIMAAN KAS / BANK'
+                                        : printData.tipe === 'K'
+                                            ? 'VOUCHER PENGELUARAN KAS'
+                                            : printData.tipe === 'J'
+                                                ? 'VOUCHER JURNAL PENJUALAN'
+                                                : printData.tipe === 'B'
+                                                    ? 'VOUCHER JURNAL PEMBELIAN'
+                                                    : 'BUKTI MEMORIAL / JURNAL UMUM'}
                                 </span>
                             </div>
 
@@ -1043,30 +1053,32 @@ const Jurnal = () => {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr>
-                                        <td className="p-2 border border-slate-400 font-mono">{printData.lawanCode}</td>
-                                        <td className="p-2 border border-slate-400 text-center">1</td>
-                                        <td className="p-2 border border-slate-400 font-bold">{printData.lawanName} : {printData.keterangan}</td>
-                                        <td className="p-2 border border-slate-400 text-right font-mono">0.00</td>
-                                        <td className="p-2 border border-slate-400 text-right font-mono">{printData.total.toLocaleString('id-ID')},00</td>
-                                    </tr>
-                                    {printData.details.map((d, i) => (
+                                    {(printData.allRows || []).map((r, i) => (
                                         <tr key={i}>
-                                            <td className="p-2 border border-slate-400 font-mono">{d.code}</td>
+                                            <td className="p-2 border border-slate-400 font-mono">{r.code}</td>
                                             <td className="p-2 border border-slate-400 text-center">1</td>
-                                            <td className="p-2 border border-slate-400 font-bold">{d.nama} : {d.keterangan}</td>
-                                            <td className="p-2 border border-slate-400 text-right font-mono">{Number(d.nominal).toLocaleString('id-ID')},00</td>
-                                            <td className="p-2 border border-slate-400 text-right font-mono">0.00</td>
+                                            <td className="p-2 border border-slate-400 font-bold">{r.nama} : {r.keterangan}</td>
+                                            <td className="p-2 border border-slate-400 text-right font-mono">
+                                                {r.debet.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            </td>
+                                            <td className="p-2 border border-slate-400 text-right font-mono">
+                                                {r.kredit.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            </td>
                                         </tr>
                                     ))}
                                 </tbody>
                                 <tfoot className="font-black bg-slate-50 border-t border-slate-400">
                                     <tr>
                                         <td colSpan={3} className="p-2 text-right uppercase border border-slate-400">TOTAL</td>
-                                        <td className="p-2 text-right border border-slate-400 font-mono">{printData.total.toLocaleString('id-ID')},00</td>
-                                        <td className="p-2 text-right border border-slate-400 font-mono">{printData.total.toLocaleString('id-ID')},00</td>
+                                        <td className="p-2 text-right border border-slate-400 font-mono">
+                                            {(printData.totalDebet || printData.total || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                        </td>
+                                        <td className="p-2 text-right border border-slate-400 font-mono">
+                                            {(printData.totalKredit || printData.total || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                        </td>
                                     </tr>
                                 </tfoot>
+
                             </table>
 
                             {/* Tanda Tangan */}

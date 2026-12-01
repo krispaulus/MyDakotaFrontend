@@ -537,6 +537,7 @@ const PenerimaanPembayaran = () => {
 
             const payload = {
                 pt_id: ptId,
+                no_receipt: editForm.noreceipt,
                 tanggal: editForm.tanggal,
                 cabang: editForm.cabang,
                 cust_id: editForm.custid,
@@ -2244,16 +2245,28 @@ const PenerimaanPembayaran = () => {
                             </div>
 
                             {/* ============================================================== */}
-                            {/* BAGIAN 3: TABEL 2. PELUNASAN FAKTUR (SESUAI GAMBAR 2)           */}
+                            {/* BAGIAN 3: TABEL 2. PELUNASAN FAKTUR                            */}
                             {/* ============================================================== */}
                             <div className="space-y-2">
-                                <div className="flex items-center justify-between">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
                                     <span className="font-black text-slate-800 uppercase text-xs flex items-center gap-1.5">
-                                        <Receipt size={15} className="text-blue-700" /> 2. PELUNASAN FAKTUR
+                                        <Receipt size={15} className="text-blue-700" /> 2. PELUNASAN FAKTUR ({editForm.pelunasan_faktur.length} FAKTUR)
                                     </span>
-                                    <span className="font-mono font-bold text-blue-700 text-xs">
-                                        Total Tagihan: Rp {totalPelunasanFaktur.toLocaleString('id-ID')}
-                                    </span>
+                                    <div className="flex items-center gap-3">
+                                        <span className="font-mono font-bold text-blue-700 text-xs">
+                                            Total Tagihan: Rp {totalPelunasanFaktur.toLocaleString('id-ID')}
+                                        </span>
+                                        {editForm.pelunasan_faktur.length > 0 && editForm.posting_yn !== 'Y' && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setEditForm(prev => ({ ...prev, pelunasan_faktur: [] }))}
+                                                className="px-2.5 py-1 bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold rounded-lg text-[10px] uppercase flex items-center gap-1 cursor-pointer transition"
+                                                title="Kosongkan semua faktur terpilih"
+                                            >
+                                                <Trash2 size={12} /> Hapus Semua
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
                                 <div className="rounded-xl border border-slate-300 overflow-hidden shadow-2xs">
                                     <table className="w-full text-left text-xs border-collapse">
@@ -2262,10 +2275,10 @@ const PenerimaanPembayaran = () => {
                                                 <th className="p-2 w-10 text-center">NO</th>
                                                 <th className="p-2">NO. FAKTUR</th>
                                                 <th className="p-2 text-center w-28">TANGGAL</th>
-                                                <th className="p-2 text-right w-24">DPP</th>
-                                                <th className="p-2 text-right w-20">PPN</th>
+                                                <th className="p-2 text-right w-28">DPP</th>
+                                                <th className="p-2 text-right w-24">PPN</th>
                                                 <th className="p-2 text-right w-36">JML. TAGIHAN</th>
-                                                <th className="p-2 text-right w-36">TAGIHAN TERBAYAR</th>
+                                                <th className="p-2 text-right w-40">TAGIHAN TERBAYAR</th>
                                                 <th className="p-2 text-center w-16">HAPUS</th>
                                             </tr>
                                         </thead>
@@ -2284,7 +2297,7 @@ const PenerimaanPembayaran = () => {
                                                             {inv.trectdd_nofpum || inv.no_fpum}
                                                         </td>
                                                         <td className="p-2 text-center font-mono">
-                                                            {inv.trectdd_tgljt || inv.tanggal || '-'}
+                                                            {String(inv.trectdd_tgljt || inv.tanggal || '-').split('T')[0]}
                                                         </td>
                                                         <td className="p-2 text-right font-mono">
                                                             {Number(inv.artih_dpp || inv.dpp || 0).toLocaleString('id-ID')}
@@ -2295,17 +2308,33 @@ const PenerimaanPembayaran = () => {
                                                         <td className="p-2 text-right font-mono font-semibold">
                                                             {Number(inv.artih_total || inv.jumlah_tagihan || inv.trectdd_jumlah || 0).toLocaleString('id-ID')}
                                                         </td>
-                                                        <td className="p-2 text-right font-mono font-bold text-emerald-700">
-                                                            {Number(inv.trectdd_jumlah || 0).toLocaleString('id-ID')}
+                                                        <td className="p-2 text-right font-mono">
+                                                            <input
+                                                                type="number"
+                                                                step="any"
+                                                                disabled={editForm.posting_yn === 'Y'}
+                                                                value={inv.trectdd_jumlah ?? 0}
+                                                                onChange={(e) => {
+                                                                    const val = parseFloat(e.target.value) || 0;
+                                                                    setEditForm(prev => ({
+                                                                        ...prev,
+                                                                        pelunasan_faktur: prev.pelunasan_faktur.map((row, i) =>
+                                                                            i === idx ? { ...row, trectdd_jumlah: val } : row
+                                                                        )
+                                                                    }));
+                                                                }}
+                                                                className="w-32 h-7 px-2 bg-emerald-50/70 border border-emerald-300 rounded-lg text-right font-mono font-bold text-emerald-800 outline-none focus:border-emerald-600"
+                                                            />
                                                         </td>
                                                         <td className="p-2 text-center">
                                                             <button
                                                                 type="button"
+                                                                disabled={editForm.posting_yn === 'Y'}
                                                                 onClick={() => setEditForm(prev => ({
                                                                     ...prev,
                                                                     pelunasan_faktur: prev.pelunasan_faktur.filter((_, i) => i !== idx)
                                                                 }))}
-                                                                className="text-rose-500 hover:text-rose-700 p-1 cursor-pointer transition"
+                                                                className="text-rose-500 hover:text-rose-700 p-1 cursor-pointer transition disabled:opacity-40"
                                                                 title="Hapus faktur ini"
                                                             >
                                                                 <Trash2 size={14} />
@@ -2690,8 +2719,8 @@ const PenerimaanPembayaran = () => {
                                                 )}
                                             </div>
                                             <datalist id="accounts-datalist">
-                                                {accounts.map((a) => (
-                                                    <option key={a.ca_id} value={`${a.ca_id} - ${a.ca_nama}`}>
+                                                {accounts.map((a, idx) => (
+                                                    <option key={`${a.ca_id}-${idx}`} value={`${a.ca_id} - ${a.ca_nama}`}>
                                                         {a.ca_id} - {a.ca_nama}
                                                     </option>
                                                 ))}
