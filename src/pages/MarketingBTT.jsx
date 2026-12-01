@@ -235,51 +235,74 @@ const MarketingBTT = () => {
             )
         },
         {
+            header: 'STATUS',
+            accessor: 'status',
+            render: (item) => {
+                const isNonActive = String(item.aktif_yn || '').toUpperCase() === 'N' || String(item.status || '').toUpperCase() === 'NON ACTIVE';
+                return isNonActive ? (
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wide bg-rose-50 text-rose-700 border border-rose-200">
+                        NON ACTIVE
+                    </span>
+                ) : (
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wide bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        ACTIVE
+                    </span>
+                );
+            }
+        },
+        {
             header: 'ACTION',
             accessor: 'action',
-            render: (row) => (
-                <div className="flex items-center justify-center gap-1.5">
-                    {/* 1. Tombol Cetak Resi */}
-                    <button
-                        type="button"
-                        onClick={() => handlePrintBTT(row)}
-                        title="Cetak BTT / Resi"
-                        className="p-1.5 text-sky-600 hover:text-sky-800 hover:bg-sky-50 rounded-lg transition cursor-pointer"
-                    >
-                        <Printer size={15} />
-                    </button>
+            render: (row) => {
+                const isNonActive = String(row.aktif_yn || '').toUpperCase() === 'N' || String(row.status || '').toUpperCase() === 'NON ACTIVE';
+                return (
+                    <div className="flex items-center justify-center gap-1.5">
+                        {/* 1. Tombol Cetak Resi */}
+                        <button
+                            type="button"
+                            onClick={() => handlePrintBTT(row)}
+                            title="Cetak BTT / Resi"
+                            className="p-1.5 text-sky-600 hover:text-sky-800 hover:bg-sky-50 rounded-lg transition cursor-pointer"
+                        >
+                            <Printer size={15} />
+                        </button>
 
-                    {/* 2. Tombol Edit BTT */}
-                    <button
-                        type="button"
-                        onClick={() => handleOpenEditBTT(row)}
-                        title="Edit Data BTT"
-                        className="p-1.5 text-amber-600 hover:text-amber-800 hover:bg-amber-50 rounded-lg transition cursor-pointer"
-                    >
-                        <Edit3 size={15} />
-                    </button>
+                        {!isNonActive && (
+                            <>
+                                {/* 2. Tombol Edit BTT */}
+                                <button
+                                    type="button"
+                                    onClick={() => handleOpenEditBTT(row)}
+                                    title="Edit Data BTT"
+                                    className="p-1.5 text-amber-600 hover:text-amber-800 hover:bg-amber-50 rounded-lg transition cursor-pointer"
+                                >
+                                    <Edit3 size={15} />
+                                </button>
 
-                    {/* 3. Tombol Hapus / Non-Aktifkan BTT (Tong Sampah Merah) */}
-                    <button
-                        type="button"
-                        onClick={() => handleDeleteBTT(row)}
-                        title="Hapus / Non-Aktifkan BTT"
-                        className="p-1.5 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg transition cursor-pointer"
-                    >
-                        <Trash2 size={15} />
-                    </button>
+                                {/* 3. Tombol Hapus / Non-Aktifkan BTT (Tong Sampah Merah) */}
+                                <button
+                                    type="button"
+                                    onClick={() => handleDeleteBTT(row)}
+                                    title="Hapus / Non-Aktifkan BTT"
+                                    className="p-1.5 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                                >
+                                    <Trash2 size={15} />
+                                </button>
+                            </>
+                        )}
 
-                    {/* 4. Tombol Cetak Barcode Koli */}
-                    <button
-                        type="button"
-                        onClick={() => handlePrintBarcodeKoli(row)}
-                        title="Cetak Label Barcode Koli"
-                        className="p-1.5 text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 rounded-lg transition cursor-pointer"
-                    >
-                        <QrCode size={15} />
-                    </button>
-                </div>
-            )
+                        {/* 4. Tombol Cetak Barcode Koli */}
+                        <button
+                            type="button"
+                            onClick={() => handlePrintBarcodeKoli(row)}
+                            title="Cetak Label Barcode Koli"
+                            className="p-1.5 text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 rounded-lg transition cursor-pointer"
+                        >
+                            <QrCode size={15} />
+                        </button>
+                    </div>
+                );
+            }
         }
     ];
 
@@ -450,7 +473,11 @@ const MarketingBTT = () => {
                 accessor: (row) => (row.harga || 0).toLocaleString('id-ID')
             },
             { header: 'PEMBAYARAN', key: 'metode_pembayaran' },
-            { header: 'CREATED BY', key: 'create_by' }
+            { header: 'CREATED BY', key: 'create_by' },
+            {
+                header: 'STATUS',
+                accessor: (row) => (String(row.aktif_yn || '').toUpperCase() === 'N' ? 'NON ACTIVE' : 'ACTIVE')
+            }
         ];
 
         const activeCabangNama = localStorage.getItem('active_agen_nama') || 'DLI PUSAT';

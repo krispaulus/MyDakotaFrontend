@@ -263,9 +263,8 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
     }, [isOpen, initialData, isEditMode]);
 
 
-    // Live search Pelanggan
+    // Live search Pelanggan (Aktif baik saat Create maupun Edit BTT)
     useEffect(() => {
-        if (isEditMode) return;
         const namaPelanggan = keywordCustomer.trim();
 
         if (isCustomerSelected) {
@@ -273,7 +272,7 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
             return;
         }
 
-        // 🛑 HANYA generate ID otomatis jika form memang sedang dalam mode UMUM murni dan belum punya ID
+        // HANYA generate ID otomatis jika mode Create baru & sedang UMUM murni
         if (!isEditMode && (namaPelanggan === "" || namaPelanggan.toUpperCase() === "UMUM") && formData.bttt_asalname === 'UMUM' && !formData.bttt_asalcustid) {
             const token = localStorage.getItem('token');
             const kodeAgenAktif = localStorage.getItem('active_agen_id') || 'JKT';
@@ -1235,14 +1234,15 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
 
                                                                 setKeywordCustomer(fixName);
                                                                 setFormData(prev => {
-                                                                    const pengirimSaatIni = (prev.bttt_asalname || '').trim();
-                                                                    const keepPengirim = pengirimSaatIni !== '' && pengirimSaatIni.toUpperCase() !== 'UMUM';
-                                                                    const namaPengirimFinal = keepPengirim ? pengirimSaatIni : fixName.toUpperCase();
+                                                                    const pengirimSaatIni = (prev.bttt_asalname || '').trim().toUpperCase();
+                                                                    const custLama = (initialData?.customer_nama || '').trim().toUpperCase();
+                                                                    const bolehGantiPengirim = !isEditMode || pengirimSaatIni === '' || pengirimSaatIni === 'UMUM' || pengirimSaatIni === custLama;
+                                                                    const namaPengirimFinal = bolehGantiPengirim ? fixName.toUpperCase() : prev.bttt_asalname;
 
                                                                     return {
                                                                         ...prev,
                                                                         bttt_asalname: namaPengirimFinal,
-                                                                        bttt_asalcustid: cust.cust_id,
+                                                                        bttt_asalcustid: String(cust.cust_id || '').trim(),
                                                                         bttt_asalalamat: fixAlamat ? fixAlamat.toUpperCase() : prev.bttt_asalalamat,
                                                                         bttt_asalkota: fixKota ? fixKota.toUpperCase() : prev.bttt_asalkota,
                                                                         bttt_asaltelp: fixTelp || prev.bttt_asaltelp,
