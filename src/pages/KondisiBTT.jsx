@@ -289,7 +289,7 @@ const KondisiBTT = () => {
     };
 
     // ✅ EXPORT EXCEL BERSIH 1 FILE (.xlsx) TANPA DOUBLE DOWNLOAD & TANPA BLOB MHTML
-    const handleExportExcel = () => {
+    const handleExportExcel = async () => {
         if (!data || data.length === 0) {
             Swal.fire({
                 title: 'DATA KOSONG',
@@ -300,45 +300,255 @@ const KondisiBTT = () => {
             return;
         }
 
-        const worksheetData = data.map((item) => ({
-            'Jenis': item.tipe_dokumen || 'BTT NAIK',
-            'Tanggal': formatTanggalSlash(item.tgl_dokumen),
-            'No Transaksi': item.no_dokumen || '',
-            'Cabang Asal': item.agen_asal_nama || '',
-            'Kode Pelanggan': item.cust_id || '',
-            'Nama Pelanggan': item.cust_name || '',
-            'Layanan': item.layanan || '',
-            'Bayar': item.metode_bayar || '',
-            'Packing': item.packing_id || '',
-            'By Packing': Number(item.by_packing || 0),
-            'No Kwitansi': item.no_kwitansi || '',
-            'Tgl Kwitansi': formatTanggalSlash(item.tgl_kwitansi),
-            'No TT': item.no_tt || '',
-            'Tgl TT': formatTanggalSlash(item.tgl_tt),
-            'No Pembayaran': item.no_pembayaran || '',
-            'Tgl Bayar': formatTanggalSlash(item.tgl_bayar),
-            'No Jurnal Pembayaran': item.no_jurnal_pembayaran || '',
-            'By Kirim': Number(item.by_kirim ?? item.total_biaya ?? 0),
-            'Uang Muka': Number(item.uang_muka || 0),
-            'Terbayar': Number(item.terbayar_nominal || 0),
-            'Dikembalikan': Number(item.dikembalikan || 0),
-            'Koli': Number(item.koli || 0),
-            'Berat': Number(item.berat || 0),
-            'Tujuan': item.kota_tujuan || '',
-            'Kecamatan': item.kecamatan || '',
-            'Penerima': item.penerima || '',
-            'Tgl BTT Kembali': formatTanggalSlash(item.tgl_btt_kembali),
-            'No. SPB': item.no_spb || '',
-            'Umur BTT': item.btt_kembali_yn === 'Y' ? '' : (item.umur_btt ?? ''),
-            'BTT DBS': item.btt_dbs || '',
-            'PIC': item.pic || '',
-            'Cabang Berwenang': item.cabang_berwenang || '',
-        }));
+        const logoInfo = await getDakotaLogoBase64();
+        const activeFilterCabang = !isHoldingUser ? currentActiveAgen.id : selectedCabang;
+        const foundCabang = cabangList.find(c => String(c.agen_id || c.AgenID) === String(activeFilterCabang));
+        const namaCabangHeader = activeFilterCabang
+            ? (foundCabang?.agen_nama || foundCabang?.AgenNama || `CABANG ${activeFilterCabang}`)
+            : 'KONSOLIDASI (SEMUA CABANG)';
+        const periodeHeader = bypassTanggal
+            ? 'SEMUA PERIODE (BYPASS TANGGAL)'
+            : `${formatTanggalSlash(startDate)} - ${formatTanggalSlash(endDate)}`;
 
-        const ws = XLSX.utils.json_to_sheet(worksheetData);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, 'Kondisi BTT');
-        XLSX.writeFile(wb, `Kondisi_BTT_OrderJemput_${today.replace(/-/g, '')}.xlsx`);
+        let totalPackingAll = 0;
+        let totalBiayaKirimAll = 0;
+        let totalTerbayarAll = 0;
+        let totalKoliAll = 0;
+        let totalBeratAll = 0;
+        let lastGroupType = '';
+
+        const rowsHtml = data.map((item, idx) => {
+            const groupType = item.tipe_dokumen || 'BTT NAIK';
+            let groupBanner = '';
+            if (groupType !== lastGroupType) {
+                lastGroupType = groupType;
+                groupBanner = `
+                    <tr>
+                        <td colspan="32" style="background-color:#e0f2fe; color:#004b84; font-weight:bold; font-size:10pt; padding:6px 8px; border:1px solid #94a3b8; text-align:left;">
+                            ▸ ${groupType}
+                        </td>
+                    </tr>
+                `;
+            }
+
+            const byPacking = Number(item.by_packing || 0);
+            const byKirim = Number(item.by_kirim ?? item.total_biaya ?? 0);
+            const terbayar = Number(item.terbayar_nominal || 0);
+            const koli = Number(item.koli || 0);
+            const berat = Number(item.berat || 0);
+
+            totalPackingAll += byPacking;
+            totalBiayaKirimAll += byKirim;
+            totalTerbayarAll += terbayar;
+            totalKoliAll += koli;
+            totalBeratAll += berat;
+
+            const tglDok = formatTanggalSlash(item.tgl_dokumen);
+            const tglKw = formatTanggalSlash(item.tgl_kwitansi);
+            const tglTT = formatTanggalSlash(item.tgl_tt);
+            const tglBayar = formatTanggalSlash(item.tgl_bayar);
+            const tglKembali = formatTanggalSlash(item.tgl_btt_kembali);
+            const umurBTT = item.btt_kembali_yn === 'Y' ? '' : (item.umur_btt ?? '');
+            const rowBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
+
+            return `
+                ${groupBanner}
+                <tr style="background-color:${rowBg};">
+                    <td style="text-align:center; font-weight:bold; color:#334155;">${groupType}</td>
+                    <td style="text-align:center; mso-number-format:'\\@';">${tglDok}</td>
+                    <td style="mso-number-format:'\\@'; font-weight:bold; color:#0284c7;">${item.no_dokumen || ''}</td>
+                    <td>${item.agen_asal_nama || ''}</td>
+                    <td style="text-align:center; mso-number-format:'\\@';">${item.cust_id || ''}</td>
+                    <td style="font-weight:bold;">${item.cust_name || ''}</td>
+                    <td style="text-align:center;">${item.layanan || ''}</td>
+                    <td style="text-align:center; font-weight:bold;">${item.metode_bayar || ''}</td>
+                    <td style="mso-number-format:'\\@';">${item.packing_id || ''}</td>
+                    <td style="text-align:right; mso-number-format:'#,##0';">${byPacking}</td>
+                    <td style="mso-number-format:'\\@';">${item.no_kwitansi || ''}</td>
+                    <td style="text-align:center; mso-number-format:'\\@';">${tglKw}</td>
+                    <td style="mso-number-format:'\\@';">${item.no_tt || ''}</td>
+                    <td style="text-align:center; mso-number-format:'\\@';">${tglTT}</td>
+                    <td style="mso-number-format:'\\@';">${item.no_pembayaran || ''}</td>
+                    <td style="text-align:center; mso-number-format:'\\@';">${tglBayar}</td>
+                    <td style="mso-number-format:'\\@'; font-weight:bold; color:#004b84;">${item.no_jurnal_pembayaran || ''}</td>
+                    <td style="text-align:right; mso-number-format:'#,##0'; font-weight:bold;">${byKirim}</td>
+                    <td style="text-align:right; mso-number-format:'#,##0';">${Number(item.uang_muka || 0) || ''}</td>
+                    <td style="text-align:right; mso-number-format:'#,##0'; color:#059669; font-weight:bold;">${terbayar}</td>
+                    <td style="text-align:right; mso-number-format:'#,##0';">${Number(item.dikembalikan || 0) || ''}</td>
+                    <td style="text-align:right; mso-number-format:'#,##0';">${koli}</td>
+                    <td style="text-align:right; mso-number-format:'#,##0.##';">${berat}</td>
+                    <td>${item.kota_tujuan || ''}</td>
+                    <td>${item.kecamatan || ''}</td>
+                    <td>${item.penerima || ''}</td>
+                    <td style="text-align:center; mso-number-format:'\\@';">${tglKembali}</td>
+                    <td style="mso-number-format:'\\@';">${item.no_spb || ''}</td>
+                    <td style="text-align:center;">${umurBTT}</td>
+                    <td style="mso-number-format:'\\@';">${item.btt_dbs || ''}</td>
+                    <td style="mso-number-format:'\\@';">${item.pic || ''}</td>
+                    <td style="font-weight:bold;">${item.cabang_berwenang || ''}</td>
+                </tr>
+            `;
+        }).join('');
+
+        const logoCellHtml = logoInfo.b64
+            ? `<td colspan="3" rowspan="4" style="text-align:center; vertical-align:middle; padding:4px 8px;">
+                <img src="http://dakota.local/logo.png" width="${logoInfo.width}" height="${logoInfo.height}" />
+            </td>`
+            : '';
+        const kopColSpan = logoInfo.b64 ? 15 : 18;
+
+        const htmlBody = `
+            <!DOCTYPE html>
+            <html xmlns:o="urn:schemas-microsoft-com:office:office"
+                  xmlns:x="urn:schemas-microsoft-com:office:excel">
+            <head>
+                <meta charset="UTF-8" />
+                <style>
+                    body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 9.5pt; color: #0f172a; }
+                    table { border-collapse: collapse; }
+                    th.tbl-hdr {
+                        background-color: #004b84;
+                        color: #ffffff;
+                        font-weight: bold;
+                        border: 1px solid #00355e;
+                        padding: 7px 6px;
+                        text-align: center;
+                        font-size: 9pt;
+                    }
+                    #tblKondisi td {
+                        border: 1px solid #cbd5e1;
+                        padding: 5px 6px;
+                        font-size: 9pt;
+                        vertical-align: middle;
+                    }
+                </style>
+            </head>
+            <body>
+                <table>
+                    <tr>
+                        ${logoCellHtml}
+                        <td colspan="${kopColSpan}" style="font-size:13pt; font-weight:bold; color:#004b84; padding-top:4px;">
+                            PT DAKOTA LOGISTIK INDONESIA
+                        </td>
+                        <td colspan="14" rowspan="4" style="text-align:right; vertical-align:middle; padding-right:8px;">
+                            <span style="font-size:15pt; font-weight:bold; color:#004b84;">KONDISI BTT &amp; ORDER JEMPUT</span><br/>
+                            <span style="font-size:9.5pt; font-weight:bold; color:#334155;">CABANG: ${namaCabangHeader}</span><br/>
+                            <span style="font-size:9.5pt; color:#475569;">PERIODE: ${periodeHeader}</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="${kopColSpan}" style="font-size:9pt; color:#475569;">
+                            Jl. Wibawa Mukti II No. 8 Jatiasih, Bekasi - Jawa Barat
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="${kopColSpan}" style="font-size:9pt; color:#475569;">
+                            BEKASI KOTA
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="${kopColSpan}" style="font-size:9pt; color:#475569; padding-bottom:6px;">
+                            Telp: (021) 8603278 / (021) 86608589
+                        </td>
+                    </tr>
+                    <tr><td colspan="32" style="height:6px; border-top:2px solid #004b84;"></td></tr>
+                </table>
+
+                <table id="tblKondisi">
+                    <colgroup>
+                        <col style="width:85px;" />
+                        <col style="width:85px;" />
+                        <col style="width:145px;" />
+                        <col style="width:120px;" />
+                        <col style="width:95px;" />
+                        <col style="width:230px;" />
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th class="tbl-hdr">Jenis</th>
+                            <th class="tbl-hdr">Tanggal</th>
+                            <th class="tbl-hdr">No Transaksi</th>
+                            <th class="tbl-hdr">Cabang Asal</th>
+                            <th class="tbl-hdr">Kode Pelanggan</th>
+                            <th class="tbl-hdr">Nama Pelanggan</th>
+                            <th class="tbl-hdr">Layanan</th>
+                            <th class="tbl-hdr">Bayar</th>
+                            <th class="tbl-hdr">Packing</th>
+                            <th class="tbl-hdr">By Packing</th>
+                            <th class="tbl-hdr">No Kwitansi</th>
+                            <th class="tbl-hdr">Tgl Kwitansi</th>
+                            <th class="tbl-hdr">No TT</th>
+                            <th class="tbl-hdr">Tgl TT</th>
+                            <th class="tbl-hdr">No Pembayaran</th>
+                            <th class="tbl-hdr">Tgl Bayar</th>
+                            <th class="tbl-hdr">No Jurnal Pembayaran</th>
+                            <th class="tbl-hdr">By Kirim</th>
+                            <th class="tbl-hdr">Uang Muka</th>
+                            <th class="tbl-hdr">Terbayar</th>
+                            <th class="tbl-hdr">Dikembalikan</th>
+                            <th class="tbl-hdr">Koli</th>
+                            <th class="tbl-hdr">Berat</th>
+                            <th class="tbl-hdr">Tujuan</th>
+                            <th class="tbl-hdr">Kecamatan</th>
+                            <th class="tbl-hdr">Penerima</th>
+                            <th class="tbl-hdr">Tgl BTT Kembali</th>
+                            <th class="tbl-hdr">No. SPB</th>
+                            <th class="tbl-hdr">Umur BTT</th>
+                            <th class="tbl-hdr">BTT DBS</th>
+                            <th class="tbl-hdr">PIC</th>
+                            <th class="tbl-hdr">Cabang Berwenang</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHtml}
+                    </tbody>
+                    <tfoot>
+                        <tr style="background-color:#e2e8f0; font-weight:bold; color:#0f172a;">
+                            <td colspan="9" style="text-align:right; padding:6px 8px; color:#004b84;">TOTAL (${data.length} DATA) :</td>
+                            <td style="text-align:right; mso-number-format:'#,##0';">${totalPackingAll}</td>
+                            <td colspan="7"></td>
+                            <td style="text-align:right; mso-number-format:'#,##0'; color:#004b84;">${totalBiayaKirimAll}</td>
+                            <td></td>
+                            <td style="text-align:right; mso-number-format:'#,##0'; color:#059669;">${totalTerbayarAll}</td>
+                            <td></td>
+                            <td style="text-align:right; mso-number-format:'#,##0';">${totalKoliAll}</td>
+                            <td style="text-align:right; mso-number-format:'#,##0.##';">${totalBeratAll}</td>
+                            <td colspan="9"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </body>
+            </html>
+        `;
+
+        const boundary = '----=_NextPart_DAKOTA_KONDISI_001';
+        const b64Wrapped = logoInfo.b64 ? logoInfo.b64.replace(/(.{76})/g, '$1\r\n') : '';
+        const mhtml =
+            'MIME-Version: 1.0\r\n' +
+            `Content-Type: multipart/related; boundary="${boundary}"\r\n\r\n` +
+            `--${boundary}\r\n` +
+            'Content-Type: text/html; charset="utf-8"\r\n' +
+            'Content-Transfer-Encoding: 8bit\r\n\r\n' +
+            htmlBody + '\r\n\r\n' +
+            (b64Wrapped
+                ? `--${boundary}\r\n` +
+                'Content-Location: http://dakota.local/logo.png\r\n' +
+                'Content-Type: image/png\r\n' +
+                'Content-Transfer-Encoding: base64\r\n\r\n' +
+                b64Wrapped + '\r\n\r\n'
+                : '') +
+            `--${boundary}--`;
+
+        const blob = new Blob([mhtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+        const downloadUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        const dateStamp = today.replace(/-/g, '');
+        link.href = downloadUrl;
+        link.download = `Kondisi_BTT_OrderJemput_${dateStamp}.xls`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(downloadUrl);
     };
 
     // 📊 CETAK REKAP KONDISI BTT & ORDER JEMPUT (RINGKASAN AGREGAT PER CUSTOMER)
