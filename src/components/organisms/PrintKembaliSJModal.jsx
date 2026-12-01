@@ -46,19 +46,72 @@ const PrintKembaliSJModal = ({ idSJ, onClose }) => {
         const printArea = document.getElementById('print-area-kembalisj');
         if (!printArea) return window.print();
 
-        const win = window.open('', '_blank', 'width=1050,height=750');
+        const win = window.open('', '_blank', 'width=850,height=950');
         win.document.write(`
             <html>
                 <head>
                     <title>Pengembalian Surat Jalan - ${header.mkt_t_kembalisj_id}</title>
                     <style>
-                        body { font-family: Arial, sans-serif; font-size: 11px; color: #000; padding: 16px; }
+                        * { box-sizing: border-box; }
+                        body { 
+                            font-family: Arial, sans-serif; 
+                            font-size: 11px; 
+                            color: #000; 
+                            padding: 12px; 
+                            margin: 0;
+                        }
+                        .print-header {
+                            display: flex;
+                            align-items: center;
+                            gap: 14px;
+                            margin-bottom: 10px;
+                        }
+                        .print-header img {
+                            height: 54px;
+                            width: auto;
+                            object-fit: contain;
+                        }
+                        .doc-title {
+                            text-align: center;
+                            padding: 6px 0 12px 0;
+                        }
+                        .doc-title h2 {
+                            font-size: 14px;
+                            font-weight: bold;
+                            text-decoration: underline;
+                            margin: 0;
+                        }
                         table { width: 100%; border-collapse: collapse; }
-                        th, td { padding: 4px 6px; }
-                        .grid-table th { background-color: #999999; color: #fff; font-weight: bold; text-align: center; border: 1px solid #777; }
-                        .grid-table td { border-bottom: 1px solid #e2e8f0; }
-                        @media print {
-                            @page { size: landscape; margin: 10mm; }
+                        th, td { padding: 4px 6px; font-size: 11px; }
+                        .info-table { width: auto; margin-bottom: 10px; }
+                        .info-table td { padding: 2px 4px; }
+                        .grid-table { margin-top: 6px; }
+                        .grid-table th { 
+                            background-color: #999999 !important; 
+                            color: #fff !important; 
+                            font-weight: bold; 
+                            text-align: center; 
+                            border: 1px solid #777;
+                            -webkit-print-color-adjust: exact;
+                            print-color-adjust: exact;
+                        }
+                        .grid-table td { border-bottom: 1px solid #cbd5e1; }
+                        .ttd-table { 
+                            width: 100%; 
+                            margin-top: 28px; 
+                            table-layout: fixed;
+                            page-break-inside: avoid;
+                        }
+                        .ttd-table td { 
+                            width: 33.33%; 
+                            text-align: center; 
+                            vertical-align: top;
+                            padding: 0 8px;
+                        }
+                        .ttd-space { height: 52px; }
+                        @page {
+                            size: A4 portrait;
+                            margin: 10mm;
                         }
                     </style>
                 </head>
@@ -70,7 +123,7 @@ const PrintKembaliSJModal = ({ idSJ, onClose }) => {
         setTimeout(() => {
             win.print();
             win.close();
-        }, 250);
+        }, 300);
     };
 
     const handleExportExcel = () => {
@@ -212,7 +265,7 @@ const PrintKembaliSJModal = ({ idSJ, onClose }) => {
                                     className="h-14 w-auto object-contain shrink-0"
                                 />
                                 <div className="leading-relaxed">
-                                    <div className="font-bold text-sm">DAKOTA LOGISTIK INDONESIA (DLI)</div>
+                                    <div style={{ fontWeight: 'bold', fontSize: '13px' }}>DAKOTA LOGISTIK INDONESIA (DLI)</div>
                                     <div>{agen.agen_alamat || 'Jl. Wibawa Mukti II No. 8 Jatiasih, Bekasi'}</div>
                                     <div>{agen.agen_kota || 'BEKASI KOTA'}</div>
                                     <div>
@@ -223,34 +276,34 @@ const PrintKembaliSJModal = ({ idSJ, onClose }) => {
                             </div>
 
                             {/* Judul Dokumen */}
-                            <div className="text-center py-2">
+                            <div className="text-center py-2 doc-title">
                                 <h2 className="text-base font-black underline uppercase tracking-wide">
                                     PENGEMBALIAN SURAT JALAN CUSTOMER
                                 </h2>
                             </div>
 
                             {/* Info Nomor, Tanggal, Customer, Keterangan */}
-                            <table className="text-xs">
+                            <table className="text-xs info-table">
                                 <tbody>
                                     <tr>
-                                        <td className="w-40 py-0.5">Nomor</td>
-                                        <td className="w-4">:</td>
-                                        <td className="text-base font-black font-mono">{header.mkt_t_kembalisj_id}</td>
+                                        <td style={{ width: '150px' }}>Nomor</td>
+                                        <td style={{ width: '12px' }}>:</td>
+                                        <td style={{ fontSize: '13px', fontWeight: 'bold', fontFamily: 'monospace' }}>{header.mkt_t_kembalisj_id}</td>
                                     </tr>
                                     <tr>
-                                        <td className="py-0.5">Tanggal</td>
+                                        <td>Tanggal</td>
                                         <td>:</td>
                                         <td>{formatMMDDYYYY(header.mkt_t_kembalisj_tanggal)}</td>
                                     </tr>
                                     <tr>
-                                        <td className="py-0.5">Customer / Pelanggan</td>
+                                        <td>Customer / Pelanggan</td>
                                         <td>:</td>
-                                        <td className="font-bold uppercase">{header.cust_name}</td>
+                                        <td style={{ fontWeight: 'bold', textTransform: 'uppercase' }}>{header.cust_name}</td>
                                     </tr>
                                     <tr>
-                                        <td className="py-0.5">Keterangan</td>
+                                        <td>Keterangan</td>
                                         <td>:</td>
-                                        <td className="uppercase">{header.mkt_t_kembalisj_keterangan || '-'}</td>
+                                        <td style={{ textTransform: 'uppercase' }}>{header.mkt_t_kembalisj_keterangan || '-'}</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -271,9 +324,9 @@ const PrintKembaliSJModal = ({ idSJ, onClose }) => {
                                     <tbody>
                                         {details.map((item, idx) => (
                                             <tr key={idx} className="border-b border-slate-200">
-                                                <td className="p-1.5 text-center">{idx + 1}</td>
-                                                <td className="p-1.5 font-mono">{item.no_sj}</td>
-                                                <td className="p-1.5 font-mono">{item.no_btt}</td>
+                                                <td style={{ textAlign: 'center' }} className="p-1.5 text-center">{idx + 1}</td>
+                                                <td style={{ fontFamily: 'monospace' }} className="p-1.5 font-mono">{item.no_sj}</td>
+                                                <td style={{ fontFamily: 'monospace' }} className="p-1.5 font-mono">{item.no_btt}</td>
                                                 <td className="p-1.5">{item.tujuan_nama}</td>
                                                 <td className="p-1.5">
                                                     {item.nama_penerima ? `${item.nama_penerima} - ${formatMMDDYYYY(item.tgl_diterima)}` : ''}
@@ -288,33 +341,35 @@ const PrintKembaliSJModal = ({ idSJ, onClose }) => {
                                 </table>
                             </div>
 
-                            {/* 3 Kolom Tanda Tangan */}
-                            <div className="pt-8 grid grid-cols-3 text-center text-xs">
-                                <div className="space-y-12">
-                                    <div>Dibuat Oleh</div>
-                                    <div>
-                                        <div className="font-bold uppercase">{header.mkt_t_kembalisj_updateid || ''}</div>
-                                        <div>(__________________)</div>
-                                    </div>
-                                </div>
-                                <div className="space-y-12">
-                                    <div>Mengetahui Ka.Bagian</div>
-                                    <div>
-                                        <div>&nbsp;</div>
-                                        <div>(__________________)</div>
-                                    </div>
-                                </div>
-                                <div className="space-y-12">
-                                    <div>
-                                        <div>Pengembalian Surat Jalan sudah diterima dengan baik oleh :</div>
-                                        <div className="font-bold uppercase mt-1">{header.cust_name}</div>
-                                    </div>
-                                    <div>
-                                        <div>&nbsp;</div>
-                                        <div>(__________________)</div>
-                                    </div>
-                                </div>
-                            </div>
+                            {/* 3 Kolom Tanda Tangan (Menggunakan Table agar Rapi saat Print & Preview) */}
+                            <table className="w-full mt-8 text-center text-xs ttd-table">
+                                <tbody>
+                                    <tr>
+                                        <td className="w-1/3 align-top">
+                                            <div>Dibuat Oleh</div>
+                                            <div className="ttd-space h-14"></div>
+                                            <div style={{ fontWeight: 'bold', textTransform: 'uppercase' }}>
+                                                {header.mkt_t_kembalisj_updateid || '\u00A0'}
+                                            </div>
+                                            <div>(__________________)</div>
+                                        </td>
+                                        <td className="w-1/3 align-top">
+                                            <div>Mengetahui Ka.Bagian</div>
+                                            <div className="ttd-space h-14"></div>
+                                            <div>&nbsp;</div>
+                                            <div>(__________________)</div>
+                                        </td>
+                                        <td className="w-1/3 align-top">
+                                            <div>Pengembalian Surat Jalan sudah diterima dengan baik oleh :</div>
+                                            <div style={{ fontWeight: 'bold', textTransform: 'uppercase', marginTop: '4px' }}>
+                                                {header.cust_name}
+                                            </div>
+                                            <div style={{ height: '38px' }} className="h-10"></div>
+                                            <div>(__________________)</div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         </div>
                     )}
                 </div>
