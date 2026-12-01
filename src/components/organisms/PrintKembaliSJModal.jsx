@@ -10,6 +10,8 @@ const PrintKembaliSJModal = ({ idSJ, onClose }) => {
     const [agen, setAgen] = useState({});
     const [header, setHeader] = useState({});
     const [details, setDetails] = useState([]);
+    const [defaultEmailTo, setDefaultEmailTo] = useState('');
+    const [defaultEmailCc, setDefaultEmailCc] = useState('');
     const [sendingEmail, setSendingEmail] = useState(false);
 
     useEffect(() => {
@@ -25,6 +27,8 @@ const PrintKembaliSJModal = ({ idSJ, onClose }) => {
                     setAgen(res.data.agen || {});
                     setHeader(res.data.header || {});
                     setDetails(Array.isArray(res.data.details) ? res.data.details : []);
+                    setDefaultEmailTo(res.data.default_email_to || res.data.header?.cust_email || '');
+                    setDefaultEmailCc(res.data.default_email_cc || '');
                 }
             } catch (err) {
                 Swal.fire('Gagal', err.response?.data?.message || 'Gagal memuat dokumen print', 'error');
@@ -156,39 +160,74 @@ const PrintKembaliSJModal = ({ idSJ, onClose }) => {
     };
 
     const handleSendEmail = async () => {
-        const { value: emailTujuan } = await Swal.fire({
+        const { value: formValues } = await Swal.fire({
             title: 'Kirim Dokumen ke Email Customer',
-            text: `No. Pengembalian: ${idSJ} (${header.cust_name || ''})`,
-            input: 'text',
-            inputValue: defaultEmailTo || header.cust_email || '',
-            inputPlaceholder: 'Pisahkan dengan koma (,) jika lebih dari 1 email',
+            width: 520,
+            html: `
+                <div style="text-align:left;font-family:Inter,sans-serif;font-size:12px;">
+                    <div style="margin-bottom:10px;color:#475569;">
+                        No. Pengembalian: <b style="color:#1d4ed8;">${idSJ}</b> (${header.cust_name || ''})
+                    </div>
+                    <div style="margin-bottom:10px;">
+                        <label style="display:block;font-weight:800;margin-bottom:4px;">EMAIL TUJUAN (TO) *</label>
+                        <input id="swal-print-to" type="text" value="${defaultEmailTo || header.cust_email || ''}"
+                            placeholder="Pisahkan dengan koma (,) jika lebih dari 1 email"
+                            style="width:100%;height:38px;padding:0 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12px;" />
+                    </div>
+                    <div style="margin-bottom:10px;">
+                        <label style="display:block;font-weight:800;margin-bottom:4px;">TEMBUSAN (CC)</label>
+                        <input id="swal-print-cc" type="text" value="${defaultEmailCc || ''}"
+                            placeholder="Opsional..."
+                            style="width:100%;height:38px;padding:0 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12px;" />
+                    </div>
+                    <div>
+                        <label style="display:block;font-weight:800;margin-bottom:4px;">SUBJEK EMAIL</label>
+                        <input id="swal-print-subject" type="text"
+                            value="Pengembalian Surat Jalan Customer - ${header.mkt_t_kembalisj_id || idSJ} (${header.cust_name || ''})"
+                            style="width:100%;height:38px;padding:0 10px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12px;" />
+                    </div>
+                </div>
+            `,
             showCancelButton: true,
             confirmButtonText: 'Kirim Email',
             cancelButtonText: 'Batal',
             confirmButtonColor: '#2563eb',
-            inputValidator: (value) => {
-                if (!value || !value.trim()) {
-                    return 'Alamat email tujuan wajib diisi!';
+            customClass: { container: 'z-[999999]' },
+            preConfirm: () => {
+                const toVal = document.getElementById('swal-print-to').value.trim();
+                const ccVal = document.getElementById('swal-print-cc').value.trim();
+                const subjVal = document.getElementById('swal-print-subject').value.trim();
+                if (!toVal) {
+                    Swal.showValidationMessage('Alamat email tujuan wajib diisi!');
+                    return false;
                 }
-                const emails = value.split(',').map(e => e.trim()).filter(Boolean);
                 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                const invalid = emails.find(e => !emailRegex.test(e));
-                if (invalid) {
-                    return `Format email tidak valid: ${invalid}`;
+                const invalidTo = toVal.split(',').map(e => e.trim()).filter(Boolean).find(e => !emailRegex.test(e));
+                if (invalidTo) {
+                    Swal.showValidationMessage(`Format email TO tidak valid: ${invalidTo}`);
+                    return false;
                 }
-                return null;
+                if (ccVal) {
+                    const invalidCc = ccVal.split(',').map(e => e.trim()).filter(Boolean).find(e => !emailRegex.test(e));
+                    if (invalidCc) {
+                        Swal.showValidationMessage(`Format email CC tidak valid: ${invalidCc}`);
+                        return false;
+                    }
+                }
+                return { to_email: toVal, cc_email: ccVal, subject: subjVal };
             }
         });
 
-        if (!emailTarget) return;
+        if (!formValues) return;
 
         setSendingEmail(true);
         try {
             const token = localStorage.getItem('token');
             const res = await api.post('/marketing/kembali-sj/send-email', {
-                id: header.mkt_t_kembalisj_id,
-                to_email: emailTarget,
-                subject: `Pengembalian Surat Jalan Customer - ${header.mkt_t_kembalisj_id}`
+                id: header.mkt_t_kembalisj_id || idSJ,
+                to_email: formValues.to_email,
+                cc_email: formValues.cc_email,
+                subject: formValues.subject
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
@@ -196,7 +235,7 @@ const PrintKembaliSJModal = ({ idSJ, onClose }) => {
             Swal.fire({
                 icon: 'success',
                 title: 'Terkirim!',
-                text: res.data?.message || `Email berhasil dikirim ke ${emailTarget}`,
+                text: res.data?.message || `Email berhasil dikirim ke ${formValues.to_email}`,
                 customClass: { container: 'z-[999999]' }
             });
         } catch (err) {
