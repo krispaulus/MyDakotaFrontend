@@ -58,18 +58,22 @@ const BttPrintPage = () => {
     }
   };
 
-  const rawKetDb = (bttData.keterangan_csv || bttData.bttt_ket || '').trim();
+  const rawKetDb = (bttData.keterangan_csv || bttData.bttt_ket || bttData.keterangan || '').trim();
+  const matchPackingFromKet = rawKetDb.match(/\[B\.PACKING:\s*Rp\s*([0-9.,]+)/i);
+  const packingFromKet = matchPackingFromKet
+    ? parseFloat(matchPackingFromKet[1].replace(/\./g, '').replace(',', '.')) || 0
+    : 0;
+
   const cleanKet = rawKetDb
     .replace(/\[B\.PACKING:.*?\]/gi, '')
-    .replace(/^.*?\(\d+\s*KOLI\)\s*-\s*CABANG:\s*[^\s-]+(?:\s*-\s*CARTER:\s*[^\n]+)?\s*/i, '')
+    .replace(/^.*?\(\d+\s*KOLI\)\s*-\s*CABANG:\s*(?:DK-)?\d+\s*/i, '')
+    .replace(/^.*?\(\d+\s*KOLI\)\s*-\s*CABANG:\s*[^\s\n]+(?:\s*-\s*CARTER:\s*[^\n]+)?\s*/i, '')
     .trim();
 
   const hasilMappingDO = (bttData.ket_do_kembali || '').trim();
 
   const isTeksMappingDO = /^(DO\s+(ASLI|COPY)|FAKTUR\s+PAJAK|SURAT\s+JALAN)/i.test(cleanKet);
-  const keteranganAtas =
-    (bttData.bttt_isikiriman || bttData.isi_kiriman || '').trim() ||
-    (isTeksMappingDO ? '' : cleanKet);
+  const keteranganAtas = cleanKet || '-';
 
   const usernameMarketing = bttData.username || localStorage.getItem('user_nama') || localStorage.getItem('username') || 'SUPERDLI';
   const isCharter =
@@ -88,10 +92,10 @@ const BttPrintPage = () => {
 
 
   // 🌟 2. Lampiran Keterangan Bawah: Hasil mapping DO kembali (misal: "DO Asli Kembali Jatiasih")
-  const keteranganBawah = hasilMappingDO || (isTeksMappingDO ? cleanKet : '') || '-';
+  const keteranganBawah = hasilMappingDO;
 
   // 🌟 3. Biaya Packing: Dari kolom packing file CSV
-  const biayaPacking = parseFloat(bttData.bttt_biayapacking || bttData.biaya_packing || 0);
+  const biayaPacking = parseFloat(bttData.bttt_biayapacking || bttData.biaya_packing || 0) || packingFromKet;
 
   // 🌟 1. EKSTRAK ISI KIRIMAN & JUMLAH KOLI DARI KETERANGAN JIKA MASIH DEFAULT
   const rawKetAll = `${bttData.lampiran_keterangan || ''} ${bttData.bttt_ket || ''}`.trim();
@@ -286,9 +290,9 @@ const BttPrintPage = () => {
 
                 {/* BARCODE ATAS NOMOR RESI */}
                 <div className="flex flex-col items-end justify-center">
-                  <span className="font-mono text-[7.5px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">[ NOMOR RESI PENGIRIMAN ]</span>
-                  <Barcode value={bttNum} format="CODE128" width={1.2} height={20} displayValue={false} margin={0} />
-                  <span className="font-mono font-black text-xs tracking-widest text-slate-900 mt-0.5">{bttNum}</span>
+                  <span className="font-mono text-[9.5px] font-bold text-gray-500 uppercase tracking-wider mb-0.5">[ NOMOR RESI PENGIRIMAN ]</span>
+                  <Barcode value={bttNum} format="CODE128" width={1.3} height={20} displayValue={false} margin={0} />
+                  <span className="font-mono font-black text-[20px] leading-none tracking-widest text-slate-900 mt-1">{bttNum}</span>
                 </div>
               </div>
 
@@ -375,11 +379,13 @@ const BttPrintPage = () => {
                   <div className="font-black text-blue-600 text-[7.5px] uppercase">[ PENERIMA ]</div>
                   <div className="font-black text-slate-900 text-[9.5px] leading-tight truncate">
                     {bttData.bttt_tujuannama || ''}
-                    {bttData.bttt_up_penerima && bttData.bttt_up_penerima !== '-' && (
-                      <span className="text-slate-700 font-bold ml-1 text-[8px]">
-                        (UP: {bttData.bttt_up_penerima})
-                      </span>
-                    )}
+                    {bttData.bttt_up_penerima &&
+                      bttData.bttt_up_penerima !== '-' &&
+                      bttData.bttt_up_penerima.trim().toUpperCase() !== (bttData.customer_nama || bttData.bttt_asalname || '').trim().toUpperCase() && (
+                        <span className="text-slate-700 font-bold ml-1 text-[8px]">
+                          (UP: {bttData.bttt_up_penerima})
+                        </span>
+                      )}
                   </div>
                   <div className="text-slate-900 uppercase font-bold text-[8.5px] leading-snug line-clamp-2">
                     {bttData.bttt_tujuantelp && bttData.bttt_tujuantelp.trim() !== '-' && (
@@ -442,7 +448,7 @@ const BttPrintPage = () => {
                     </div>
                     <div className="flex justify-between">
                       <span>Packing :</span>
-                      <span className="font-mono text-slate-900">Rp {Math.round(bttData.bttt_biayapacking || 0).toLocaleString('id-ID')}</span>
+                      <span className="font-mono text-slate-900">Rp {Math.round(biayaPacking || 0).toLocaleString('id-ID')}</span>
                     </div>
                     <div className="flex justify-between text-slate-950 font-black text-[9.5px] pt-1 border-t border-dashed border-slate-300">
                       <span>Total Biaya :</span>

@@ -178,6 +178,13 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
                 (initialData.bttt_isikiriman || initialData.isi_kiriman || initialData.bttt_namabarang || initialData.nama_barang || '').trim() ||
                 (matchBarangEdit ? matchBarangEdit[1].trim().toUpperCase() : '');
 
+            // Bersihkan prefix lama (ISI KIRIMAN (X KOLI) - CABANG: DK-XXXXX) dan suffix [B.PACKING: ...]
+            const ketBersihEdit = rawKetEdit
+                .replace(/\[B\.PACKING:.*?\]/gi, '')
+                .replace(/^.*?\(\d+\s*KOLI\)\s*-\s*CABANG:\s*(?:DK-)?\d+\s*/i, '')
+                .replace(/^.*?\(\d+\s*KOLI\)\s*-\s*CABANG:\s*[^\s\n]+(?:\s*-\s*CARTER:\s*[^\n]+)?\s*/i, '')
+                .trim();
+
             // ✅ Deteksi Layanan Darat / Laut / Udara dari DB
             const rawServId = String(initialData.bttt_servid || '').trim();
             const rawVia = String(initialData.bttt_via || initialData.bttt_service || '').trim().toUpperCase();
@@ -205,7 +212,7 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
                 bttt_nobtt: initialData.id || initialData.bttt_id || '',
                 bttt_tanggal: formattedDate,
                 bttt_nosuratjalan: initialData.bttt_nosuratjalan || initialData.no_surat_jalan || '',
-                bttt_ket: initialData.bttt_ket || initialData.keterangan || 'SURAT JALAN KEMBALI',
+                bttt_ket: ketBersihEdit || 'SURAT JALAN KEMBALI',
                 bttt_nobttmanual: initialData.bttt_nobttmanual || '',
                 bttt_dliexpryn: initialData.bttt_dliexpryn || 'N',
                 bttt_promoid: initialData.bttt_promoid || '',
@@ -613,51 +620,37 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
             const parsedAgenId = parseInt(sessionAgenId);
             const validAgenId = !isNaN(parsedAgenId) && parsedAgenId > 0 ? parsedAgenId : sessionAgenId;
 
-            const response = await api.post('/btt/add', {
-                id: finalResiID,
-                bttt_tanggal: payloadKargo.bttt_tanggal,
-                bttt_asalagenid: validAgenId,
-                bttt_nosuratjalan: payloadKargo.bttt_nosuratjalan,
-                bttt_ket: payloadKargo.bttt_ket,
-                bttt_nobttmanual: payloadKargo.bttt_nobttmanual,
-                bttt_dliexpryn: payloadKargo.bttt_dliexpryn,
-                bttt_promoid: payloadKargo.bttt_promoid,
-                bttt_asalcustid: payloadKargo.bttt_asalcustid,
-                bttt_asalname: payloadKargo.bttt_asalname,
-                bttt_asalalamat: payloadKargo.bttt_asalalamat,
-                bttt_asalkota: payloadKargo.bttt_asalkota,
-                bttt_asaltelp: payloadKargo.bttt_asaltelp,
-                bttt_tujuannama: payloadKargo.bttt_tujuannama,
-                bttt_up: payloadKargo.bttt_up,
-                bttt_tujuanalamat: payloadKargo.bttt_tujuanalamat,
-                bttt_tujuankota: payloadKargo.bttt_tujuankota,
-                bttt_tujuankelurahan: payloadKargo.bttt_tujuankelurahan,
-                bttt_tujuankecamatan: payloadKargo.bttt_tujuankecamatan,
-                bttt_tujuankodepos: payloadKargo.bttt_tujuankodepos,
-                bttt_tujuanemail: payloadKargo.bttt_tujuanemail,
-                bttt_tujuantelp: payloadKargo.bttt_tujuantelp,
-                bttt_tujuanpropinsi: payloadKargo.bttt_tujuanpropinsi,
-                bttt_tujuanagenid: payloadKargo.bttt_tujuanagenid,
-                bttt_kodecabangagen: payloadKargo.bttt_kodecabangagen,
-                bttt_paketyn: payloadKargo.bttt_paketyn,
-                bttt_pilihcarter: payloadKargo.bttt_pilihcarter,
-                bttt_jenisharga: payloadKargo.bttt_jenisharga,
-                bttt_isikiriman: payloadKargo.bttt_isikiriman,
-                bttt_jmlkoli: parseInt(payloadKargo.bttt_jmlkoli) || 1,
-                bttt_berat: parseFloat(payloadKargo.bttt_berat) || 1,
-                bttt_beratvol: parseFloat(payloadKargo.bttt_beratvol) || 0,
-                bttt_ukuran: parseFloat(payloadKargo.bttt_ukuran) || 0,
-                bttt_harga: parseFloat(payloadKargo.bttt_harga) || 0,
-                bttt_biayatambahan: parseFloat(payloadKargo.bttt_biayapenerus) || 0,
-                bttt_biayapacking: parseFloat(payloadKargo.bttt_biayapacking) || 0
-            }, {
+            const upPenerimaFix = (formData.bttt_up_penerima || '').trim();
+            const payload = {
+                no_btt: formData.bttt_nobtt,
+                id: formData.bttt_nobtt,
+                ...formData,
+                bttt_up_penerima: upPenerimaFix,
+                bttt_up: upPenerimaFix || (formData.bttt_up || '').trim(),
+                bttt_asalagenid: sessionAgenFix,
+                bttt_berat: parseFloat(String(formData.bttt_berat).replace(',', '.')) || 0,
+                bttt_beratvol: parseFloat(String(formData.bttt_beratvol).replace(',', '.')) || 0,
+                bttt_ukuran: parseFloat(String(formData.bttt_ukuran).replace(',', '.')) || 0,
+                total_biaya: totalBiayaFinal,
+                bttt_harga: parseFloat(formData.bttt_harga),
+                bttt_biayapenerus: parseFloat(formData.bttt_biayapenerus || 0),
+                bttt_biayapacking: parseFloat(formData.bttt_biayapacking || 0)
+            };
+
+            const response = await api.post('/btt/add', payloadFinal, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
 
             if (response.data && response.data.status === "success") {
                 const nomorBttResmiDariGo = response.data.btt_no || finalResiID;
 
-                localStorage.setItem('print_btt_payload', JSON.stringify(payloadKargo));
+                localStorage.setItem('print_btt_payload', JSON.stringify({
+                    ...payloadFinal,
+                    bttt_id: nomorBttResmiDariGo,
+                    no_btt: nomorBttResmiDariGo,
+                    ket_do_kembali: '',
+                    lampiran_keterangan: ''
+                }));
                 localStorage.setItem('print_btt_number', nomorBttResmiDariGo);
 
                 onClose();
@@ -677,7 +670,7 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
                     customClass: { container: 'z-[999999]' }
                 }).then(() => {
                     window.open(`/marketing/btt/print?id=${nomorBttResmiDariGo}`, '_blank');
-                    if (onSave) onSave(payloadKargo);
+                    if (onSave) onSave(payloadFinal);
                 });
             }
         } catch (error) {
