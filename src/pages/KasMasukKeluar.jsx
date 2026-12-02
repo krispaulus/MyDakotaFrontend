@@ -243,7 +243,15 @@ const KasMasukKeluar = () => {
             handleFetchBPLKDetail(bplkData.sjh_id);
             fetchCashBankData();
         } catch (err) {
-            Swal.fire('Gagal!', err.response?.data?.message || 'Gagal memproses pencairan kas.', 'error');
+            Swal.fire({
+                title: 'Gagal!',
+                text: err.response?.data?.message || 'Gagal memproses pencairan kas.',
+                icon: 'error',
+                didOpen: () => {
+                    const c = document.querySelector('.swal2-container');
+                    if (c) c.style.zIndex = '9999999';
+                }
+            });
         }
     };
 
@@ -1788,10 +1796,10 @@ const KasMasukKeluar = () => {
                         </div>
                     )}
 
-                    {/* TAHAP 2: DETAIL SURAT TUGAS & DAFTAR KAS KELUAR (GAMBAR 3 & 4) */}
+                    {/* TAHAP 2: DETAIL SURAT TUGAS & DAFTAR KAS KELUAR */}
                     {bplkStep === 2 && bplkData && (
                         <div className="space-y-4">
-                            {/* Card Informasi Surat Jalan */}
+                            {/* Card Informasi Surat Jalan (Lengkap dengan Rute Utama & Cadangan seperti ASP Lawas) */}
                             <div className="border border-slate-200 rounded-xl p-4 bg-slate-50 grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                     <div>
@@ -1818,15 +1826,19 @@ const KasMasukKeluar = () => {
                                     </div>
                                 </div>
 
-                                {bplkData.rute_utama && (
-                                    <div className="md:col-span-2 pt-2 border-t border-slate-200">
+                                <div className="md:col-span-2 pt-2 border-t border-slate-200 grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <div>
                                         <span className="text-slate-400 font-bold block text-[10px] uppercase">Rute Utama :</span>
-                                        <span className="font-bold text-sky-800 font-mono text-[11px]">{bplkData.rute_utama}</span>
+                                        <span className="font-bold text-sky-800 font-mono text-[11px]">{bplkData.rute_utama || '-'}</span>
                                     </div>
-                                )}
+                                    <div>
+                                        <span className="text-slate-400 font-bold block text-[10px] uppercase">Rute Cadangan :</span>
+                                        <span className="font-bold text-slate-700 font-mono text-[11px]">{bplkData.rute_cadangan || '-'}</span>
+                                    </div>
+                                </div>
                             </div>
 
-                            {/* Tombol Aksi Utama: Uang Muka, Realisasi, Keluar */}
+                            {/* Tombol Aksi Utama: Uang Muka, Realisasi, Ganti ST, Keluar */}
                             <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
                                 <div className="flex items-center gap-2">
                                     <button
@@ -1839,7 +1851,24 @@ const KasMasukKeluar = () => {
                                     <button
                                         type="button"
                                         disabled={loadingRealisasi}
-                                        onClick={handleOpenRealisasiBPLK}
+                                        onClick={() => {
+                                            if (!bplkData.daftar_kas_keluar || bplkData.daftar_kas_keluar.length === 0) {
+                                                Swal.fire({
+                                                    title: 'Uang Muka Belum Dicairkan',
+                                                    text: 'Silakan lakukan pencairan Uang Muka (Proses Kas Keluar) terlebih dahulu sebelum masuk ke tahap Realisasi!',
+                                                    icon: 'info',
+                                                    showCancelButton: true,
+                                                    confirmButtonText: 'Buka Uang Muka',
+                                                    cancelButtonText: 'Tutup',
+                                                    confirmButtonColor: '#059669',
+                                                    didOpen: () => { const c = document.querySelector('.swal2-container'); if (c) c.style.zIndex = '9999999'; }
+                                                }).then((res) => {
+                                                    if (res.isConfirmed) handleOpenPencairanUangMuka();
+                                                });
+                                                return;
+                                            }
+                                            handleOpenRealisasiBPLK();
+                                        }}
                                         className="px-6 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-lg uppercase transition shadow cursor-pointer text-xs flex items-center gap-1.5"
                                     >
                                         {loadingRealisasi && <RefreshCw size={13} className="animate-spin" />}
@@ -1891,20 +1920,36 @@ const KasMasukKeluar = () => {
                                                     Rp {Number(k.nominal || 0).toLocaleString('id-ID')}
                                                 </td>
                                                 <td className="p-2.5 text-center">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handlePrint({
-                                                            cb_id: k.cb_id,
-                                                            cb_nojurnal: k.cb_nojurnal,
-                                                            cb_tanggal: k.cb_tanggal,
-                                                            cb_tipe: 'K',
-                                                            cb_ket: `BPLK UANG MUKA ${bplkData.sjh_id}`,
-                                                            total_amount: k.nominal
-                                                        })}
-                                                        className="px-3 py-1 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded text-[11px] transition cursor-pointer shadow-xs"
-                                                    >
-                                                        Cetak
-                                                    </button>
+                                                    <div className="flex items-center justify-center gap-1.5">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handlePrint({
+                                                                cb_id: k.cb_id,
+                                                                cb_nojurnal: k.cb_nojurnal,
+                                                                cb_tanggal: k.cb_tanggal,
+                                                                cb_tipe: 'K',
+                                                                cb_ket: `BPLK UANG MUKA ${bplkData.sjh_id}`,
+                                                                total_amount: k.nominal
+                                                            })}
+                                                            className="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded text-[11px] transition cursor-pointer shadow-xs"
+                                                        >
+                                                            Cetak
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleEdit({
+                                                                cb_id: k.cb_id,
+                                                                cb_tanggal: k.cb_tanggal,
+                                                                cb_tipe: 'K',
+                                                                cb_ket: `BPLK UANG MUKA ${bplkData.sjh_id}`,
+                                                                cb_nojurnal: k.cb_nojurnal,
+                                                                cb_postyn: k.cb_nojurnal && k.cb_nojurnal !== '-' ? 'Y' : 'N'
+                                                            })}
+                                                            className="px-2.5 py-1 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded text-[11px] transition cursor-pointer shadow-xs"
+                                                        >
+                                                            Edit
+                                                        </button>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         ))}
