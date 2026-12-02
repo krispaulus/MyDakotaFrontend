@@ -1223,9 +1223,9 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
                                                                 const fixKota = cust.cust_kotaid || cust.CustKotaID || "";
                                                                 const fixTelp = cust.cust_telp1 || cust.CustTelp1 || "";
                                                                 const fixTelp2 = cust.cust_telp2 || cust.CustTelp2 || "";
-                                                                const fixEmail = cust.cust_email || cust.CustEmail || "";
 
                                                                 setKeywordCustomer(fixName);
+                                                                setEmailError('');
                                                                 setFormData(prev => {
                                                                     const pengirimSaatIni = (prev.bttt_asalname || '').trim().toUpperCase();
                                                                     const custLama = (initialData?.customer_nama || '').trim().toUpperCase();
@@ -1240,7 +1240,7 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
                                                                         bttt_asalkota: fixKota ? fixKota.toUpperCase() : prev.bttt_asalkota,
                                                                         bttt_asaltelp: fixTelp || prev.bttt_asaltelp,
                                                                         bttt_asaltelp2: fixTelp2 || prev.bttt_asaltelp2,
-                                                                        bttt_asalemail: fixEmail || prev.bttt_asalemail,
+                                                                        bttt_asalemail: '', // Dikosongkan agar tidak error validasi multi-email CC
                                                                         bttt_up: namaPengirimFinal
                                                                     };
                                                                 });
