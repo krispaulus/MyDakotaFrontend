@@ -478,7 +478,11 @@ const BttPrintPage = () => {
               <div className="px-1.5 py-0.5 border border-dashed border-slate-300 rounded bg-slate-50/70 text-[7.5px] font-bold text-slate-700 text-left space-y-0.5">
                 <div>
                   <span className="text-slate-500">Lampiran Surat Jalan :</span>{' '}
-                  <span className="font-mono text-indigo-700">{bttData.bttt_nosuratjalan || ''}</span>
+                  <span className="font-mono text-indigo-700">
+                    {/^\d{3}(JC|SP|LSPB)\d+/i.test((bttData.bttt_nosuratjalan || '').trim())
+                      ? ''
+                      : (bttData.bttt_nosuratjalan || '')}
+                  </span>
                 </div>
                 <div>
                   <span className="text-slate-500">Lampiran Keterangan :</span>{' '}

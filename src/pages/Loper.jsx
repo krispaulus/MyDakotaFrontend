@@ -938,6 +938,11 @@ const Loper = () => {
             render: (i) => <span className="text-slate-600 uppercase">{i.loper_keraniyn === 'Y' ? `${i.nama_kerani} (${i.loper_nipkerani})` : '-'}</span>
         },
         {
+            header: 'PEMBUAT',
+            accessor: 'loper_updateid',
+            render: (i) => <span className="font-mono font-semibold text-slate-700">{i.loper_updateid || '-'}</span>
+        },
+        {
             header: 'TOTAL BTT',
             accessor: 'total_btt',
             render: (i) => <span className="font-mono font-bold text-slate-800">{i.total_btt} Resi</span>
