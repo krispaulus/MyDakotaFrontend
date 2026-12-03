@@ -100,24 +100,24 @@ export default function UploadTransportPlanningCSV({ isDarkMode = false }) {
 
     const handleDownloadTemplate = () => {
         const headers = [
-            "No", "createdate", "orderkey", "dn", "Wave", "Colly", "so", "invoice_req",
+            "No", "Tanggal", "orderkey", "dn", "Wave", "Colly", "so", "invoice_req",
             "consignee", "address", "storagecode", "weight", "volume", "Dalam Kota / Luar Kota",
-            "up", "Telephone", "ServID", "layananID", "Packing", "Keterangan", "kode_kendaraan",
-            "harga", "is_DG", "is_multidrop", "kode_packing", "kodeGroupCarter"
+            "up", "Telephone", "ServID", "layananID", "Packing", "Isi Kiriman", "Keterangan",
+            "kode_kendaraan", "harga", "is_DG", "is_multidrop", "kode_packing", "kodeGroupCarter"
         ];
 
         const sampleRow1 = [
-            "1", "2026-10-29", "ORD001", "DN-2026-001", "W1", "5", "SO-9901", "Y",
-            "PT. GRAPARA LABORATORIUM GEMILANG", "BUKIT CIMANGGU CITY BLOK M-1 NO. 8RT 002 R CIBADAK", "ST01", "25.5", "0.08", "DALAM KOTA",
-            "BAPAK BUDI", "081234567890", "1", "R", "0", "DO Copy Kembali Jatiasih", "",
-            "150000", "N", "N", "", ""
+            "1", "30/11/2026", "594355", "1111113", "0", "1", "0", "",
+            "PT. SELATOX BIO PHARMA", "JABABEKA PHASE 5, JALAN SCIENCETIMUR 1 BLOK A SERTAJAYACIKARANG TIMUR", "N", "10", "20", "DALAM KOTA",
+            "BP. ZAMRUD", "82299922243", "1", "R", "100000", "Chemicals", "KIRIM BARANG SPESIAL",
+            "", "250000", "Y", "Y", "", ""
         ];
 
         const sampleRow2 = [
-            "2", "2026-10-29", "ORD002", "DN-2026-002", "W1", "10", "SO-9902", "N",
-            "PT. CHEIL JEDANG INDONESIA", "DESA ARJOSARI, KECAMATAN . REJOSO", "ST02", "120.0", "0.45", "LUAR KOTA",
-            "IBU SISKA", "0343-482333", "3", "C", "2", "DO Asli Kembali Jatiasih", "CDE",
-            "2500000", "Y", "N", "MP0001", "CRT01"
+            "2", "30/11/2026", "594356", "1111114", "0", "2", "0", "Y",
+            "PT. CHEIL JEDANG INDONESIA", "DESA ARJOSARI, KECAMATAN REJOSO", "N", "120", "0.45", "LUAR KOTA",
+            "IBU SISKA", "0343-482333", "3", "C", "0", "Bahan Baku", "DO Asli Kembali Jatiasih",
+            "CDE", "2500000", "N", "N", "MP0001", "CRT01"
         ];
 
         const csvString = [
@@ -567,6 +567,7 @@ export default function UploadTransportPlanningCSV({ isDarkMode = false }) {
             accessor: (r) => r.is_duplicate ? `DILEWATI (${r.existing_btt || 'DUPLIKAT'})` : 'AKAN DIPROSES',
             align: 'center'
         },
+        { header: 'ISI KIRIMAN', key: 'isi_kiriman' },
         { header: 'KETERANGAN', key: 'keterangan' }
     ];
 
@@ -896,7 +897,7 @@ export default function UploadTransportPlanningCSV({ isDarkMode = false }) {
                                                         <th className="p-2.5 text-center border-r border-sky-800 min-w-[120px] bg-sky-900">STATUS PROSES</th>
                                                     </>
                                                 )}
-
+                                                <th className="p-2.5 border-r border-sky-800 min-w-[140px]">ISI KIRIMAN</th>
                                                 <th className="p-2.5 border-r border-sky-800 min-w-[180px]">KETERANGAN</th>
                                             </tr>
                                         </thead>
@@ -1118,7 +1119,7 @@ export default function UploadTransportPlanningCSV({ isDarkMode = false }) {
                                                                 </td>
                                                             </>
                                                         )}
-
+                                                        <td className="p-2.5 font-bold text-slate-800 uppercase border-r border-slate-100">{row.isi_kiriman || "-"}</td>
                                                         <td className="p-2.5 text-slate-600">{row.keterangan || "-"}</td>
                                                     </tr>
                                                 );
