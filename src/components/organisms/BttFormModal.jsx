@@ -951,12 +951,13 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
             newErrors.bttt_asalalamat = true;
             errorMessages.push("Alamat Pengirim wajib diisi");
         }
-        // Validasi Telepon Pengirim (Opsional: validasi jika diisi)
-        const telpPengirimDigits = (formData.bttt_asaltelp || '').replace(/\D/g, '');
-        if (telpPengirimDigits.length > 0 && telpPengirimDigits.length < 8) {
+        // Validasi Telepon Pengirim (Opsional: validasi jika diisi selain "0")
+        const rawTelpPengirim = (formData.bttt_asaltelp || '').replace(/\D/g, '');
+        if (rawTelpPengirim !== '' && rawTelpPengirim !== '0' && rawTelpPengirim.length < 8) {
             newErrors.bttt_asaltelp = true;
             errorMessages.push("Nomor Telepon Pengirim minimal 8 digit angka");
         }
+
         if (formData.bttt_asalemail && !validateEmailPengirim(formData.bttt_asalemail)) {
             newErrors.bttt_asalemail = true;
             errorMessages.push("Format Email Pengirim tidak valid");
@@ -971,9 +972,9 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
             newErrors.bttt_tujuanalamat = true;
             errorMessages.push("Alamat Lengkap Penerima wajib diisi");
         }
-        // Validasi Telepon Penerima (Opsional: validasi jika diisi)
-        const telpPenerimaDigits = (formData.bttt_tujuantelp || '').replace(/\D/g, '');
-        if (telpPenerimaDigits.length > 0 && telpPenerimaDigits.length < 8) {
+        // Validasi Telepon Penerima (Opsional: validasi jika diisi selain "0")
+        const rawTelpPenerima = (formData.bttt_tujuantelp || '').replace(/\D/g, '');
+        if (rawTelpPenerima !== '' && rawTelpPenerima !== '0' && rawTelpPenerima.length < 8) {
             newErrors.bttt_tujuantelp = true;
             errorMessages.push("Nomor Telepon Penerima minimal 8 digit angka");
         }
@@ -1026,18 +1027,18 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
     const emailRegexCheck = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     // 🔍 Validasi Field Wajib & Format Email/Telepon (Murni tanpa setState saat render!)
-    const telpPengirimDigits = (formData.bttt_asaltelp || '').replace(/\D/g, '');
-    const telpPenerimaDigits = (formData.bttt_tujuantelp || '').replace(/\D/g, '');
+    const rawTelpPengirim = (formData.bttt_asaltelp || '').replace(/\D/g, '');
+    const rawTelpPenerima = (formData.bttt_tujuantelp || '').replace(/\D/g, '');
 
     const isFormValid = Boolean(
         formData.bttt_tanggal &&
         formData.bttt_asalname?.trim() &&
         formData.bttt_up?.trim() &&
         formData.bttt_asalalamat?.trim() &&
-        (telpPengirimDigits.length === 0 || telpPengirimDigits.length >= 8) &&
+        (rawTelpPengirim === '' || rawTelpPengirim === '0' || rawTelpPengirim.length >= 8) &&
         formData.bttt_tujuannama?.trim() &&
         formData.bttt_tujuanalamat?.trim() &&
-        (telpPenerimaDigits.length === 0 || telpPenerimaDigits.length >= 8) &&
+        (rawTelpPenerima === '' || rawTelpPenerima === '0' || rawTelpPenerima.length >= 8) &&
         formData.bttt_tujuankecamatan?.trim() &&
         formData.bttt_tujuankelurahan?.trim() &&
         formData.bttt_isikiriman?.trim() &&
