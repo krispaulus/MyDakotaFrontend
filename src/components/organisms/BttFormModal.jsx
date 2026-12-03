@@ -89,7 +89,7 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
 
         bttt_paketyn: 'Y',
         bttt_pilihcarter: '', // '' = PAKET, bila ada isi (misal 'BUILD UP') = CARTER
-        bttt_jenisharga: '0',
+        bttt_jenisharga: '2',
         bttt_jeniskiriman: 'BERAT',
         bttt_isikiriman: '',
         bttt_jmlkoli: 1,
