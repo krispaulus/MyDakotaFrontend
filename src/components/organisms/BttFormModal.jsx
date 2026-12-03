@@ -951,8 +951,9 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
             newErrors.bttt_asalalamat = true;
             errorMessages.push("Alamat Pengirim wajib diisi");
         }
+        // Validasi Telepon Pengirim (Opsional: validasi jika diisi)
         const telpPengirimDigits = (formData.bttt_asaltelp || '').replace(/\D/g, '');
-        if (telpPengirimDigits.length < 8) {
+        if (telpPengirimDigits.length > 0 && telpPengirimDigits.length < 8) {
             newErrors.bttt_asaltelp = true;
             errorMessages.push("Nomor Telepon Pengirim minimal 8 digit angka");
         }
@@ -970,8 +971,9 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
             newErrors.bttt_tujuanalamat = true;
             errorMessages.push("Alamat Lengkap Penerima wajib diisi");
         }
+        // Validasi Telepon Penerima (Opsional: validasi jika diisi)
         const telpPenerimaDigits = (formData.bttt_tujuantelp || '').replace(/\D/g, '');
-        if (telpPenerimaDigits.length < 8) {
+        if (telpPenerimaDigits.length > 0 && telpPenerimaDigits.length < 8) {
             newErrors.bttt_tujuantelp = true;
             errorMessages.push("Nomor Telepon Penerima minimal 8 digit angka");
         }
@@ -1024,15 +1026,18 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
     const emailRegexCheck = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
     // 🔍 Validasi Field Wajib & Format Email/Telepon (Murni tanpa setState saat render!)
+    const telpPengirimDigits = (formData.bttt_asaltelp || '').replace(/\D/g, '');
+    const telpPenerimaDigits = (formData.bttt_tujuantelp || '').replace(/\D/g, '');
+
     const isFormValid = Boolean(
         formData.bttt_tanggal &&
         formData.bttt_asalname?.trim() &&
         formData.bttt_up?.trim() &&
         formData.bttt_asalalamat?.trim() &&
-        formData.bttt_asaltelp?.replace(/\D/g, '').length >= 8 &&
+        (telpPengirimDigits.length === 0 || telpPengirimDigits.length >= 8) &&
         formData.bttt_tujuannama?.trim() &&
         formData.bttt_tujuanalamat?.trim() &&
-        formData.bttt_tujuantelp?.replace(/\D/g, '').length >= 8 &&
+        (telpPenerimaDigits.length === 0 || telpPenerimaDigits.length >= 8) &&
         formData.bttt_tujuankecamatan?.trim() &&
         formData.bttt_tujuankelurahan?.trim() &&
         formData.bttt_isikiriman?.trim() &&
