@@ -22,22 +22,26 @@ const PenerimaanPembayaran = () => {
     const [showFilter, setShowFilter] = useState(true);
     const [bankOptions, setBankOptions] = useState([]);
 
-    const [isReportTipe2Open, setIsReportTipe2Open] = useState(false);
-    const [dataTipe2, setDataTipe2] = useState([]);
-    const [loadingTipe2, setLoadingTipe2] = useState(false);
-
-    // Deteksi sesi cabang login (identik perilaku ASP lawas, tanpa hardcode)
-    const activeAgenId = (localStorage.getItem('active_agen_id') || localStorage.getItem('active_cabang_id') || '').trim();
-    const activeAgenNama = (
-        localStorage.getItem('active_agen_nama') ||
-        localStorage.getItem('active_cabang_nama') ||
-        ''
-    ).trim().toUpperCase();
-
     const isPusatUser =
         !activeAgenId ||
         activeAgenNama.includes('PUSAT') ||
         activeAgenNama.includes('HOLDING');
+
+    // Helper dinamis membaca cabang aktif di header
+    const getActiveAgenId = () => (localStorage.getItem('active_agen_id') || localStorage.getItem('active_cabang_id') || '').trim();
+    const getActiveAgenNama = () => (localStorage.getItem('active_agen_nama') || localStorage.getItem('active_cabang_nama') || '').trim().toUpperCase();
+    const isHoldingUser = () => {
+        const nama = getActiveAgenNama();
+        return !getActiveAgenId() || nama.includes('HOLDING');
+    };
+
+    const [activeAgenId, setActiveAgenId] = useState(getActiveAgenId);
+    const [activeAgenNama, setActiveAgenNama] = useState(getActiveAgenNama);
+    const isCabangLocked = !isHoldingUser();
+
+    const [isReportTipe2Open, setIsReportTipe2Open] = useState(false);
+    const [dataTipe2, setDataTipe2] = useState([]);
+    const [loadingTipe2, setLoadingTipe2] = useState(false);
 
     // Filter Form State
     const [startDate, setStartDate] = useState(() => {
@@ -45,7 +49,7 @@ const PenerimaanPembayaran = () => {
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
     });
     const [endDate, setEndDate] = useState(() => new Date().toISOString().split('T')[0]);
-    const [filterCabang, setFilterCabang] = useState(() => (isPusatUser ? 'ALL' : (activeAgenNama || activeAgenId)));
+    const [filterCabang, setFilterCabang] = useState(() => (isHoldingUser() ? 'ALL' : (getActiveAgenNama() || getActiveAgenId())));
     const [filterCustomer, setFilterCustomer] = useState('');
     const [filterNoReceipt, setFilterNoReceipt] = useState('');
     const [filterNoKwitansi, setFilterNoKwitansi] = useState('');
@@ -312,21 +316,26 @@ const PenerimaanPembayaran = () => {
     // Modal Preview Cetak Kwitansi
     const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
     const [selectedDetail, setSelectedDetail] = useState(null);
-
     const toggleFilterPanel = () => setShowFilter(prev => !prev);
 
-    const fetchData = async (useDateFilter = true) => {
+    const fetchData = async (useDateFilter = true, overrideCabang = null, overrideAgenId = null) => {
         setLoading(true);
         try {
             const token = localStorage.getItem('token');
-            const ptId = localStorage.getItem('pt_id') || 'C';
+            const ptId = localStorage.getItem('pt_id') || '';
+
+            const currentAgenId = overrideAgenId !== null ? overrideAgenId : getActiveAgenId();
+            const currentCabang = overrideCabang !== null
+                ? overrideCabang
+                : (isCabangLocked ? (getActiveAgenNama() || currentAgenId) : filterCabang);
 
             const params = { pt_id: ptId };
             if (useDateFilter && startDate && endDate) {
                 params.start_date = startDate;
                 params.end_date = endDate;
             }
-            if (filterCabang !== 'ALL') params.cabang = filterCabang;
+            if (currentAgenId) params.agen_id = currentAgenId;
+            if (currentCabang && currentCabang !== 'ALL') params.cabang = currentCabang;
             if (filterCustomer.trim()) params.customer = filterCustomer.trim();
             if (filterNoReceipt.trim()) params.no_receipt = filterNoReceipt.trim();
             if (filterNoKwitansi.trim()) params.no_kwitansi = filterNoKwitansi.trim();
@@ -1803,16 +1812,16 @@ const PenerimaanPembayaran = () => {
                             </label>
                             <select
                                 value={filterCabang}
-                                disabled={!isPusatUser}
+                                disabled={isCabangLocked}
                                 onChange={(e) => {
                                     setFilterCabang(e.target.value);
                                     fetchCustomersByCabang(e.target.value);
                                     setCustSearchQuery('');
                                     setShowCustModalDropdown(false);
                                 }}
-                                className={`w-full h-10 px-3 border rounded-xl font-bold outline-none ${!isPusatUser ? 'bg-slate-200/70 border-slate-300 text-slate-700 cursor-not-allowed' : 'bg-slate-50 border-slate-200 text-slate-800 cursor-pointer'}`}
+                                className={`w-full h-10 px-3 border rounded-xl font-bold outline-none ${isCabangLocked ? 'bg-slate-200/70 border-slate-300 text-slate-700 cursor-not-allowed' : 'bg-slate-50 border-slate-200 text-slate-800 cursor-pointer'}`}
                             >
-                                {isPusatUser ? (
+                                {!isCabangLocked ? (
                                     <>
                                         <option value="ALL">-- SEMUA CABANG --</option>
                                         {agens.map((a) => (
