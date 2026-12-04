@@ -21,11 +21,9 @@ const PenerimaanPembayaran = () => {
     const [accounts, setAccounts] = useState([]);
     const [showFilter, setShowFilter] = useState(true);
     const [bankOptions, setBankOptions] = useState([]);
-
-    const isPusatUser =
-        !activeAgenId ||
-        activeAgenNama.includes('PUSAT') ||
-        activeAgenNama.includes('HOLDING');
+    const [isReportTipe2Open, setIsReportTipe2Open] = useState(false);
+    const [dataTipe2, setDataTipe2] = useState([]);
+    const [loadingTipe2, setLoadingTipe2] = useState(false);
 
     // Helper dinamis membaca cabang aktif di header
     const getActiveAgenId = () => (localStorage.getItem('active_agen_id') || localStorage.getItem('active_cabang_id') || '').trim();
@@ -35,13 +33,12 @@ const PenerimaanPembayaran = () => {
         return !getActiveAgenId() || nama.includes('HOLDING');
     };
 
+    // 2. Deklarasikan state agen aktif
     const [activeAgenId, setActiveAgenId] = useState(getActiveAgenId);
     const [activeAgenNama, setActiveAgenNama] = useState(getActiveAgenNama);
-    const isCabangLocked = !isHoldingUser();
 
-    const [isReportTipe2Open, setIsReportTipe2Open] = useState(false);
-    const [dataTipe2, setDataTipe2] = useState([]);
-    const [loadingTipe2, setLoadingTipe2] = useState(false);
+    // 3. BARU panggil isHoldingUser() setelah deklarasinya
+    const isCabangLocked = !isHoldingUser();
 
     // Filter Form State
     const [startDate, setStartDate] = useState(() => {
