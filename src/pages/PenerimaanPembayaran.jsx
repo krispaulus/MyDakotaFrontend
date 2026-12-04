@@ -20,6 +20,7 @@ const PenerimaanPembayaran = () => {
     const [customers, setCustomers] = useState([]);
     const [accounts, setAccounts] = useState([]);
     const [showFilter, setShowFilter] = useState(true);
+    const [bankOptions, setBankOptions] = useState([]);
 
     const [isReportTipe2Open, setIsReportTipe2Open] = useState(false);
     const [dataTipe2, setDataTipe2] = useState([]);
@@ -350,10 +351,16 @@ const PenerimaanPembayaran = () => {
             const token = localStorage.getItem('token');
             const ptId = localStorage.getItem('pt_id') || 'C';
 
-            const [resAgen, resAcc] = await Promise.all([
+            const [resAgen, resAcc, resBank] = await Promise.all([
                 api.get(`/agens?pt_id=${ptId}`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => ({ data: { data: [] } })),
-                api.get(`/akun/kas-bank-dropdown?pt_id=${ptId}`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => ({ data: { data: [] } }))
+                api.get(`/akun/kas-bank-dropdown?pt_id=${ptId}`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => ({ data: { data: [] } })),
+                api.get(`/piutang/penerimaan-pembayaran-kredit/banks?pt_id=${ptId}`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => ({ data: { data: [] } }))
             ]);
+            const bList = resBank.data?.data || [];
+            setBankOptions(bList);
+            if (bList.length > 0) {
+                setInputBayarBank(bList[0].bank_name);
+            }
 
             const agenList = resAgen.data?.data || [];
             setAgens(agenList);
@@ -2522,14 +2529,24 @@ const PenerimaanPembayaran = () => {
                                         </div>
                                         <div className="md:col-span-3">
                                             <label className="block text-[10px] text-slate-500 font-bold uppercase mb-1">NAMA BANK :</label>
-                                            <input
-                                                type="text"
+                                            <select
                                                 disabled={inputBayarTipe === '0'}
-                                                placeholder="BCA / Mandiri / BRI..."
                                                 value={inputBayarBank}
                                                 onChange={(e) => setInputBayarBank(e.target.value)}
-                                                className="w-full h-9 px-3 bg-white border border-slate-300 rounded-xl text-xs outline-none disabled:bg-slate-100 uppercase"
-                                            />
+                                                className="w-full h-9 px-3 bg-white border border-slate-300 rounded-xl font-bold text-xs outline-none disabled:bg-slate-100 uppercase cursor-pointer"
+                                            >
+                                                {inputBayarTipe === '0' ? (
+                                                    <option value="">(TUNAI / KAS)</option>
+                                                ) : bankOptions.length > 0 ? (
+                                                    bankOptions.map((b, idx) => (
+                                                        <option key={`${b.bank_id}-${idx}`} value={b.bank_name}>
+                                                            {b.bank_name}
+                                                        </option>
+                                                    ))
+                                                ) : (
+                                                    <option value="BCA">BCA</option>
+                                                )}
+                                            </select>
                                         </div>
                                         <div className="md:col-span-2">
                                             <label className="block text-[10px] text-slate-500 font-bold uppercase mb-1">JATUH TEMPO :</label>
@@ -2647,10 +2664,10 @@ const PenerimaanPembayaran = () => {
                                                                 <td className="p-2 text-center font-mono">{idx + 1}</td>
                                                                 <td className="p-2 font-bold">{inv.tipe}</td>
                                                                 <td className="p-2 font-mono font-bold text-sky-800">{inv.no_kwitansi}</td>
-                                                                <td className="p-2 font-mono">{inv.no_invoice}</td>
-                                                                <td className="p-2 font-mono">{inv.tanggalStr}</td>
+                                                                <td className="p-2 font-mono text-slate-600">{inv.no_invoice}</td>
+                                                                <td className="p-2 font-mono">{inv.tanggal_str || inv.tanggalStr || '-'}</td>
                                                                 <td className="p-2 text-right font-mono font-bold">
-                                                                    Rp {Number(inv.jumlahTagihan || inv.jumlah_tagihan || 0).toLocaleString('id-ID')}
+                                                                    Rp {Number(inv.jumlah_tagihan || inv.jumlahTagihan || 0).toLocaleString('id-ID')}
                                                                 </td>
                                                                 <td className="p-2 text-center">
                                                                     <button
