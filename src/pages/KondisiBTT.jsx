@@ -407,7 +407,7 @@ const KondisiBTT = () => {
                     <td style="text-align:center; mso-number-format:'\\@';">${tglKembali}</td>
                     <td style="mso-number-format:'\\@';">${item.no_spb || ''}</td>
                     <td style="text-align:center;">${umurBTT}</td>
-                    <td style="mso-number-format:'\\@';">${item.btt_dbs || ''}</td>
+                    <td style="mso-number-format:'\\@'; width:80px;"></td>
                     <td style="mso-number-format:'\\@';">${item.pic || ''}</td>
                     <td style="font-weight:bold;">${item.cabang_berwenang || ''}</td>
                 </tr>
@@ -688,7 +688,7 @@ const KondisiBTT = () => {
                     <td style="text-align:center;">${tglKembali}</td>
                     <td>${item.no_spb || ''}</td>
                     <td style="text-align:center;">${umurBTT}</td>
-                    <td>${item.btt_dbs || ''}</td>
+                    <td style="width:75px; max-width:75px; overflow:hidden; text-overflow:ellipsis;"></td>
                     <td>${item.pic || ''}</td>
                     <td style="font-weight:bold;">${item.cabang_berwenang || ''}</td>
                 </tr>
@@ -738,7 +738,7 @@ const KondisiBTT = () => {
                             <th>No Kwitansi</th><th>Tgl Kwitansi</th><th>No TT</th><th>Tgl TT</th><th>No Pembayaran</th>
                             <th>Tgl Bayar</th><th>No Jurnal Pembayaran</th><th>By Kirim</th><th>Uang Muka</th><th>Terbayar</th>
                             <th>Dikembalikan</th><th>Koli</th><th>Berat</th><th>Tujuan</th><th>Kecamatan</th>
-                            <th>Penerima</th><th>Tgl BTT Kembali</th><th>No. SPB</th><th>Umur BTT</th><th>BTT DBS</th>
+                            <th>Penerima</th><th>Tgl BTT Kembali</th><th>No. SPB</th><th>Umur BTT</th><th style="width:75px;">BTT DBS</th>
                             <th>PIC</th><th>Cabang Berwenang</th>
                         </tr>
                     </thead>
