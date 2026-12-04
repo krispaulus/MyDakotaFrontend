@@ -370,7 +370,7 @@ const PenerimaanPembayaran = () => {
 
             const agenList = resAgen.data?.data || [];
             setAgens(agenList);
-            await fetchCustomersByCabang(isPusatUser ? 'ALL' : (activeAgenNama || activeAgenId));
+            await fetchCustomersByCabang(!isCabangLocked ? 'ALL' : (activeAgenNama || activeAgenId));
 
             const accList = resAcc.data?.data || [];
             setAccounts(accList);
@@ -387,7 +387,7 @@ const PenerimaanPembayaran = () => {
         const d = new Date();
         setStartDate(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`);
         setEndDate(new Date().toISOString().split('T')[0]);
-        setFilterCabang(isPusatUser ? 'ALL' : (activeAgenNama || activeAgenId));
+        setFilterCabang(!isCabangLocked ? 'ALL' : (activeAgenNama || activeAgenId));
         setFilterCustomer('');
         setFilterNoReceipt('');
         setFilterNoKwitansi('');
@@ -398,6 +398,26 @@ const PenerimaanPembayaran = () => {
     useEffect(() => {
         fetchData();
         fetchOptions();
+
+        const handleAgenChanged = () => {
+            const latestId = getActiveAgenId();
+            const latestNama = getActiveAgenNama();
+            setActiveAgenId(latestId);
+            setActiveAgenNama(latestNama);
+
+            const locked = !(!latestId || latestNama.includes('HOLDING'));
+            const nextCabang = locked ? (latestNama || latestId) : 'ALL';
+            setFilterCabang(nextCabang);
+            fetchCustomersByCabang(nextCabang);
+            fetchData(true, nextCabang, latestId);
+        };
+
+        window.addEventListener('storage', handleAgenChanged);
+        window.addEventListener('agen_changed', handleAgenChanged);
+        return () => {
+            window.removeEventListener('storage', handleAgenChanged);
+            window.removeEventListener('agen_changed', handleAgenChanged);
+        };
     }, []);
 
     // Load Daftar Tagihan Belum Lunas
@@ -408,8 +428,10 @@ const PenerimaanPembayaran = () => {
         setLoadingUnpaid(true);
         try {
             const token = localStorage.getItem('token');
+            const ptId = localStorage.getItem('pt_id') || '';
             const res = await api.get('/piutang/penerimaan-pembayaran-kredit/unpaid-invoices', {
                 params: {
+                    pt_id: ptId,
                     cust_id: cleanCust,
                     q: searchStr,
                     tipe: filterDocType
@@ -442,7 +464,7 @@ const PenerimaanPembayaran = () => {
     // Buka Modal Tambah Baru
     const handleOpenCreate = () => {
         const pusatAgenObj = agens.find(a => String(a.agen_nama || '').toUpperCase().includes('PUSAT'));
-        const defaultCabang = isPusatUser
+        const defaultCabang = !isCabangLocked
             ? (activeAgenNama || pusatAgenObj?.agen_nama || (agens[0]?.agen_nama || ''))
             : (activeAgenNama || activeAgenId);
 
@@ -471,13 +493,13 @@ const PenerimaanPembayaran = () => {
         try {
             const token = localStorage.getItem('token');
             const ptId = localStorage.getItem('pt_id') || 'C';
-            const targetCabang = cabangParam || (isPusatUser ? 'ALL' : (activeAgenNama || activeAgenId));
+            const targetCabang = cabangParam || (!isCabangLocked ? 'ALL' : (activeAgenNama || activeAgenId));
 
             const resCust = await api.get('/piutang/penerimaan-pembayaran-kredit/customers', {
                 params: {
                     pt_id: ptId,
                     cabang: targetCabang,
-                    agen_id: isPusatUser ? '' : activeAgenId
+                    agen_id: !isCabangLocked ? '' : activeAgenId
                 },
                 headers: { Authorization: `Bearer ${token}` }
             });
@@ -2001,8 +2023,8 @@ const PenerimaanPembayaran = () => {
                                     <div className="md:col-span-3">
                                         <label className="block text-[10px] text-slate-500 font-bold uppercase mb-1">CABANG / AGEN :</label>
                                         <select
-                                            value={editForm.cabang || (isPusatUser ? '' : activeAgenNama)}
-                                            disabled={!isPusatUser}
+                                            value={editForm.cabang || (!isCabangLocked ? '' : activeAgenNama)}
+                                            disabled={isCabangLocked}
                                             onChange={(e) => {
                                                 const selectedCab = e.target.value;
                                                 setEditForm({ ...editForm, cabang: selectedCab, custid: '', customer: '' });
@@ -2010,9 +2032,9 @@ const PenerimaanPembayaran = () => {
                                                 setCustSearchQuery('');
                                                 setShowCustModalDropdown(false);
                                             }}
-                                            className={`w-full h-9 px-3 border rounded-xl font-bold text-xs uppercase outline-none ${!isPusatUser ? 'bg-slate-200/70 border-slate-300 text-slate-700 cursor-not-allowed' : 'bg-white border-slate-300 focus:border-blue-500 cursor-pointer'}`}
+                                            className={`w-full h-9 px-3 border rounded-xl font-bold text-xs uppercase outline-none ${isCabangLocked ? 'bg-slate-200/70 border-slate-300 text-slate-700 cursor-not-allowed' : 'bg-white border-slate-300 focus:border-blue-500 cursor-pointer'}`}
                                         >
-                                            {isPusatUser ? (
+                                            {!isCabangLocked ? (
                                                 agens.map((a) => (
                                                     <option key={a.agen_id} value={a.agen_nama}>{a.agen_nama}</option>
                                                 ))

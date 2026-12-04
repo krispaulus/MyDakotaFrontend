@@ -69,10 +69,7 @@ const KondisiBTT = () => {
 
     const currentActiveAgen = getActiveAgen();
     const isHoldingUser =
-        String(currentActiveAgen.nama || '').toUpperCase().includes('PUSAT') ||
         String(currentActiveAgen.nama || '').toUpperCase().includes('HOLDING') ||
-        String(currentActiveAgen.id || '') === '001' ||
-        String(localStorage.getItem('active_agen_id') || '').toUpperCase().includes('PUSAT') ||
         (!currentActiveAgen.id && !currentActiveAgen.nama);
 
     // Filter States
@@ -207,6 +204,19 @@ const KondisiBTT = () => {
     useEffect(() => {
         fetchOptions();
         fetchData();
+
+        const syncCabang = () => {
+            const agen = getActiveAgen();
+            const holding = String(agen.nama || '').toUpperCase().includes('HOLDING') || (!agen.id && !agen.nama);
+            setSelectedCabang(holding ? '' : agen.id);
+        };
+
+        window.addEventListener('storage', syncCabang);
+        window.addEventListener('agen_changed', syncCabang);
+        return () => {
+            window.removeEventListener('storage', syncCabang);
+            window.removeEventListener('agen_changed', syncCabang);
+        };
     }, []);
 
     const handleApplyFilter = (e) => {
@@ -290,10 +300,20 @@ const KondisiBTT = () => {
 
     // ✅ EXPORT EXCEL BERSIH 1 FILE (.xlsx) TANPA DOUBLE DOWNLOAD & TANPA BLOB MHTML
     const handleExportExcel = async () => {
-        if (!data || data.length === 0) {
+        const filteredExportData = (data || []).filter((item) => {
+            if (sudahInvoice === 'Y' && item.sudah_invoice_yn !== 'Y') return false;
+            if (sudahInvoice === 'N' && item.sudah_invoice_yn === 'Y') return false;
+            if (statusBayar === 'Y' && item.terbayar_yn !== 'Y') return false;
+            if (statusBayar === 'N' && item.terbayar_yn === 'Y') return false;
+            if (bttKembali === 'Y' && item.btt_kembali_yn !== 'Y') return false;
+            if (bttKembali === 'N' && item.btt_kembali_yn === 'Y') return false;
+            return true;
+        });
+
+        if (filteredExportData.length === 0) {
             Swal.fire({
                 title: 'DATA KOSONG',
-                text: 'Tidak ada data Kondisi BTT & Order Jemput yang dapat di-export ke Excel.',
+                text: 'Tidak ada data Kondisi BTT & Order Jemput yang sesuai filter untuk di-export ke Excel.',
                 icon: 'warning',
                 confirmButtonColor: '#059669'
             });
@@ -317,7 +337,7 @@ const KondisiBTT = () => {
         let totalBeratAll = 0;
         let lastGroupType = '';
 
-        const rowsHtml = data.map((item, idx) => {
+        const rowsHtml = filteredExportData.map((item, idx) => {
             const groupType = item.tipe_dokumen || 'BTT NAIK';
             let groupBanner = '';
             if (groupType !== lastGroupType) {
@@ -504,7 +524,7 @@ const KondisiBTT = () => {
                     </tbody>
                     <tfoot>
                         <tr style="background-color:#e2e8f0; font-weight:bold; color:#0f172a;">
-                            <td colspan="9" style="text-align:right; padding:6px 8px; color:#004b84;">TOTAL (${data.length} DATA) :</td>
+                            <td colspan="9" style="text-align:right; padding:6px 8px; color:#004b84;">TOTAL (${filteredExportData.length} DATA) :</td>
                             <td style="text-align:right; mso-number-format:'#,##0';">${totalPackingAll}</td>
                             <td colspan="7"></td>
                             <td style="text-align:right; mso-number-format:'#,##0'; color:#004b84;">${totalBiayaKirimAll}</td>
@@ -1017,6 +1037,21 @@ const KondisiBTT = () => {
         }
     ];
 
+    useEffect(() => {
+        fetchData();
+    }, [
+        sudahInvoice,
+        statusBayar,
+        bttKembali,
+        metodeBayar,
+        selectedPIC,
+        jenisNaikTurun,
+        showBTT,
+        showOrderJemput,
+        bypassTanggal,
+        selectedCabang
+    ]);
+
     return (
         <div className="space-y-5">
             {showFilter && (
@@ -1365,10 +1400,13 @@ const KondisiBTT = () => {
                             RESET
                         </button>
                         <button
-                            type="submit"
-                            className="px-6 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl uppercase transition shadow-md cursor-pointer flex items-center gap-1.5"
+                            type="button"
+                            onClick={() => fetchData()}
+                            disabled={loading}
+                            className="px-6 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl uppercase transition shadow-md cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
                         >
-                            <RefreshCw size={14} /> REFRESH DATA
+                            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+                            {loading ? 'MEMUAT...' : 'REFRESH DATA'}
                         </button>
                     </div>
                 </form>
