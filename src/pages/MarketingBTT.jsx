@@ -677,7 +677,14 @@ const MarketingBTT = () => {
                 isEditMode={isEditMode}
                 onSave={() => {
                     setBypassTanggal(true);
-                    fetchBTT(filterAgenId, { bypass_tanggal: 'Y' });
+                    fetchBTT(filterAgenId, {
+                        bypass_tanggal: 'Y',
+                        cabang: filterCabang,
+                        jenis_btt: filterJenisBtt,
+                        customer: filterCustomer,
+                        no_btt: filterNoBtt,
+                        kota: filterKota
+                    });
                 }}
             />
         </div>

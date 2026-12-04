@@ -35,7 +35,8 @@ const BttPrintPage = () => {
   const hitungTanggalTerimaObj = () => {
     try {
       if (!bttData.bttt_tanggal) return new Date();
-      const komponen = bttData.bttt_tanggal.split('-');
+      const dateOnly = String(bttData.bttt_tanggal).split('T')[0].split(' ')[0];
+      const komponen = dateOnly.split('-');
       const d = new Date(parseInt(komponen[0], 10), parseInt(komponen[1], 10) - 1, parseInt(komponen[2], 10));
       const leadTime = parseInt(bttData.estimasihari || 2, 10);
       d.setDate(d.getDate() + leadTime);
@@ -51,8 +52,12 @@ const BttPrintPage = () => {
 
   const dapatkanTanggalKirimFormat = () => {
     try {
-      const komponen = bttData.bttt_tanggal.split('-');
-      return `${parseInt(komponen[2])}/${parseInt(komponen[1])}/${komponen[0]}`;
+      const dateOnly = String(bttData.bttt_tanggal || '').split('T')[0].split(' ')[0];
+      const komponen = dateOnly.split('-');
+      if (komponen.length === 3) {
+        return `${parseInt(komponen[2], 10)}/${parseInt(komponen[1], 10)}/${komponen[0]}`;
+      }
+      return new Date().toLocaleDateString('id-ID');
     } catch {
       return new Date().toLocaleDateString('id-ID');
     }

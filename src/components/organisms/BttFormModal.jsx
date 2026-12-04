@@ -453,6 +453,7 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
             const payload = {
                 no_btt: formData.bttt_nobtt,
                 id: formData.bttt_nobtt,
+                allow_edit_tanggal: isEditMode,
                 ...formData,
                 // 🌟 Pastikan kubikasi dikirim dalam bentuk desimal float64
                 bttt_ukuran: parseFloat(formData.bttt_ukuran) || 0,
@@ -743,6 +744,7 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
             const payload = {
                 no_btt: formData.bttt_nobtt,
                 id: formData.bttt_nobtt,
+                allow_edit_tanggal: isEditMode,
                 ...formData,
                 bttt_asalagenid: sessionAgenFix,
                 bttt_berat: parseFloat(String(formData.bttt_berat).replace(',', '.')) || 0,
@@ -1160,14 +1162,17 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
                             <input
                                 type="date"
                                 name="bttt_tanggal"
-                                disabled={isEditMode}
                                 value={formData.bttt_tanggal}
                                 onChange={handleChange}
                                 min={isEditMode ? undefined : minDate}
                                 max={isEditMode ? undefined : maxDate}
-                                className={`p-1.5 border border-slate-300 rounded-lg font-bold outline-none text-xs shadow-2xs ${isEditMode ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'text-sky-800 bg-white focus:border-sky-500'}`}
+                                className="p-1.5 border border-slate-300 rounded-lg font-bold outline-none text-xs shadow-2xs text-sky-800 bg-white focus:border-sky-500"
                             />
-                            {isLayananPaket ? (
+                            {isEditMode ? (
+                                <span className="text-[11px] text-amber-700 font-semibold italic">
+                                    (Mode Edit: Perubahan tanggal otomatis disinkronkan ke BTT &amp; LSPB jika belum difakturkan)
+                                </span>
+                            ) : isLayananPaket ? (
                                 <span className="text-[11px] text-emerald-700 font-semibold italic">
                                     (Layanan Paket: bisa pilih H-1 kemarin atau hari ini)
                                 </span>
