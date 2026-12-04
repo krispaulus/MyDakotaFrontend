@@ -301,8 +301,12 @@ const KondisiBTT = () => {
     // ✅ EXPORT EXCEL BERSIH 1 FILE (.xlsx) TANPA DOUBLE DOWNLOAD & TANPA BLOB MHTML
     const handleExportExcel = async () => {
         const filteredExportData = (data || []).filter((item) => {
-            if (sudahInvoice === 'Y' && item.sudah_invoice_yn !== 'Y') return false;
-            if (sudahInvoice === 'N' && item.sudah_invoice_yn === 'Y') return false;
+            const hasFaktur = item.sudah_invoice_yn === 'Y' ||
+                (item.no_kwitansi && String(item.no_kwitansi).trim() !== '') ||
+                (item.no_invoice && String(item.no_invoice).trim() !== '' && String(item.no_invoice).trim() !== '-');
+
+            if (sudahInvoice === 'Y' && !hasFaktur) return false;
+            if (sudahInvoice === 'N' && hasFaktur) return false;
             if (statusBayar === 'Y' && item.terbayar_yn !== 'Y') return false;
             if (statusBayar === 'N' && item.terbayar_yn === 'Y') return false;
             if (bttKembali === 'Y' && item.btt_kembali_yn !== 'Y') return false;
@@ -571,12 +575,22 @@ const KondisiBTT = () => {
         URL.revokeObjectURL(downloadUrl);
     };
 
-    // 📊 CETAK REKAP KONDISI BTT & ORDER JEMPUT (RINGKASAN AGREGAT PER CUSTOMER)
+    // 📊 CETAK REKAP KONDISI BTT & ORDER JEMPUT (FORMAT DETAIL IDENTIK DENGAN EXCEL)
     const handlePrintRekapKondisiBTT = async () => {
-        if (!data || data.length === 0) {
+        const filteredRekapData = (data || []).filter((item) => {
+            if (sudahInvoice === 'Y' && item.sudah_invoice_yn !== 'Y') return false;
+            if (sudahInvoice === 'N' && item.sudah_invoice_yn === 'Y') return false;
+            if (statusBayar === 'Y' && item.terbayar_yn !== 'Y') return false;
+            if (statusBayar === 'N' && item.terbayar_yn === 'Y') return false;
+            if (bttKembali === 'Y' && item.btt_kembali_yn !== 'Y') return false;
+            if (bttKembali === 'N' && item.btt_kembali_yn === 'Y') return false;
+            return true;
+        });
+
+        if (filteredRekapData.length === 0) {
             Swal.fire({
                 title: 'DATA KOSONG',
-                text: 'Tidak ada data Kondisi BTT & Order Jemput untuk dibuatkan rekap.',
+                text: 'Tidak ada data Kondisi BTT & Order Jemput yang sesuai filter untuk dicetak.',
                 icon: 'warning',
                 confirmButtonColor: '#0284c7'
             });
@@ -586,167 +600,167 @@ const KondisiBTT = () => {
         const logoInfo = await getDakotaLogoBase64();
         const logoSrc = logoInfo.b64 ? `data:image/png;base64,${logoInfo.b64}` : dakotaLogo;
 
-        const printWindow = window.open('', '_blank', 'width=1300,height=850,scrollbars=yes,resizable=yes');
+        const activeFilterCabang = !isHoldingUser ? currentActiveAgen.id : selectedCabang;
+        const foundCabang = cabangList.find(c => String(c.agen_id || c.AgenID) === String(activeFilterCabang));
+        const namaCabangHeader = activeFilterCabang
+            ? (foundCabang?.agen_nama || foundCabang?.AgenNama || `CABANG ${activeFilterCabang}`)
+            : 'KONSOLIDASI (SEMUA CABANG)';
+        const periodeHeader = bypassTanggal
+            ? 'SEMUA PERIODE (BYPASS TANGGAL)'
+            : `${formatTanggalSlash(startDate)} - ${formatTanggalSlash(endDate)}`;
+
+        const printWindow = window.open('', '_blank', 'width=1400,height=850,scrollbars=yes,resizable=yes');
         if (!printWindow) {
             Swal.fire('Popup Diblokir', 'Mohon izinkan popup browser untuk mencetak rekap.', 'warning');
             return;
         }
 
-        // Grouping agregat per Customer (Kode + Nama + PIC)
-        const groupMap = new Map();
-        data.forEach((item) => {
-            const custKey = `${item.cust_id || '-'}__${item.cust_name || 'TANPA NAMA'}`;
-            if (!groupMap.has(custKey)) {
-                groupMap.set(custKey, {
-                    cust_id: item.cust_id || '-',
-                    cust_name: item.cust_name || '-',
-                    pic: item.pic || '-',
-                    jml_btt: 0,
-                    jml_kembali: 0,
-                    jml_invoice: 0,
-                    koli: 0,
-                    berat: 0,
-                    by_packing: 0,
-                    by_kirim: 0,
-                    total_tagihan: 0,
-                    terbayar: 0
-                });
+        let totalPackingAll = 0;
+        let totalBiayaKirimAll = 0;
+        let totalTerbayarAll = 0;
+        let totalKoliAll = 0;
+        let totalBeratAll = 0;
+        let lastGroupType = '';
+
+        const rowsHtml = filteredRekapData.map((item, idx) => {
+            const groupType = item.tipe_dokumen || 'BTT NAIK';
+            let groupBanner = '';
+            if (groupType !== lastGroupType) {
+                lastGroupType = groupType;
+                groupBanner = `
+                    <tr>
+                        <td colspan="32" style="background-color:#e0f2fe; color:#004b84; font-weight:bold; font-size:9.5px; padding:4px 6px; border:1px solid #64748b; text-align:left;">
+                            ▸ ${groupType}
+                        </td>
+                    </tr>
+                `;
             }
-            const grp = groupMap.get(custKey);
-            const packing = Number(item.by_packing || 0);
-            const kirim = Number(item.by_kirim ?? item.total_biaya ?? 0);
-            const total = Number(item.total_biaya || (packing + kirim));
-            const bayar = Number(item.terbayar_nominal || 0);
 
-            grp.jml_btt += 1;
-            if (item.btt_kembali_yn === 'Y') grp.jml_kembali += 1;
-            if (item.sudah_invoice_yn === 'Y') grp.jml_invoice += 1;
-            grp.koli += Number(item.koli || 0);
-            grp.berat += Number(item.berat || 0);
-            grp.by_packing += packing;
-            grp.by_kirim += kirim;
-            grp.total_tagihan += total;
-            grp.terbayar += bayar;
-        });
+            const byPacking = Number(item.by_packing || 0);
+            const byKirim = Number(item.by_kirim ?? item.total_biaya ?? 0);
+            const terbayar = Number(item.terbayar_nominal || 0);
+            const koli = Number(item.koli || 0);
+            const berat = Number(item.berat || 0);
 
-        const rekapList = Array.from(groupMap.values()).sort((a, b) => b.total_tagihan - a.total_tagihan);
+            totalPackingAll += byPacking;
+            totalBiayaKirimAll += byKirim;
+            totalTerbayarAll += terbayar;
+            totalKoliAll += koli;
+            totalBeratAll += berat;
 
-        let grandBTT = 0, grandKembali = 0, grandInv = 0, grandKoli = 0, grandBerat = 0;
-        let grandPacking = 0, grandKirim = 0, grandTagihan = 0, grandTerbayar = 0, grandSisa = 0;
-
-        const rowsHtml = rekapList.map((r, idx) => {
-            const sisa = Math.max(r.total_tagihan - r.terbayar, 0);
-            grandBTT += r.jml_btt;
-            grandKembali += r.jml_kembali;
-            grandInv += r.jml_invoice;
-            grandKoli += r.koli;
-            grandBerat += r.berat;
-            grandPacking += r.by_packing;
-            grandKirim += r.by_kirim;
-            grandTagihan += r.total_tagihan;
-            grandTerbayar += r.terbayar;
-            grandSisa += sisa;
+            const tglDok = formatTanggalSlash(item.tgl_dokumen);
+            const tglKw = formatTanggalSlash(item.tgl_kwitansi);
+            const tglTT = formatTanggalSlash(item.tgl_tt);
+            const tglBayar = formatTanggalSlash(item.tgl_bayar);
+            const tglKembali = formatTanggalSlash(item.tgl_btt_kembali);
+            const umurBTT = item.btt_kembali_yn === 'Y' ? '' : (item.umur_btt ?? '');
+            const rowBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
 
             return `
-             <tr style="font-size: 10px;">
-                 <td style="border:1px solid #444; padding:4px; text-align:center;">${idx + 1}</td>
-                 <td style="border:1px solid #444; padding:4px; text-align:center; font-family:monospace;">${r.cust_id}</td>
-                 <td style="border:1px solid #444; padding:4px; font-weight:bold;">${r.cust_name}</td>
-                 <td style="border:1px solid #444; padding:4px; text-align:center;">${r.pic}</td>
-                 <td style="border:1px solid #444; padding:4px; text-align:center; font-weight:bold;">${r.jml_btt}</td>
-                 <td style="border:1px solid #444; padding:4px; text-align:center; color:#059669;">${r.jml_kembali}</td>
-                 <td style="border:1px solid #444; padding:4px; text-align:center; color:#0284c7;">${r.jml_invoice}</td>
-                 <td style="border:1px solid #444; padding:4px; text-align:right; font-family:monospace;">${r.koli.toLocaleString('id-ID')}</td>
-                 <td style="border:1px solid #444; padding:4px; text-align:right; font-family:monospace;">${r.berat.toLocaleString('id-ID')}</td>
-                 <td style="border:1px solid #444; padding:4px; text-align:right; font-family:monospace;">${r.by_packing.toLocaleString('id-ID')}</td>
-                 <td style="border:1px solid #444; padding:4px; text-align:right; font-family:monospace;">${r.by_kirim.toLocaleString('id-ID')}</td>
-                 <td style="border:1px solid #444; padding:4px; text-align:right; font-family:monospace; font-weight:bold;">${r.total_tagihan.toLocaleString('id-ID')}</td>
-                 <td style="border:1px solid #444; padding:4px; text-align:right; font-family:monospace; color:#059669; font-weight:bold;">${r.terbayar.toLocaleString('id-ID')}</td>
-                 <td style="border:1px solid #444; padding:4px; text-align:right; font-family:monospace; color:#b91c1c; font-weight:bold;">${sisa.toLocaleString('id-ID')}</td>
-             </tr>
-         `;
+                ${groupBanner}
+                <tr style="background-color:${rowBg};">
+                    <td style="text-align:center; font-weight:bold;">${groupType}</td>
+                    <td style="text-align:center;">${tglDok}</td>
+                    <td style="font-weight:bold; color:#0284c7;">${item.no_dokumen || ''}</td>
+                    <td>${item.agen_asal_nama || ''}</td>
+                    <td style="text-align:center;">${item.cust_id || ''}</td>
+                    <td style="font-weight:bold;">${item.cust_name || ''}</td>
+                    <td style="text-align:center;">${item.layanan || ''}</td>
+                    <td style="text-align:center; font-weight:bold;">${item.metode_bayar || ''}</td>
+                    <td>${item.packing_id || ''}</td>
+                    <td style="text-align:right;">${byPacking.toLocaleString('id-ID')}</td>
+                    <td>${item.no_kwitansi || ''}</td>
+                    <td style="text-align:center;">${tglKw}</td>
+                    <td>${item.no_tt || ''}</td>
+                    <td style="text-align:center;">${tglTT}</td>
+                    <td>${item.no_pembayaran || ''}</td>
+                    <td style="text-align:center;">${tglBayar}</td>
+                    <td style="font-weight:bold; color:#004b84;">${item.no_jurnal_pembayaran || ''}</td>
+                    <td style="text-align:right; font-weight:bold;">${byKirim.toLocaleString('id-ID')}</td>
+                    <td style="text-align:right;">${Number(item.uang_muka || 0) ? Number(item.uang_muka).toLocaleString('id-ID') : ''}</td>
+                    <td style="text-align:right; color:#059669; font-weight:bold;">${terbayar.toLocaleString('id-ID')}</td>
+                    <td style="text-align:right;">${Number(item.dikembalikan || 0) ? Number(item.dikembalikan).toLocaleString('id-ID') : ''}</td>
+                    <td style="text-align:right;">${koli.toLocaleString('id-ID')}</td>
+                    <td style="text-align:right;">${berat.toLocaleString('id-ID')}</td>
+                    <td>${item.kota_tujuan || ''}</td>
+                    <td>${item.kecamatan || ''}</td>
+                    <td>${item.penerima || ''}</td>
+                    <td style="text-align:center;">${tglKembali}</td>
+                    <td>${item.no_spb || ''}</td>
+                    <td style="text-align:center;">${umurBTT}</td>
+                    <td>${item.btt_dbs || ''}</td>
+                    <td>${item.pic || ''}</td>
+                    <td style="font-weight:bold;">${item.cabang_berwenang || ''}</td>
+                </tr>
+            `;
         }).join('');
-
-        const periodeLabel = bypassTanggal ? 'SEMUA PERIODE' : `${startDate} s/d ${endDate}`;
 
         printWindow.document.open();
         printWindow.document.write(`
-         <!DOCTYPE html>
-         <html>
-         <head>
-             <title>REKAP KONDISI BTT & ORDER JEMPUT - DAKOTA LOGISTIK INDONESIA</title>
-             <style>
-                 @page { size: A4 landscape; margin: 8mm; }
-                 body { font-family: Arial, sans-serif; font-size: 10px; margin: 10px; color: #000; }
-                 table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-                 th { border: 1px solid #000; background: #cbd5e1; padding: 5px 3px; text-align: center; font-size: 9px; }
-                 .btn-print { background: #16a34a; color: #fff; border: none; padding: 8px 18px; font-weight: bold; border-radius: 6px; cursor: pointer; margin-left: 6px; }
-                 @media print { .no-print { display: none !important; } }
-             </style>
-         </head>
-         <body>
-             <div class="no-print" style="margin-bottom:12px; text-align:right;">
-                 <button class="btn-print" onclick="window.print()">PRINT REKAP KONDISI BTT</button>
-                 <button class="btn-print" style="background:#e11d48;" onclick="window.close()">TUTUP</button>
-             </div>
-             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #000; padding-bottom:6px; margin-bottom:8px;">
-                 <div style="display:flex; align-items:center; gap:12px;">
-                     <img src="${logoSrc}" alt="Logo Dakota" style="height:42px; object-fit:contain;" />
-                     <div>
-                         <h2 style="margin:0; font-size:14px; font-weight:900;">PT DAKOTA LOGISTIK INDONESIA</h2>
-                         <div style="font-size:10px; color:#444;">Jl. Wibawa Mukti II No. 99, Jatiasih, Bekasi</div>
-                     </div>
-                 </div>
-                 <div style="text-align:right;">
-                     <h2 style="margin:0; font-size:16px; font-weight:900; letter-spacing:0.5px;">REKAP KONDISI BTT &amp; ORDER JEMPUT</h2>
-                     <div style="font-size:10px; font-weight:bold; color:#444; margin-top:2px;">Periode : ${periodeLabel}</div>
-                 </div>
-             </div>
-             <table>
-                 <thead>
-                     <tr>
-                         <th rowspan="2" style="width:3%;">No</th>
-                         <th rowspan="2" style="width:8%;">Kode Cust</th>
-                         <th rowspan="2" style="width:18%;">Nama Customer</th>
-                         <th rowspan="2" style="width:8%;">PIC</th>
-                         <th colspan="3">Jumlah Dokumen</th>
-                         <th colspan="2">Muatan</th>
-                         <th colspan="3">Rincian Tagihan (Rp)</th>
-                         <th colspan="2">Status Pelunasan (Rp)</th>
-                     </tr>
-                     <tr>
-                         <th style="width:5%;">Total</th>
-                         <th style="width:5%;">Kembali</th>
-                         <th style="width:5%;">Faktur</th>
-                         <th style="width:5%;">Koli</th>
-                         <th style="width:6%;">Berat</th>
-                         <th style="width:7%;">Packing</th>
-                         <th style="width:8%;">Biaya Kirim</th>
-                         <th style="width:8%;">Total Biaya</th>
-                         <th style="width:8%;">Terbayar</th>
-                         <th style="width:8%;">Belum Bayar</th>
-                     </tr>
-                 </thead>
-                 <tbody>${rowsHtml}</tbody>
-                 <tfoot>
-                     <tr style="background:#cbd5e1; font-weight:bold; font-size:10px; font-family:monospace;">
-                         <td colspan="4" style="border:1px solid #444; padding:5px; text-align:right;">TOTAL KESELURUHAN (${rekapList.length} CUSTOMER) :</td>
-                         <td style="border:1px solid #444; padding:5px; text-align:center;">${grandBTT.toLocaleString('id-ID')}</td>
-                         <td style="border:1px solid #444; padding:5px; text-align:center;">${grandKembali.toLocaleString('id-ID')}</td>
-                         <td style="border:1px solid #444; padding:5px; text-align:center;">${grandInv.toLocaleString('id-ID')}</td>
-                         <td style="border:1px solid #444; padding:5px; text-align:right;">${grandKoli.toLocaleString('id-ID')}</td>
-                         <td style="border:1px solid #444; padding:5px; text-align:right;">${grandBerat.toLocaleString('id-ID')}</td>
-                         <td style="border:1px solid #444; padding:5px; text-align:right;">${grandPacking.toLocaleString('id-ID')}</td>
-                         <td style="border:1px solid #444; padding:5px; text-align:right;">${grandKirim.toLocaleString('id-ID')}</td>
-                         <td style="border:1px solid #444; padding:5px; text-align:right;">${grandTagihan.toLocaleString('id-ID')}</td>
-                         <td style="border:1px solid #444; padding:5px; text-align:right; color:#059669;">${grandTerbayar.toLocaleString('id-ID')}</td>
-                         <td style="border:1px solid #444; padding:5px; text-align:right; color:#b91c1c;">${grandSisa.toLocaleString('id-ID')}</td>
-                     </tr>
-                 </tfoot>
-             </table>
-         </body>
-         </html>
-     `);
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>REKAP KONDISI BTT & ORDER JEMPUT - DAKOTA LOGISTIK INDONESIA</title>
+                <style>
+                    @page { size: A3 landscape; margin: 6mm; }
+                    body { font-family: Arial, sans-serif; font-size: 8.5px; margin: 8px; color: #0f172a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+                    table.data-tbl { width: 100%; border-collapse: collapse; margin-top: 6px; }
+                    table.data-tbl th { background-color: #004b84; color: #ffffff; border: 1px solid #00355e; padding: 5px 4px; text-align: center; font-size: 8px; white-space: nowrap; }
+                    table.data-tbl td { border: 1px solid #94a3b8; padding: 3px 4px; font-size: 8px; white-space: nowrap; }
+                    .btn-print { background: #16a34a; color: #fff; border: none; padding: 8px 18px; font-weight: bold; border-radius: 6px; cursor: pointer; margin-left: 6px; }
+                    @media print { .no-print { display: none !important; } }
+                </style>
+            </head>
+            <body>
+                <div class="no-print" style="margin-bottom:10px; text-align:right;">
+                    <button class="btn-print" onclick="window.print()">PRINT REKAP KONDISI BTT</button>
+                    <button class="btn-print" style="background:#e11d48;" onclick="window.close()">TUTUP</button>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #004b84; padding-bottom:6px; margin-bottom:6px;">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <img src="${logoSrc}" alt="Logo Dakota" style="height:40px; object-fit:contain;" />
+                        <div>
+                            <h2 style="margin:0; font-size:13px; font-weight:900; color:#004b84;">PT DAKOTA LOGISTIK INDONESIA</h2>
+                            <div style="font-size:9px; color:#475569;">Jl. Wibawa Mukti II No. 8 Jatiasih, Bekasi - Jawa Barat | Telp: (021) 8603278 / (021) 86608589</div>
+                        </div>
+                    </div>
+                    <div style="text-align:right;">
+                        <h2 style="margin:0; font-size:15px; font-weight:900; color:#004b84;">REKAP KONDISI BTT &amp; ORDER JEMPUT</h2>
+                        <div style="font-size:9.5px; font-weight:bold; color:#334155;">CABANG: ${namaCabangHeader}</div>
+                        <div style="font-size:9px; color:#475569;">PERIODE: ${periodeHeader}</div>
+                    </div>
+                </div>
+                <table class="data-tbl">
+                    <thead>
+                        <tr>
+                            <th>Jenis</th><th>Tanggal</th><th>No Transaksi</th><th>Cabang Asal</th><th>Kode Pelanggan</th>
+                            <th>Nama Pelanggan</th><th>Layanan</th><th>Bayar</th><th>Packing</th><th>By Packing</th>
+                            <th>No Kwitansi</th><th>Tgl Kwitansi</th><th>No TT</th><th>Tgl TT</th><th>No Pembayaran</th>
+                            <th>Tgl Bayar</th><th>No Jurnal Pembayaran</th><th>By Kirim</th><th>Uang Muka</th><th>Terbayar</th>
+                            <th>Dikembalikan</th><th>Koli</th><th>Berat</th><th>Tujuan</th><th>Kecamatan</th>
+                            <th>Penerima</th><th>Tgl BTT Kembali</th><th>No. SPB</th><th>Umur BTT</th><th>BTT DBS</th>
+                            <th>PIC</th><th>Cabang Berwenang</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                    <tfoot>
+                        <tr style="background-color:#e2e8f0; font-weight:bold; color:#0f172a;">
+                            <td colspan="9" style="text-align:right; padding:5px; color:#004b84;">TOTAL (${filteredRekapData.length} DATA) :</td>
+                            <td style="text-align:right;">${totalPackingAll.toLocaleString('id-ID')}</td>
+                            <td colspan="7"></td>
+                            <td style="text-align:right; color:#004b84;">${totalBiayaKirimAll.toLocaleString('id-ID')}</td>
+                            <td></td>
+                            <td style="text-align:right; color:#059669;">${totalTerbayarAll.toLocaleString('id-ID')}</td>
+                            <td></td>
+                            <td style="text-align:right;">${totalKoliAll.toLocaleString('id-ID')}</td>
+                            <td style="text-align:right;">${totalBeratAll.toLocaleString('id-ID')}</td>
+                            <td colspan="9"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </body>
+            </html>
+        `);
         printWindow.document.close();
     };
 
@@ -1372,16 +1386,17 @@ const KondisiBTT = () => {
                     <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                         <button
                             type="button"
+                            disabled={loading}
                             onClick={handlePrintRekapKondisiBTT}
-                            className="px-5 py-2 bg-sky-700 hover:bg-sky-800 text-white font-bold rounded-xl transition flex items-center gap-1.5 uppercase shadow-sm cursor-pointer"
-                            title="Cetak Ringkasan Rekap Kondisi BTT per Customer"
+                            className="px-5 py-2 bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-white font-bold rounded-xl transition flex items-center gap-1.5 uppercase shadow-sm cursor-pointer"
                         >
                             <FileText size={14} /> Rekap Kondisi BTT
                         </button>
                         <button
                             type="button"
+                            disabled={loading}
                             onClick={handleExportExcel}
-                            className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition flex items-center gap-1.5 uppercase shadow-sm cursor-pointer"
+                            className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded-xl transition flex items-center gap-1.5 uppercase shadow-sm cursor-pointer"
                         >
                             <FileSpreadsheet size={14} /> Export Excel
                         </button>
