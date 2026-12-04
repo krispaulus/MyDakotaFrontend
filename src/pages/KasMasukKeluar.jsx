@@ -36,8 +36,7 @@ const KasMasukKeluar = () => {
     const [loading, setLoading] = useState(false);
 
     // Helper dinamis mengambil PT aktif dari session/localStorage tanpa hardcode 'C'
-    const getActivePtId = () => localStorage.getItem('pt_id') || localStorage.getItem('selected_pt') || '';
-    const getDefaultAgenId = () => localStorage.getItem('agen_id') || localStorage.getItem('server_id') || (cabangList[0]?.agen_id || cabangList[0]?.AgenID || '');
+    //const getDefaultAgenId = () => localStorage.getItem('agen_id') || localStorage.getItem('server_id') || (cabangList[0]?.agen_id || cabangList[0]?.AgenID || '');
 
     const [isCashFlowOpen, setIsCashFlowOpen] = useState(false);
     const [cashFlowData, setCashFlowData] = useState(null);
@@ -45,6 +44,26 @@ const KasMasukKeluar = () => {
 
     const [isBPLKModalOpen, setIsBPLKModalOpen] = useState(false);
     const [noSuratTugas, setNoSuratTugas] = useState('');
+
+    //start
+    const getActivePtId = () => localStorage.getItem('pt_id') || localStorage.getItem('selected_pt') || '';
+    const getActiveAgenId = () => (localStorage.getItem('active_agen_id') || localStorage.getItem('agen_id') || '').trim();
+    const getActiveAgenNama = () => (localStorage.getItem('active_agen_nama') || '').trim();
+
+    const isPusatOrHolding = () => {
+        const id = getActiveAgenId();
+        const nama = getActiveAgenNama().toUpperCase();
+        const isPusatFlag = (localStorage.getItem('active_agen_pusatyn') || '').toUpperCase() === 'Y';
+        return !id || isPusatFlag || nama.includes('PUSAT') || nama.includes('HOLDING');
+    };
+    const [activeAgenId, setActiveAgenId] = useState(getActiveAgenId);
+    const [activeAgenNama, setActiveAgenNama] = useState(getActiveAgenNama);
+    const isCabangLocked = !isPusatOrHolding();
+
+    const getDefaultAgenId = () => activeAgenId || (cabangList[0]?.agen_id || cabangList[0]?.AgenID || '');
+    const [selectedCabang, setSelectedCabang] = useState(() => (!isPusatOrHolding() ? getActiveAgenNama() : ''));
+
+    //end
 
     // 🌟 STATE TOGGLE FILTER (BUKA / TUTUP)
     const [showFilter, setShowFilter] = useState(true);
@@ -54,7 +73,7 @@ const KasMasukKeluar = () => {
     const today = now.toISOString().split('T')[0];
     const [startDate, setStartDate] = useState(firstDay);
     const [endDate, setEndDate] = useState(today);
-    const [selectedCabang, setSelectedCabang] = useState('');
+
     const [selectedTipe, setSelectedTipe] = useState('');
     const [searchNoTrans, setSearchNoTrans] = useState('');
     const [searchNoJurnal, setSearchNoJurnal] = useState('');
@@ -257,18 +276,47 @@ const KasMasukKeluar = () => {
 
     //end
 
+    useEffect(() => {
+        fetchCabangList();
+
+        const syncActiveCabang = () => {
+            const latestId = getActiveAgenId();
+            const latestNama = getActiveAgenNama();
+            const isPusatFlag = (localStorage.getItem('active_agen_pusatyn') || '').toUpperCase() === 'Y';
+            setActiveAgenId(latestId);
+            setActiveAgenNama(latestNama);
+
+            const locked = !(
+                !latestId || isPusatFlag ||
+                latestNama.toUpperCase().includes('PUSAT') || latestNama.toUpperCase().includes('HOLDING')
+            );
+            setSelectedCabang(locked ? latestNama : '');
+        };
+
+        window.addEventListener('storage', syncActiveCabang);
+        window.addEventListener('agen_changed', syncActiveCabang);
+        return () => {
+            window.removeEventListener('storage', syncActiveCabang);
+            window.removeEventListener('agen_changed', syncActiveCabang);
+        };
+    }, []);
+
     const fetchCashBankData = async (forceFilter = isFilterActive) => {
         setLoading(true);
         try {
             const token = localStorage.getItem('token');
             let queryParams = `/gl/cashbank?limit=500`;
 
+            const effectiveAgenId = getActiveAgenId();
+            const effectiveCabang = isCabangLocked ? (getActiveAgenNama() || selectedCabang) : selectedCabang;
+
+            if (effectiveAgenId) queryParams += `&agen_id=${encodeURIComponent(effectiveAgenId)}`;
+            if (effectiveCabang) queryParams += `&cabang_nama=${encodeURIComponent(effectiveCabang)}`;
+
             if (forceFilter) {
-                // Jika mencari No. Transaksi spesifik, jangan dikunci tanggal hari ini saja
                 if (!searchNoTrans.trim() && startDate && endDate) {
                     queryParams += `&start_date=${startDate}&end_date=${endDate}`;
                 }
-                if (selectedCabang) queryParams += `&cabang_nama=${encodeURIComponent(selectedCabang)}`;
                 if (selectedTipe) queryParams += `&tipe=${encodeURIComponent(selectedTipe)}`;
                 if (searchNoTrans.trim()) queryParams += `&no_trans=${encodeURIComponent(searchNoTrans.trim())}`;
                 if (searchNoJurnal.trim()) queryParams += `&no_jurnal=${encodeURIComponent(searchNoJurnal.trim())}`;
@@ -286,12 +334,8 @@ const KasMasukKeluar = () => {
     };
 
     useEffect(() => {
-        fetchCabangList();
-    }, []);
-
-    useEffect(() => {
         fetchCashBankData();
-    }, [isFilterActive]);
+    }, [isFilterActive, activeAgenId]);
 
     const handleApplyFilter = (e) => {
         e.preventDefault();
@@ -302,7 +346,7 @@ const KasMasukKeluar = () => {
     const handleResetFilter = () => {
         setStartDate(firstDay);
         setEndDate(today);
-        setSelectedCabang('');
+        setSelectedCabang(isCabangLocked ? getActiveAgenNama() : '');
         setSelectedTipe('');
         setSearchNoTrans('');
         setSearchNoJurnal('');
@@ -1095,7 +1139,7 @@ const KasMasukKeluar = () => {
                             <div>
                                 <label className="font-bold text-slate-700 block mb-1.5">TRANSAKSI :</label>
                                 <select
-                                    value={formData.cb_transagenid}
+                                    value={formData.cb_transagenid} disabled={isCabangLocked}
                                     onChange={(e) => setFormData({ ...formData, cb_transagenid: e.target.value })}
                                     className="w-full px-3.5 py-2.5 border border-slate-200 rounded-lg bg-white font-bold text-slate-800 outline-none focus:border-indigo-600"
                                 >
@@ -2447,10 +2491,17 @@ const KasMasukKeluar = () => {
 
                         <div>
                             <label className="font-bold text-slate-500 block mb-1">CABANG / TRANSAKSI</label>
-                            <select value={selectedCabang} onChange={(e) => setSelectedCabang(e.target.value)} className="w-full p-2 border border-slate-300 rounded-lg font-bold text-slate-800 outline-none focus:border-sky-500">
-                                <option value="">-- SEMUA CABANG --</option>
+                            <select
+                                value={selectedCabang}
+                                disabled={isCabangLocked}
+                                onChange={(e) => setSelectedCabang(e.target.value)}
+                                className={`w-full p-2 border border-slate-300 rounded-lg font-bold outline-none ${isCabangLocked ? 'bg-slate-100 text-slate-600 cursor-not-allowed' : 'text-slate-800 focus:border-sky-500'}`}
+                            >
+                                {!isCabangLocked && <option value="">-- SEMUA CABANG --</option>}
                                 {cabangList.map((cabang, idx) => (
-                                    <option key={idx} value={cabang.agen_nama || cabang.AgenNama}>{cabang.agen_nama || cabang.AgenNama}</option>
+                                    <option key={idx} value={cabang.agen_nama || cabang.AgenNama}>
+                                        {cabang.agen_nama || cabang.AgenNama}
+                                    </option>
                                 ))}
                             </select>
                         </div>
