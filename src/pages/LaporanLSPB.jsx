@@ -32,10 +32,22 @@ const normalizeDateForInput = (rawDate) => {
     return '';
 };
 
+const openDatePicker = (e) => {
+    try {
+        if (e?.target && typeof e.target.showPicker === 'function') {
+            e.target.showPicker();
+        }
+    } catch {
+        // Abaikan jika browser memblokir pemanggilan berulang
+    }
+};
+
 const LaporanLSPB = () => {
     const { isDarkMode } = useDarkMode();
     const [dataList, setDataList] = useState([]);
     const [customerList, setCustomerList] = useState([]);
+    const [penerimaHistory, setPenerimaHistory] = useState([]);
+    const [showPenerimaDropdown, setShowPenerimaDropdown] = useState(false);
     const [loading, setLoading] = useState(false);
 
     const [syncingMerck, setSyncingMerck] = useState(false);
@@ -173,6 +185,20 @@ const LaporanLSPB = () => {
             }
         } catch (err) {
             console.warn("Gagal memuat master customer LSPB:", err);
+        }
+    };
+
+    const fetchPenerimaHistory = async () => {
+        try {
+            const token = localStorage.getItem('token');
+            const res = await api.get('/operasional/laporan-lspb/penerima-history', {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (Array.isArray(res.data?.data)) {
+                setPenerimaHistory(res.data.data);
+            }
+        } catch (err) {
+            console.warn("Gagal memuat history nama penerima LSPB:", err);
         }
     };
 
@@ -400,7 +426,17 @@ const LaporanLSPB = () => {
         { header: 'TANGGAL DOKUMEN KEMBALI', accessor: 'tb_tglkembali' },
         { header: 'HARI LIBUR PENGEMBALIAN DO', accessor: 'hari_libur_do', align: 'center' },
         { header: 'NOMOR SPB', accessor: 'spb_id' },
-        { header: 'NO. KWITANSI', accessor: 'artih_nokw' },
+        {
+            header: 'NO. KWITANSI',
+            accessor: 'artih_nokw',
+            render: (r) => r.artih_nokw ? (
+                <span className="font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded text-[11px] whitespace-nowrap">
+                    {r.artih_nokw}
+                </span>
+            ) : (
+                <span className="text-slate-400 text-[11px]">-</span>
+            )
+        },
         { header: 'NO MOBIL', accessor: 'no_mobil', render: (r) => <span className="font-mono font-bold">{r.no_mobil || '-'}</span> },
         { header: 'JUMLAH KOLI', accessor: 'bttt_jmlunit', align: 'center' },
         { header: 'BERAT VOLUME', accessor: 'bttt_beratvol', align: 'right' },
@@ -457,18 +493,20 @@ const LaporanLSPB = () => {
                         <label className="block mb-1 text-slate-500 uppercase">TGL HANDOVER AWAL</label>
                         <input
                             type="date"
-                            className="w-full p-2.5 border border-slate-200 rounded-lg bg-white outline-none focus:border-indigo-500 font-medium"
-                            value={filterTgla}
-                            onChange={e => setFilterTgla(e.target.value)}
+                            onClick={openDatePicker}
+                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600 cursor-pointer"
+                            value={formData.tanggal_handover}
+                            onChange={e => setFormData({ ...formData, tanggal_handover: e.target.value })}
                         />
                     </div>
                     <div className="col-span-3">
                         <label className="block mb-1 text-slate-500 uppercase">TGL HANDOVER AKHIR</label>
                         <input
                             type="date"
-                            className="w-full p-2.5 border border-slate-200 rounded-lg bg-white outline-none focus:border-indigo-500 font-medium"
-                            value={filterTgle}
-                            onChange={e => setFilterTgle(e.target.value)}
+                            onClick={openDatePicker}
+                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600 cursor-pointer"
+                            value={formData.tanggal_handover}
+                            onChange={e => setFormData({ ...formData, tanggal_handover: e.target.value })}
                         />
                     </div>
                     <div className="col-span-3 relative">
@@ -737,7 +775,8 @@ const LaporanLSPB = () => {
                                         <label className="block mb-1 text-slate-600 uppercase">TANGGAL HANDOVER</label>
                                         <input
                                             type="date"
-                                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600"
+                                            onClick={openDatePicker}
+                                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600 cursor-pointer"
                                             value={formData.tanggal_handover}
                                             onChange={e => setFormData({ ...formData, tanggal_handover: e.target.value })}
                                         />
@@ -793,27 +832,30 @@ const LaporanLSPB = () => {
                                         <label className="block mb-1 text-slate-600 uppercase">TANGGAL BERANGKAT</label>
                                         <input
                                             type="date"
-                                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600"
-                                            value={formData.tanggal_berangkat}
-                                            onChange={e => setFormData({ ...formData, tanggal_berangkat: e.target.value })}
+                                            onClick={openDatePicker}
+                                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600 cursor-pointer"
+                                            value={formData.tanggal_handover}
+                                            onChange={e => setFormData({ ...formData, tanggal_handover: e.target.value })}
                                         />
                                     </div>
                                     <div>
                                         <label className="block mb-1 text-slate-600 uppercase">TANGGAL KENDARAAN TIBA</label>
                                         <input
                                             type="date"
-                                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600"
-                                            value={formData.tanggal_kendaraan_tiba}
-                                            onChange={e => setFormData({ ...formData, tanggal_kendaraan_tiba: e.target.value })}
+                                            onClick={openDatePicker}
+                                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600 cursor-pointer"
+                                            value={formData.tanggal_handover}
+                                            onChange={e => setFormData({ ...formData, tanggal_handover: e.target.value })}
                                         />
                                     </div>
                                     <div>
                                         <label className="block mb-1 text-slate-600 uppercase">TANGGAL PI DISETUJUI</label>
                                         <input
                                             type="date"
-                                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600"
-                                            value={formData.tanggal_pi_disetujui}
-                                            onChange={e => setFormData({ ...formData, tanggal_pi_disetujui: e.target.value })}
+                                            onClick={openDatePicker}
+                                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600 cursor-pointer"
+                                            value={formData.tanggal_handover}
+                                            onChange={e => setFormData({ ...formData, tanggal_handover: e.target.value })}
                                         />
                                     </div>
                                 </div>
@@ -827,21 +869,59 @@ const LaporanLSPB = () => {
                                         <label className="block mb-1 text-slate-600 uppercase">TANGGAL DITERIMA</label>
                                         <input
                                             type="date"
-                                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600"
-                                            value={formData.tanggal_diterima}
-                                            onChange={e => setFormData({ ...formData, tanggal_diterima: e.target.value })}
+                                            onClick={openDatePicker}
+                                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600 cursor-pointer"
+                                            value={formData.tanggal_handover}
+                                            onChange={e => setFormData({ ...formData, tanggal_handover: e.target.value })}
                                         />
                                     </div>
-                                    <div>
+                                    <div className="relative">
                                         <label className="block mb-1 text-slate-600 uppercase">NAMA PENERIMA</label>
                                         <input
                                             type="text"
                                             maxLength={50}
+                                            autoComplete="off"
                                             className="w-full p-2.5 border border-slate-300 rounded-lg text-xs uppercase bg-white outline-none focus:border-indigo-600"
-                                            placeholder="Contoh: TTD..."
+                                            placeholder="Ketik atau pilih riwayat penerima..."
                                             value={formData.nama_penerima}
-                                            onChange={e => setFormData({ ...formData, nama_penerima: e.target.value.toUpperCase() })}
+                                            onFocus={() => setShowPenerimaDropdown(true)}
+                                            onBlur={() => setTimeout(() => setShowPenerimaDropdown(false), 180)}
+                                            onChange={e => {
+                                                setFormData({ ...formData, nama_penerima: e.target.value.toUpperCase() });
+                                                setShowPenerimaDropdown(true);
+                                            }}
                                         />
+
+                                        {showPenerimaDropdown && (() => {
+                                            const kw = (formData.nama_penerima || '').trim().toUpperCase();
+                                            const filteredHistory = penerimaHistory.filter(
+                                                (h) => !kw || (h.nama_penerima || '').includes(kw)
+                                            );
+                                            if (filteredHistory.length === 0) return null;
+
+                                            return (
+                                                <div className="absolute left-0 right-0 bottom-full mb-1 bg-white border border-indigo-300 rounded-xl shadow-2xl max-h-44 overflow-y-auto z-50 divide-y divide-slate-100 text-xs">
+                                                    <div className="px-3 py-1.5 bg-indigo-50 text-[10px] font-black text-indigo-800 uppercase tracking-wider sticky top-0">
+                                                        Riwayat Nama Penerima Sebelumnya
+                                                    </div>
+                                                    {filteredHistory.map((item, idx) => (
+                                                        <div
+                                                            key={idx}
+                                                            onMouseDown={() => {
+                                                                setFormData({ ...formData, nama_penerima: item.nama_penerima });
+                                                                setShowPenerimaDropdown(false);
+                                                            }}
+                                                            className="px-3 py-2 hover:bg-indigo-50 cursor-pointer flex items-center justify-between transition"
+                                                        >
+                                                            <span className="font-bold text-slate-800">{item.nama_penerima}</span>
+                                                            <span className="text-[10px] font-mono text-slate-400">
+                                                                {item.total_dipakai}x
+                                                            </span>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            );
+                                        })()}
                                     </div>
                                 </div>
                             </div>

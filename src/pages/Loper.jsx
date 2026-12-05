@@ -138,7 +138,16 @@ const Loper = () => {
         try {
             const token = localStorage.getItem('token');
             const res = await api.get('/operasional/loper-list', {
-                params: { tgla: filterTgla, tgle: filterTgle, loper_id: filterNoLoper },
+                params: {
+                    tgla: filterTgla,
+                    tgle: filterTgle,
+                    loper_id: filterNoLoper,
+                    no_loper: filterNoLoper,
+                    sopir: filterSopir,
+                    no_mobil: filterNoMobil,
+                    kerani: filterKerani,
+                    no_btt: filterNoBtt
+                },
                 headers: { Authorization: `Bearer ${token}` }
             });
             setLoperList(res.data?.data || []);
@@ -1322,26 +1331,104 @@ const Loper = () => {
     return (
         <div className="space-y-4 font-sans">
             {/* PANEL FILTER ATAS */}
-            <div className="p-4 bg-white rounded-2xl shadow-xs border border-slate-200 space-y-3 text-xs font-bold text-slate-600">
+            <form
+                onSubmit={(e) => { e.preventDefault(); fetchLoperData(); }}
+                className="p-4 bg-white rounded-2xl shadow-xs border border-slate-200 space-y-3 text-xs font-bold text-slate-600"
+            >
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-                    <div className="md:col-span-4">
+                    <div className="md:col-span-6">
                         <label className="block mb-1 uppercase">PERIODE TANGGAL AWAL</label>
-                        <input type="date" value={filterTgla} onChange={e => setFilterTgla(e.target.value)} className="w-full p-2.5 border border-slate-200 rounded-lg" />
+                        <input
+                            type="date"
+                            value={filterTgla}
+                            onChange={e => setFilterTgla(e.target.value)}
+                            className="w-full p-2.5 border border-slate-200 rounded-lg"
+                        />
                     </div>
-                    <div className="md:col-span-4">
+                    <div className="md:col-span-6">
                         <label className="block mb-1 uppercase">PERIODE TANGGAL AKHIR</label>
-                        <input type="date" value={filterTgle} onChange={e => setFilterTgle(e.target.value)} className="w-full p-2.5 border border-slate-200 rounded-lg" />
-                    </div>
-                    <div className="md:col-span-4">
-                        <label className="block mb-1 uppercase">CARI NO. MANIFES LOPER</label>
-                        <input type="text" placeholder="CARI NO LOPER..." value={filterNoLoper} onChange={e => setFilterNoLoper(e.target.value.toUpperCase())} className="w-full p-2.5 border border-slate-200 rounded-lg uppercase" />
+                        <input
+                            type="date"
+                            value={filterTgle}
+                            onChange={e => setFilterTgle(e.target.value)}
+                            className="w-full p-2.5 border border-slate-200 rounded-lg"
+                        />
                     </div>
                 </div>
-                <div className="pt-2 border-t border-slate-100">
-                    <button type="button" onClick={fetchLoperData} className="px-5 py-2.5 bg-indigo-900 hover:bg-indigo-800 text-white rounded-lg flex items-center gap-2 font-black text-xs uppercase cursor-pointer">
+
+                {/* Baris 2: Sopir, No. Mobil, Kerani, No. Loper, No. BTT (Sesuai App Lawas) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 pt-1">
+                    <div>
+                        <label className="block mb-1 uppercase text-slate-600">SOPIR / DRIVER</label>
+                        <input
+                            type="text"
+                            placeholder="Nama / NIP Sopir..."
+                            value={filterSopir}
+                            onChange={e => setFilterSopir(e.target.value.toUpperCase())}
+                            className="w-full p-2.5 border border-slate-200 rounded-lg uppercase outline-none focus:border-indigo-500"
+                        />
+                    </div>
+                    <div>
+                        <label className="block mb-1 uppercase text-slate-600">NO. MOBIL</label>
+                        <input
+                            type="text"
+                            placeholder="Plat Nomor Mobil..."
+                            value={filterNoMobil}
+                            onChange={e => setFilterNoMobil(e.target.value.toUpperCase())}
+                            className="w-full p-2.5 border border-slate-200 rounded-lg font-mono uppercase outline-none focus:border-indigo-500"
+                        />
+                    </div>
+                    <div>
+                        <label className="block mb-1 uppercase text-slate-600">KERANI</label>
+                        <input
+                            type="text"
+                            placeholder="Nama / NIP Kerani..."
+                            value={filterKerani}
+                            onChange={e => setFilterKerani(e.target.value.toUpperCase())}
+                            className="w-full p-2.5 border border-slate-200 rounded-lg uppercase outline-none focus:border-indigo-500"
+                        />
+                    </div>
+                    <div>
+                        <label className="block mb-1 uppercase text-slate-600">NO. LOPER</label>
+                        <input
+                            type="text"
+                            placeholder="Masukan No. Loper..."
+                            value={filterNoLoper}
+                            onChange={e => setFilterNoLoper(e.target.value.toUpperCase())}
+                            className="w-full p-2.5 border border-slate-200 rounded-lg font-mono uppercase outline-none focus:border-indigo-500"
+                        />
+                    </div>
+                    <div>
+                        <label className="block mb-1 uppercase text-slate-600">NO. BTT</label>
+                        <input
+                            type="text"
+                            placeholder="Masukan No. BTT..."
+                            value={filterNoBtt}
+                            onChange={e => setFilterNoBtt(e.target.value.toUpperCase())}
+                            className="w-full p-2.5 border border-slate-200 rounded-lg font-mono uppercase outline-none focus:border-indigo-500"
+                        />
+                    </div>
+                </div>
+
+                <div className="pt-2 border-t border-slate-100 flex items-center gap-2">
+                    <button type="submit" className="px-5 py-2.5 bg-indigo-900 hover:bg-indigo-800 text-white rounded-lg flex items-center gap-2 font-black text-xs uppercase cursor-pointer">
                         <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> REFRESH DATA MANIFES
                     </button>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setFilterSopir('');
+                            setFilterNoMobil('');
+                            setFilterKerani('');
+                            setFilterNoLoper('');
+                            setFilterNoBtt('');
+                        }}
+                        className="px-4 py-2.5 border border-slate-300 text-slate-600 hover:bg-slate-100 rounded-lg font-black text-xs uppercase cursor-pointer"
+                    >
+                        RESET FILTER
+                    </button>
                 </div>
+
                 <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
                     <button
                         type="button"
@@ -1385,7 +1472,7 @@ const Loper = () => {
                         <Printer size={14} /> CETAK DETAIL
                     </button>
                 </div>
-            </div>
+            </form>
 
             <DataTableTemplate
                 title="DAFTAR MANIFES LOPER BARANG (OPR_T_ELOPER)"
