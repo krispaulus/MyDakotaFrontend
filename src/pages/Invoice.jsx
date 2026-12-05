@@ -1937,35 +1937,35 @@ const Invoice = () => {
                                                         '<b style="text-decoration:underline; color:#0f172a;">' + pejabatEsc + '</b>' +
                                                     '</td>' +
                                                     '<td colspan="2" style="border:1px solid #94a3b8; padding:3px 6px; font-weight:bold; color:#334155;">JUMLAH</td>' +
-                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; font-weight:bold; mso-number-format:\'#,##0.00\';">${totalBiayaKirim}</td>' +
+                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; font-weight:bold; mso-number-format:\\\'#,##0.00\\\';">${totalBiayaKirim}</td>' +
                                                 '</tr>' +
                                                 '<tr>' +
                                                     '<td colspan="2" style="border:1px solid #94a3b8; padding:3px 6px; color:#64748b;">(-) DISKON</td>' +
-                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; mso-number-format:\'#,##0.00\';">0</td>' +
+                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; mso-number-format:\\\'#,##0.00\\\';">0</td>' +
                                                 '</tr>' +
                                                 '<tr>' +
                                                     '<td colspan="2" style="border:1px solid #94a3b8; padding:3px 6px; color:#64748b;">(+) ASURANSI/LOLO</td>' +
-                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; mso-number-format:\'#,##0.00\';">0</td>' +
+                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; mso-number-format:\\\'#,##0.00\\\';">0</td>' +
                                                 '</tr>' +
                                                 '<tr>' +
                                                     '<td colspan="2" style="border:1px solid #94a3b8; padding:3px 6px; color:#64748b;">(+) PACKING/BM/LAIN</td>' +
-                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; mso-number-format:\'#,##0.00\';">${packingDanLainDisplay}</td>' +
+                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; mso-number-format:\\\'#,##0.00\\\';">${packingDanLainDisplay}</td>' +
                                                 '</tr>' +
                                                 '<tr>' +
                                                     '<td colspan="2" style="border:1px solid #94a3b8; padding:3px 6px; font-weight:bold; background:#f8fafc; color:#0f172a;">NILAI JUAL</td>' +
-                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; font-weight:bold; background:#f8fafc; mso-number-format:\'#,##0.00\';">${nilaiJual}</td>' +
+                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; font-weight:bold; background:#f8fafc; mso-number-format:\\\'#,##0.00\\\';">${nilaiJual}</td>' +
                                                 '</tr>' +
                                                 '<tr>' +
                                                     '<td colspan="2" style="border:1px solid #94a3b8; padding:3px 6px; color:#64748b;">DPP</td>' +
-                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; mso-number-format:\'#,##0.00\';">${dpp}</td>' +
+                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; mso-number-format:\\\'#,##0.00\\\';">${dpp}</td>' +
                                                 '</tr>' +
                                                 '<tr>' +
                                                     '<td colspan="2" style="border:1px solid #94a3b8; padding:3px 6px; color:#64748b;">PPN 1.1%</td>' +
-                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; mso-number-format:\'#,##0.00\';">${ppn}</td>' +
+                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; mso-number-format:\\\'#,##0.00\\\';">${ppn}</td>' +
                                                 '</tr>' +
                                                 '<tr>' +
                                                     '<td colspan="2" style="border:1px solid #94a3b8; padding:4px 6px; font-weight:bold; background:#f1f5f9; color:#004b84;">TOTAL TAGIHAN</td>' +
-                                                    '<td style="border:1px solid #94a3b8; padding:4px 6px; text-align:right; font-weight:bold; background:#f1f5f9; color:#b91c1c; mso-number-format:\'#,##0.00\';">${totalTagihan}</td>' +
+                                                    '<td style="border:1px solid #94a3b8; padding:4px 6px; text-align:right; font-weight:bold; background:#f1f5f9; color:#b91c1c; mso-number-format:\\\'#,##0.00\\\';">${totalTagihan}</td>' +
                                                 '</tr>' +
                                             '</table>';
 
