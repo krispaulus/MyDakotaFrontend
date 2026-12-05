@@ -153,10 +153,10 @@ const UnbilledBTTRow = React.memo(({ btt, isChecked, isAlreadyPosted, onToggle }
             <td className="p-2 text-slate-700">{btt.bttt_tujuankota}</td>
             <td className="p-2 text-center font-mono">{btt.bttt_berat}</td>
             <td className="p-2 text-center font-mono">0</td>
-            <td className="p-2 text-right font-mono">{Number(btt.bttt_harga || 0).toLocaleString('id-ID')}</td>
-            <td className="p-2 text-right font-mono">{Number(btt.bttt_biayapenerus || 0).toLocaleString('id-ID')}</td>
+            <td className="p-2 text-right font-mono">{Number(btt.bttt_harga || 0).toLocaleString('en-US')}</td>
+            <td className="p-2 text-right font-mono">{Number(btt.bttt_biayapenerus || 0).toLocaleString('en-US')}</td>
             <td className="p-2 text-right font-mono font-bold text-rose-600">
-                {Number(btt.subtotal || btt.bttt_harga || 0).toLocaleString('id-ID')}
+                {Number(btt.subtotal || btt.bttt_harga || 0).toLocaleString('en-US')}
             </td>
             <td className="p-2 text-center">
                 <input
@@ -526,12 +526,12 @@ const Invoice = () => {
                     <td style="border: 1px solid #333; padding: 4px;">${item.penerima || item.artih_penerima || '-'}</td>
                     <td style="border: 1px solid #333; padding: 4px; text-align: center;">${(item.bttt_via || '-').toUpperCase()}</td>
                     <td style="border: 1px solid #333; padding: 4px; text-align: center;">${koli}</td>
-                    <td data-raw="${berat}" style="border: 1px solid #333; padding: 4px; text-align: right;">${berat.toLocaleString('id-ID')}</td>
+                    <td data-raw="${berat}" style="border: 1px solid #333; padding: 4px; text-align: right;">${berat.toLocaleString('en-US')}</td>
                     <td style="border: 1px solid #333; padding: 4px; text-align: right;">0</td>
-                    <td style="border: 1px solid #333; padding: 4px; text-align: right;">${packing.toLocaleString('id-ID')}</td>
-                    <td style="border: 1px solid #333; padding: 4px; text-align: right;">${penerus.toLocaleString('id-ID')}</td>
-                    <td data-raw="${biayaKirim}" style="border: 1px solid #333; padding: 4px; text-align: right;">${biayaKirim.toLocaleString('id-ID')}</td>
-                    <td style="border: 1px solid #333; padding: 4px; text-align: right; font-weight: bold;">${total.toLocaleString('id-ID')}</td>
+                    <td style="border: 1px solid #333; padding: 4px; text-align: right;">${packing.toLocaleString('en-US')}</td>
+                    <td style="border: 1px solid #333; padding: 4px; text-align: right;">${penerus.toLocaleString('en-US')}</td>
+                    <td data-raw="${biayaKirim}" style="border: 1px solid #333; padding: 4px; text-align: right;">${biayaKirim.toLocaleString('en-US')}</td>
+                    <td style="border: 1px solid #333; padding: 4px; text-align: right; font-weight: bold;">${total.toLocaleString('en-US')}</td>
                 </tr>
             `;
         }).join('');
@@ -600,12 +600,12 @@ const Invoice = () => {
                         <tr style="background-color:#f1f5f9; font-weight:bold; font-family:monospace; font-size:10px;">
                             <td colspan="8" style="border:1px solid #333; padding:6px; text-align:center;">JUMLAH TOTAL :</td>
                             <td style="border:1px solid #333; padding:6px; text-align:center;">${totalKoli}</td>
-                            <td style="border:1px solid #333; padding:6px; text-align:right;">${totalBerat.toLocaleString('id-ID')}</td>
+                            <td style="border:1px solid #333; padding:6px; text-align:right;">${totalBerat.toLocaleString('en-US')}</td>
                             <td style="border:1px solid #333; padding:6px; text-align:right;">0</td>
-                            <td style="border:1px solid #333; padding:6px; text-align:right;">${totalPacking.toLocaleString('id-ID')}</td>
-                            <td style="border:1px solid #333; padding:6px; text-align:right;">${totalPenerus.toLocaleString('id-ID')}</td>
-                            <td style="border:1px solid #333; padding:6px; text-align:right;">${totalBiayaKirim.toLocaleString('id-ID')}</td>
-                            <td style="border:1px solid #333; padding:6px; text-align:right; font-weight:900; color:#b91c1c;">${grandTotal.toLocaleString('id-ID')}</td>
+                            <td style="border:1px solid #333; padding:6px; text-align:right;">${totalPacking.toLocaleString('en-US')}</td>
+                            <td style="border:1px solid #333; padding:6px; text-align:right;">${totalPenerus.toLocaleString('en-US')}</td>
+                            <td style="border:1px solid #333; padding:6px; text-align:right;">${totalBiayaKirim.toLocaleString('en-US')}</td>
+                            <td style="border:1px solid #333; padding:6px; text-align:right; font-weight:900; color:#b91c1c;">${grandTotal.toLocaleString('en-US')}</td>
                         </tr>
                     </tfoot>
                 </table>
@@ -691,15 +691,15 @@ const Invoice = () => {
                     <td style="border:1px solid #444; padding:3px;">${namaPelangganResmi}</td>
                     <td style="border:1px solid #444; padding:3px; font-size:9px;">${alamatCustomer}</td>
                     <td style="border:1px solid #444; padding:3px; font-size:9px; text-align:center;">${npwpCustomer}</td>
-                    <td style="border:1px solid #444; padding:3px; text-align:right;">${hargaJual.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    <td style="border:1px solid #444; padding:3px; text-align:right;">${hargaJual.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                     <td style="border:1px solid #444; padding:3px; text-align:right;">0,00</td>
                     <td style="border:1px solid #444; padding:3px; text-align:right;">0,00</td>
                     <td style="border:1px solid #444; padding:3px; text-align:right;">0,00</td>
-                    <td style="border:1px solid #444; padding:3px; text-align:right; font-weight:bold;">${hargaJual.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                    <td style="border:1px solid #444; padding:3px; text-align:right; font-weight:bold;">${hargaJual.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                    <td style="border:1px solid #444; padding:3px; text-align:right; color:#0f172a;">${utangPPN.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                    <td style="border:1px solid #444; padding:3px; text-align:right; font-weight:bold; color:#b91c1c;">${piutangUsaha.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                    <td style="border:1px solid #444; padding:3px; text-align:right;">${hargaJual.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    <td style="border:1px solid #444; padding:3px; text-align:right; font-weight:bold;">${hargaJual.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    <td style="border:1px solid #444; padding:3px; text-align:right; font-weight:bold;">${hargaJual.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    <td style="border:1px solid #444; padding:3px; text-align:right; color:#0f172a;">${utangPPN.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    <td style="border:1px solid #444; padding:3px; text-align:right; font-weight:bold; color:#b91c1c;">${piutangUsaha.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    <td style="border:1px solid #444; padding:3px; text-align:right;">${hargaJual.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                     <td style="border:1px solid #444; padding:3px;">${item.cust_name || item.artih_custname || '-'}</td>
                     <td style="border:1px solid #444; padding:3px; text-align:center;">-</td>
                     <td style="border:1px solid #444; padding:3px; text-align:center;">-</td>
@@ -777,15 +777,15 @@ const Invoice = () => {
                     <tfoot>
                         <tr style="background:#cbd5e1; font-weight:bold; font-size:10px; font-family:monospace;">
                             <td colspan="8" style="border:1px solid #444; padding:5px; text-align:right;">TOTAL KESELURUHAN</td>
-                            <td style="border:1px solid #444; padding:5px; text-align:right;">${totalHargaJual.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td style="border:1px solid #444; padding:5px; text-align:right;">${totalHargaJual.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                             <td style="border:1px solid #444; padding:5px; text-align:right;">0,00</td>
                             <td style="border:1px solid #444; padding:5px; text-align:right;">0,00</td>
                             <td style="border:1px solid #444; padding:5px; text-align:right;">0,00</td>
-                            <td style="border:1px solid #444; padding:5px; text-align:right;">${totalHargaJual.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                            <td style="border:1px solid #444; padding:5px; text-align:right;">${totalHargaJual.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                            <td style="border:1px solid #444; padding:5px; text-align:right;">${totalPPN.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                            <td style="border:1px solid #444; padding:5px; text-align:right; color:#b91c1c;">${totalPiutang.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                            <td style="border:1px solid #444; padding:5px; text-align:right;">${totalHargaJual.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td style="border:1px solid #444; padding:5px; text-align:right;">${totalHargaJual.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td style="border:1px solid #444; padding:5px; text-align:right;">${totalHargaJual.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td style="border:1px solid #444; padding:5px; text-align:right;">${totalPPN.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td style="border:1px solid #444; padding:5px; text-align:right; color:#b91c1c;">${totalPiutang.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td style="border:1px solid #444; padding:5px; text-align:right;">${totalHargaJual.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                             <td colspan="4" style="border:1px solid #444;"></td>
                         </tr>
                     </tfoot>
@@ -1397,8 +1397,8 @@ const Invoice = () => {
                         <td style="border:1px solid #cbd5e1;padding:6px;font-family:monospace;font-weight:bold;color:#0284c7;">${d.tjurd_acccode || '-'}</td>
                         <td style="border:1px solid #cbd5e1;padding:6px;text-align:center;font-family:monospace;">1</td>
                         <td style="border:1px solid #cbd5e1;padding:6px;"><b>${d.sakun_nama || d.tjurd_acccode}</b> : <span style="color:#475569;">${d.tjurd_keterangan || '-'}</span></td>
-                        <td style="border:1px solid #cbd5e1;padding:6px;text-align:right;font-family:monospace;">${db > 0 ? db.toLocaleString('id-ID', { minimumFractionDigits: 2 }) : '0.00'}</td>
-                        <td style="border:1px solid #cbd5e1;padding:6px;text-align:right;font-family:monospace;">${kr > 0 ? kr.toLocaleString('id-ID', { minimumFractionDigits: 2 }) : '0.00'}</td>
+                        <td style="border:1px solid #cbd5e1;padding:6px;text-align:right;font-family:monospace;">${db > 0 ? db.toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}</td>
+                        <td style="border:1px solid #cbd5e1;padding:6px;text-align:right;font-family:monospace;">${kr > 0 ? kr.toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}</td>
                     </tr>
                 `;
                 }).join('');
@@ -1454,8 +1454,8 @@ const Invoice = () => {
                             <tfoot>
                                 <tr style="background:#f1f5f9;font-weight:bold;">
                                     <td colspan="3" style="border:1px solid #94a3b8;padding:6px;text-align:center;color:#004b84;">TOTAL :</td>
-                                    <td style="border:1px solid #94a3b8;padding:6px;text-align:right;font-family:monospace;">Rp ${totD.toLocaleString('id-ID', { minimumFractionDigits: 2 })}</td>
-                                    <td style="border:1px solid #94a3b8;padding:6px;text-align:right;font-family:monospace;">Rp ${totK.toLocaleString('id-ID', { minimumFractionDigits: 2 })}</td>
+                                    <td style="border:1px solid #94a3b8;padding:6px;text-align:right;font-family:monospace;">Rp ${totD.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                    <td style="border:1px solid #94a3b8;padding:6px;text-align:right;font-family:monospace;">Rp ${totK.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -1589,8 +1589,8 @@ const Invoice = () => {
                             <td style="border: 1px solid #94a3b8; padding: 4px 2px; text-align: center; line-height: 1.3;">${suratJalanHtml}</td>
                             <td style="border: 1px solid #94a3b8; padding: 4px 2px; text-align: center; font-size: 8.5px; color: #0f172a;">${viaTransport}</td>
                             <td style="border: 1px solid #94a3b8; padding: 4px; color: #475569;">${rawKet}</td>
-                            <td data-raw="${berat}" style="border: 1px solid #94a3b8; padding: 4px; text-align: right;">${berat.toLocaleString('id-ID')}</td>
-                            <td data-raw="${biayaKirim}" style="border: 1px solid #94a3b8; padding: 4px; text-align: right; font-weight: normal;">${biayaKirim.toLocaleString('id-ID')}</td>
+                            <td data-raw="${berat}" style="border: 1px solid #94a3b8; padding: 4px; text-align: right;">${berat.toLocaleString('en-US')}</td>
+                            <td data-raw="${biayaKirim}" style="border: 1px solid #94a3b8; padding: 4px; text-align: right; font-weight: normal;">${biayaKirim.toLocaleString('en-US')}</td>
                         </tr>
                     `;
                 }).join('');
@@ -1770,7 +1770,7 @@ const Invoice = () => {
                                         <table style="width: 100%; border-collapse: collapse; font-size: 9.5px;">
                                             <tr>
                                                 <td style="padding: 2.5px 5px; font-weight: bold; border-bottom: 1px solid #e2e8f0; color: #334155;">JUMLAH</td>
-                                                <td style="padding: 2.5px 5px; text-align: right;  font-weight: bold; border-bottom: 1px solid #e2e8f0;">${totalBiayaKirim.toLocaleString('id-ID')}.00</td>
+                                                <td style="padding: 2.5px 5px; text-align: right;  font-weight: bold; border-bottom: 1px solid #e2e8f0;">${totalBiayaKirim.toLocaleString('en-US')}.00</td>
                                             </tr>
                                             <tr>
                                                 <td style="padding: 1.5px 5px; border-bottom: 1px solid #e2e8f0; color: #64748b;">(-) DISKON</td>
@@ -1782,23 +1782,23 @@ const Invoice = () => {
                                             </tr>
                                             <tr>
                                                 <td style="padding: 1.5px 5px; border-bottom: 1px solid #e2e8f0; color: #64748b;">(+) PACKING/BM/LAIN</td>
-                                                <td style="padding: 1.5px 5px; text-align: right;  border-bottom: 1px solid #e2e8f0;">${packingDanLainDisplay.toLocaleString('id-ID')}.00</td>
+                                                <td style="padding: 1.5px 5px; text-align: right;  border-bottom: 1px solid #e2e8f0;">${packingDanLainDisplay.toLocaleString('en-US')}.00</td>
                                             </tr>
                                             <tr style="background: #f8fafc;">
                                                 <td style="padding: 2.5px 5px; font-weight: bold; border-bottom: 1px solid #e2e8f0; color: #0f172a;">NILAI JUAL</td>
-                                                <td style="padding: 2.5px 5px; text-align: right;  font-weight: bold; border-bottom: 1px solid #e2e8f0;">${nilaiJual.toLocaleString('id-ID')}.00</td>
+                                                <td style="padding: 2.5px 5px; text-align: right;  font-weight: bold; border-bottom: 1px solid #e2e8f0;">${nilaiJual.toLocaleString('en-US')}.00</td>
                                             </tr>
                                             <tr>
                                                 <td style="padding: 1.5px 5px; border-bottom: 1px solid #e2e8f0; color: #64748b;">DPP</td>
-                                                <td style="padding: 1.5px 5px; text-align: right;  border-bottom: 1px solid #e2e8f0;">${dpp.toLocaleString('id-ID')}.00</td>
+                                                <td style="padding: 1.5px 5px; text-align: right;  border-bottom: 1px solid #e2e8f0;">${dpp.toLocaleString('en-US')}.00</td>
                                             </tr>
                                             <tr>
                                                 <td style="padding: 1.5px 5px; border-bottom: 1px solid #e2e8f0; color: #64748b;">PPN 1.1%</td>
-                                                <td style="padding: 1.5px 5px; text-align: right;  border-bottom: 1px solid #e2e8f0;">${ppn.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                                <td style="padding: 1.5px 5px; text-align: right;  border-bottom: 1px solid #e2e8f0;">${ppn.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                                             </tr>
                                             <tr style="background: #f1f5f9; font-weight: bold;">
                                                 <td style="padding: 3.5px 5px; color: #004b84; font-size: 10px;">TOTAL TAGIHAN</td>
-                                                <td style="padding: 3.5px 5px; text-align: right;  font-weight: 900; font-size: 11px; color: #b91c1c;">${totalTagihan.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                                <td style="padding: 3.5px 5px; text-align: right;  font-weight: 900; font-size: 11px; color: #b91c1c;">${totalTagihan.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                                             </tr>
                                         </table>
                                     </td>
@@ -1919,7 +1919,7 @@ const Invoice = () => {
                                             rawCells[i].textContent = rawVal;
                                             rawCells[i].style.msoNumberFormat = "'#,##0'";
                                         }
-                                        var tblUtama = tblClone.outerHTML;
+                                        var tblUtama = document.getElementById('tblKwitansi1').outerHTML;
 
                                         var footerBoxHtml =
                                             '<table style="width:100%; border-collapse:collapse; font-family:Arial,sans-serif; font-size:9pt;">' +
@@ -1937,35 +1937,35 @@ const Invoice = () => {
                                                         '<b style="text-decoration:underline; color:#0f172a;">' + pejabatEsc + '</b>' +
                                                     '</td>' +
                                                     '<td colspan="2" style="border:1px solid #94a3b8; padding:3px 6px; font-weight:bold; color:#334155;">JUMLAH</td>' +
-                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; font-weight:bold; mso-number-format:\\\'#,##0.00\\\';">${totalBiayaKirim}</td>' +
+                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; font-weight:bold;">${totalBiayaKirim.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>' +
                                                 '</tr>' +
                                                 '<tr>' +
                                                     '<td colspan="2" style="border:1px solid #94a3b8; padding:3px 6px; color:#64748b;">(-) DISKON</td>' +
-                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; mso-number-format:\\\'#,##0.00\\\';">0</td>' +
+                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right;">0.00</td>' +
                                                 '</tr>' +
                                                 '<tr>' +
                                                     '<td colspan="2" style="border:1px solid #94a3b8; padding:3px 6px; color:#64748b;">(+) ASURANSI/LOLO</td>' +
-                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; mso-number-format:\\\'#,##0.00\\\';">0</td>' +
+                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right;">0.00</td>' +
                                                 '</tr>' +
                                                 '<tr>' +
                                                     '<td colspan="2" style="border:1px solid #94a3b8; padding:3px 6px; color:#64748b;">(+) PACKING/BM/LAIN</td>' +
-                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; mso-number-format:\\\'#,##0.00\\\';">${packingDanLainDisplay}</td>' +
+                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right;">${packingDanLainDisplay.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>' +
                                                 '</tr>' +
                                                 '<tr>' +
                                                     '<td colspan="2" style="border:1px solid #94a3b8; padding:3px 6px; font-weight:bold; background:#f8fafc; color:#0f172a;">NILAI JUAL</td>' +
-                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; font-weight:bold; background:#f8fafc; mso-number-format:\\\'#,##0.00\\\';">${nilaiJual}</td>' +
+                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; font-weight:bold; background:#f8fafc;">${nilaiJual.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>' +
                                                 '</tr>' +
                                                 '<tr>' +
                                                     '<td colspan="2" style="border:1px solid #94a3b8; padding:3px 6px; color:#64748b;">DPP</td>' +
-                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; mso-number-format:\\\'#,##0.00\\\';">${dpp}</td>' +
+                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right;">${dpp.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>' +
                                                 '</tr>' +
                                                 '<tr>' +
                                                     '<td colspan="2" style="border:1px solid #94a3b8; padding:3px 6px; color:#64748b;">PPN 1.1%</td>' +
-                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right; mso-number-format:\\\'#,##0.00\\\';">${ppn}</td>' +
+                                                    '<td style="border:1px solid #94a3b8; padding:3px 6px; text-align:right;">${ppn.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>' +
                                                 '</tr>' +
                                                 '<tr>' +
                                                     '<td colspan="2" style="border:1px solid #94a3b8; padding:4px 6px; font-weight:bold; background:#f1f5f9; color:#004b84;">TOTAL TAGIHAN</td>' +
-                                                    '<td style="border:1px solid #94a3b8; padding:4px 6px; text-align:right; font-weight:bold; background:#f1f5f9; color:#b91c1c; mso-number-format:\\\'#,##0.00\\\';">${totalTagihan}</td>' +
+                                                    '<td style="border:1px solid #94a3b8; padding:4px 6px; text-align:right; font-weight:bold; background:#f1f5f9; color:#b91c1c;">${totalTagihan.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>' +
                                                 '</tr>' +
                                             '</table>';
 
@@ -2118,7 +2118,7 @@ const Invoice = () => {
                                 <div style="border: 2px solid #004b84; background: #f0fdf4; border-radius: 8px; padding: 10px 20px; min-width: 250px;">
                                     <div style="font-size: 9.5px; color:#15803d; font-weight: 800; text-transform: uppercase; margin-bottom: 2px;">JUMLAH TAGIHAN :</div>
                                     <div style=" font-size: 23px; font-weight: 900; color: #0f172a; letter-spacing: 0.5px;">
-                                        Rp ${grandTotal.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                        Rp ${grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                     </div>
                                 </div>
                             </div>
@@ -2199,12 +2199,12 @@ const Invoice = () => {
                             <td style="border: 1px solid #cbd5e1; padding: 5px 3px; text-align: center;">-</td>
                             <td style="border: 1px solid #cbd5e1; padding: 5px 3px; text-align: center;">${(b.bttt_via || '-').toUpperCase()}</td>
                             <td style="border: 1px solid #cbd5e1; padding: 5px 3px; text-align: center; ">${koli}</td>
-                            <td data-raw="${berat}" style="border: 1px solid #cbd5e1; padding: 5px 4px; text-align: right; ">${berat.toLocaleString('id-ID')}</td>
+                            <td data-raw="${berat}" style="border: 1px solid #cbd5e1; padding: 5px 4px; text-align: right; ">${berat.toLocaleString('en-US')}</td>
                             <td style="border: 1px solid #cbd5e1; padding: 5px 4px; text-align: right; ">0</td>
                             <td style="border: 1px solid #cbd5e1; padding: 5px 4px; text-align: right; ">${beratVol}</td>
                             <td style="border: 1px solid #cbd5e1; padding: 5px 3px; text-align: center; ">-</td>
                             <td style="border: 1px solid #cbd5e1; padding: 5px 3px; text-align: center; ">-</td>
-                            <td style="border: 1px solid #cbd5e1; padding: 5px 4px; text-align: right;  font-weight: 600;">${biayaKirimBersih.toLocaleString('id-ID')}</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 5px 4px; text-align: right;  font-weight: 600;">${biayaKirimBersih.toLocaleString('en-US')}</td>
                             <td style="border: 1px solid #cbd5e1; padding: 5px 4px; font-size: 8.5px; color: #475569;">${cleanKetFaktur || '-'}</td>
                         </tr>
                     `;
@@ -2332,31 +2332,31 @@ const Invoice = () => {
                                         <span style="color:#64748b;">Terbilang: </span> <span style="font-weight:bold; font-style:italic; color:#0f172a;">${textTerbilang}</span>
                                     </td>
                                     <td colspan="3" style="border: 1px solid #94a3b8; padding: 3px 6px; font-size: 9.5px; color:#64748b; border-bottom: 1px solid #cbd5e1;">Diskon</td>
-                                    <td style="border: 1px solid #94a3b8; padding: 3px 6px; text-align: right;  font-size: 9.5px; border-bottom: 1px solid #cbd5e1;">${totalDiskon.toLocaleString('id-ID')}.00</td>
+                                    <td style="border: 1px solid #94a3b8; padding: 3px 6px; text-align: right;  font-size: 9.5px; border-bottom: 1px solid #cbd5e1;">${totalDiskon.toLocaleString('en-US')}.00</td>
                                 </tr>
                                 <tr>
                                     <td colspan="3" style="border: 1px solid #94a3b8; padding: 3px 6px; font-weight: bold; font-size: 9.5px; color:#334155; border-bottom: 1px solid #cbd5e1;">JUMLAH BIAYA KIRIM</td>
-                                    <td style="border: 1px solid #94a3b8; padding: 3px 6px; text-align: right;  font-weight: bold; font-size: 9.5px; border-bottom: 1px solid #cbd5e1;">${totalBiayaKirim.toLocaleString('id-ID')}.00</td>
+                                    <td style="border: 1px solid #94a3b8; padding: 3px 6px; text-align: right;  font-weight: bold; font-size: 9.5px; border-bottom: 1px solid #cbd5e1;">${totalBiayaKirim.toLocaleString('en-US')}.00</td>
                                 </tr>
                                 <tr>
                                     <td colspan="3" style="border: 1px solid #94a3b8; padding: 3px 6px; font-size: 9.5px; color:#64748b; border-bottom: 1px solid #cbd5e1;">Ditambah Packing</td>
-                                    <td style="border: 1px solid #94a3b8; padding: 3px 6px; text-align: right;  font-size: 9.5px; border-bottom: 1px solid #cbd5e1;">${totalPacking.toLocaleString('id-ID')}.00</td>
+                                    <td style="border: 1px solid #94a3b8; padding: 3px 6px; text-align: right;  font-size: 9.5px; border-bottom: 1px solid #cbd5e1;">${totalPacking.toLocaleString('en-US')}.00</td>
                                 </tr>
                                 <tr style="background:#f8fafc;">
                                     <td colspan="3" style="border: 1px solid #94a3b8; padding: 3px 6px; font-weight: bold; font-size: 9.5px; color:#0f172a; border-bottom: 1px solid #cbd5e1;">NILAI JUAL</td>
-                                    <td style="border: 1px solid #94a3b8; padding: 3px 6px; text-align: right;  font-weight: bold; border-bottom: 1px solid #cbd5e1;">${subtotalNilaiJual.toLocaleString('id-ID')}.00</td>
+                                    <td style="border: 1px solid #94a3b8; padding: 3px 6px; text-align: right;  font-weight: bold; border-bottom: 1px solid #cbd5e1;">${subtotalNilaiJual.toLocaleString('en-US')}.00</td>
                                 </tr>
                                 <tr>
                                     <td colspan="3" style="border: 1px solid #94a3b8; padding: 3px 6px; font-size: 9.5px; color:#64748b; border-bottom: 1px solid #cbd5e1;">DPP</td>
-                                    <td style="border: 1px solid #94a3b8; padding: 3px 6px; text-align: right;  border-bottom: 1px solid #cbd5e1;">${dpp.toLocaleString('id-ID')}.00</td>
+                                    <td style="border: 1px solid #94a3b8; padding: 3px 6px; text-align: right;  border-bottom: 1px solid #cbd5e1;">${dpp.toLocaleString('en-US')}.00</td>
                                 </tr>
                                 <tr>
                                     <td colspan="3" style="border: 1px solid #94a3b8; padding: 3px 6px; font-size: 9.5px; color:#64748b; border-bottom: 1px solid #cbd5e1;">PPN 1.1%</td>
-                                    <td style="border: 1px solid #94a3b8; padding: 3px 6px; text-align: right;  border-bottom: 1px solid #cbd5e1;">${ppn.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                    <td style="border: 1px solid #94a3b8; padding: 3px 6px; text-align: right;  border-bottom: 1px solid #cbd5e1;">${ppn.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                                 </tr>
                                 <tr style="background:#f1f5f9; font-weight: bold;">
                                     <td colspan="3" style="border: 1px solid #94a3b8; padding: 4px 6px; color:#004b84; font-size: 10px;">TOTAL TAGIHAN</td>
-                                    <td style="border: 1px solid #94a3b8; padding: 4px 6px; text-align: right;  font-weight: 900; font-size: 11px; color:#b91c1c;">${grandTotal.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                    <td style="border: 1px solid #94a3b8; padding: 4px 6px; text-align: right;  font-weight: 900; font-size: 11px; color:#b91c1c;">${grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -2432,9 +2432,9 @@ const Invoice = () => {
                             <td style="border: 1px solid #cbd5e1; padding: 4px 2px; text-align: center;">REGULER</td>
                             <td style="border: 1px solid #cbd5e1; padding: 4px 2px; text-align: center; ">${koli}</td>
                             <td style="border: 1px solid #cbd5e1; padding: 4px 3px; text-align: right; ">${volume}</td>
-                            <td data-raw="${berat}" style="border: 1px solid #cbd5e1; padding: 4px 3px; text-align: right; ">${berat.toLocaleString('id-ID')}</td>
+                            <td data-raw="${berat}" style="border: 1px solid #cbd5e1; padding: 4px 3px; text-align: right; ">${berat.toLocaleString('en-US')}</td>
                             <td colspan="4" style="border: 1px solid #cbd5e1; text-align: center;">-</td>
-                            <td style="border: 1px solid #cbd5e1; padding: 4px 4px; text-align: right;  font-weight: bold; color: #0f172a;">${harga.toLocaleString('id-ID')}</td>
+                            <td style="border: 1px solid #cbd5e1; padding: 4px 4px; text-align: right;  font-weight: bold; color: #0f172a;">${harga.toLocaleString('en-US')}</td>
                             <td style="border: 1px solid #cbd5e1; padding: 4px 3px; font-size: 8.5px; color: #475569;">${cleanRemark || '-'}</td>
                         </tr>
                     `;
@@ -2510,9 +2510,9 @@ const Invoice = () => {
                                     <td colspan="11" style="border:1px solid #94a3b8; padding:5px; text-align:center; color:#004b84;">TOTAL KESELURUHAN :</td>
                                     <td style="border:1px solid #94a3b8; padding:5px; text-align:center; font-family:monospace;">${totalKoli}</td>
                                     <td style="border:1px solid #94a3b8; padding:5px; text-align:right; font-family:monospace;">${totalVolume}</td>
-                                    <td style="border:1px solid #94a3b8; padding:5px; text-align:right; font-family:monospace;">${totalBerat.toLocaleString('id-ID')}</td>
+                                    <td style="border:1px solid #94a3b8; padding:5px; text-align:right; font-family:monospace;">${totalBerat.toLocaleString('en-US')}</td>
                                     <td colspan="4" style="border:1px solid #94a3b8; text-align:center;">-</td>
-                                    <td style="border:1px solid #94a3b8; padding:5px; text-align:right; font-family:monospace; color:#b91c1c; font-size:10.5px;">${totalTagihan.toLocaleString('id-ID')}</td>
+                                    <td style="border:1px solid #94a3b8; padding:5px; text-align:right; font-family:monospace; color:#b91c1c; font-size:10.5px;">${totalTagihan.toLocaleString('en-US')}</td>
                                     <td style="border:1px solid #94a3b8;"></td>
                                 </tr>
                             </tfoot>
@@ -2552,12 +2552,12 @@ const Invoice = () => {
                         <td style="border: 1px solid #333; padding: 4px;">${b.bttt_tujuannama || '-'}</td>
                         <td style="border: 1px solid #333; padding: 4px; text-align: center;">${(b.bttt_via || '-').toUpperCase()}</td>
                         <td style="border: 1px solid #333; padding: 4px; text-align: right;">${Number(b.bttt_jmlunit || 1)}</td>
-                        <td style="border: 1px solid #333; padding: 4px; text-align: right;">${Number(b.bttt_berat || 0).toLocaleString('id-ID')}</td>
+                        <td style="border: 1px solid #333; padding: 4px; text-align: right;">${Number(b.bttt_berat || 0).toLocaleString('en-US')}</td>
                         <td style="border: 1px solid #333; padding: 4px; text-align: right;">${Number(b.bttt_ukuran || 0)}</td>
-                        <td style="border: 1px solid #333; padding: 4px; text-align: right;">${Number(b.biaya_packing || 0).toLocaleString('id-ID')}</td>
-                        <td style="border: 1px solid #333; padding: 4px; text-align: right;">${Number(b.bttt_biayapenerus || 0).toLocaleString('id-ID')}</td>
-                        <td style="border: 1px solid #333; padding: 4px; text-align: right;">${Number(b.bttt_harga || 0).toLocaleString('id-ID')}</td>
-                        <td style="border: 1px solid #333; padding: 4px; text-align: right; font-weight: bold;">${sub.toLocaleString('id-ID')}</td>
+                        <td style="border: 1px solid #333; padding: 4px; text-align: right;">${Number(b.biaya_packing || 0).toLocaleString('en-US')}</td>
+                        <td style="border: 1px solid #333; padding: 4px; text-align: right;">${Number(b.bttt_biayapenerus || 0).toLocaleString('en-US')}</td>
+                        <td style="border: 1px solid #333; padding: 4px; text-align: right;">${Number(b.bttt_harga || 0).toLocaleString('en-US')}</td>
+                        <td style="border: 1px solid #333; padding: 4px; text-align: right; font-weight: bold;">${sub.toLocaleString('en-US')}</td>
                     </tr>
                 `;
             }).join('');
@@ -2624,12 +2624,12 @@ const Invoice = () => {
                             <tr style="background-color:#f1f5f9; font-weight:bold; font-family:monospace; font-size:10px;">
                                 <td colspan="8" style="border:1px solid #333; padding:5px; text-align:center;">JUMLAH TOTAL :</td>
                                 <td style="border:1px solid #333; padding:5px; text-align:right;">-</td>
-                                <td style="border:1px solid #333; padding:5px; text-align:right;">${totalBerat.toLocaleString('id-ID')}</td>
+                                <td style="border:1px solid #333; padding:5px; text-align:right;">${totalBerat.toLocaleString('en-US')}</td>
                                 <td style="border:1px solid #333; padding:5px; text-align:right;">${totalUkuran}</td>
-                                <td style="border:1px solid #333; padding:5px; text-align:right;">${totalPacking.toLocaleString('id-ID')}</td>
-                                <td style="border:1px solid #333; padding:5px; text-align:right;">${totalBiayaPenerus.toLocaleString('id-ID')}</td>
-                                <td style="border:1px solid #333; padding:5px; text-align:right;">${totalBiayaKirim.toLocaleString('id-ID')}</td>
-                                <td style="border:1px solid #333; padding:5px; text-align:right; font-weight:900; color:#b91c1c;">${grandTotal.toLocaleString('id-ID')}</td>
+                                <td style="border:1px solid #333; padding:5px; text-align:right;">${totalPacking.toLocaleString('en-US')}</td>
+                                <td style="border:1px solid #333; padding:5px; text-align:right;">${totalBiayaPenerus.toLocaleString('en-US')}</td>
+                                <td style="border:1px solid #333; padding:5px; text-align:right;">${totalBiayaKirim.toLocaleString('en-US')}</td>
+                                <td style="border:1px solid #333; padding:5px; text-align:right; font-weight:900; color:#b91c1c;">${grandTotal.toLocaleString('en-US')}</td>
                             </tr>
                         </tfoot>
                     </table>
@@ -2656,7 +2656,7 @@ const Invoice = () => {
             Nomor Kwitansi: ${item.artih_nokw || '-'}\\par
             Pelanggan     : ${item.cust_name || item.artih_custname}\\par
             Tanggal       : ${String(item.artih_tanggal || '').substring(0, 10)}\\par
-            Total Tagihan : ${Number(item.artih_total || 0).toLocaleString('id-ID')}\\par\\par
+            Total Tagihan : ${Number(item.artih_total || 0).toLocaleString('en-US')}\\par\\par
             \\pard\\qc ( Lembar Asli Untuk Pembawa Tagihan )\\par
             }`;
 
@@ -2907,11 +2907,11 @@ const Invoice = () => {
 
                                 ${lembar.isHarga ? `
                                     <div style="background:#f8fafc; padding:5px 8px; border-radius:6px; border:1px solid #e2e8f0; font-size:7.5px; font-weight:bold; color:#475569;">
-                                        <div data-raw="${biayaKirim}" style="display:flex; justify-content:space-between;"><span>Biaya Kirim :</span><span style="font-family:monospace; color:#0f172a;">Rp ${biayaKirim.toLocaleString('id-ID')}</span></div>
-                                        <div style="display:flex; justify-content:space-between;"><span>Biaya Penerus :</span><span style="font-family:monospace; color:#0f172a;">Rp ${biayaPenerus.toLocaleString('id-ID')}</span></div>
-                                        <div style="display:flex; justify-content:space-between;"><span>Packing :</span><span style="font-family:monospace; color:#0f172a;">Rp ${biayaPacking.toLocaleString('id-ID')}</span></div>
+                                        <div data-raw="${biayaKirim}" style="display:flex; justify-content:space-between;"><span>Biaya Kirim :</span><span style="font-family:monospace; color:#0f172a;">Rp ${biayaKirim.toLocaleString('en-US')}</span></div>
+                                        <div style="display:flex; justify-content:space-between;"><span>Biaya Penerus :</span><span style="font-family:monospace; color:#0f172a;">Rp ${biayaPenerus.toLocaleString('en-US')}</span></div>
+                                        <div style="display:flex; justify-content:space-between;"><span>Packing :</span><span style="font-family:monospace; color:#0f172a;">Rp ${biayaPacking.toLocaleString('en-US')}</span></div>
                                         <div style="display:flex; justify-content:space-between; font-weight:900; font-size:9px; color:#0f172a; margin-top:3px; padding-top:3px; border-top:1px dashed #cbd5e1;">
-                                            <span>Total Biaya :</span><span style="font-family:monospace; color:#4338ca;">Rp ${totalBiaya.toLocaleString('id-ID')}</span>
+                                            <span>Total Biaya :</span><span style="font-family:monospace; color:#4338ca;">Rp ${totalBiaya.toLocaleString('en-US')}</span>
                                         </div>
                                     </div>
                                 ` : `
@@ -3109,12 +3109,12 @@ const Invoice = () => {
                         <td style="font-family:monospace; font-size:9px;">${b.bttt_nosuratjalan || '-'}</td>
                         <td style="text-align:center;"><span class="badge-via">${(b.bttt_via || '').toUpperCase()}</span></td>
                         <td style="text-align:right; font-family:monospace;">${koli}</td>
-                        <td data-raw="${berat}" style="text-align:right; font-family:monospace;">${berat.toLocaleString('id-ID')}</td>
+                        <td data-raw="${berat}" style="text-align:right; font-family:monospace;">${berat.toLocaleString('en-US')}</td>
                         <td style="text-align:right; font-family:monospace;">${ukuran}</td>
-                        <td style="text-align:right; font-family:monospace;">${packing.toLocaleString('id-ID')}</td>
-                        <td style="text-align:right; font-family:monospace;">${penerus.toLocaleString('id-ID')}</td>
-                        <td data-raw="${biayaKirim}" style="text-align:right; font-family:monospace;">${biayaKirim.toLocaleString('id-ID')}</td>
-                        <td style="text-align:right; font-family:monospace; font-weight:700; color:#0f172a;">${sub.toLocaleString('id-ID')}</td>
+                        <td style="text-align:right; font-family:monospace;">${packing.toLocaleString('en-US')}</td>
+                        <td style="text-align:right; font-family:monospace;">${penerus.toLocaleString('en-US')}</td>
+                        <td data-raw="${biayaKirim}" style="text-align:right; font-family:monospace;">${biayaKirim.toLocaleString('en-US')}</td>
+                        <td style="text-align:right; font-family:monospace; font-weight:700; color:#0f172a;">${sub.toLocaleString('en-US')}</td>
                     </tr>
                 `;
             }).join('');
@@ -3349,12 +3349,12 @@ const Invoice = () => {
                                 <tr style="background:#e2e8f0; font-weight:800; color:#0f172a;">
                                     <td colspan="9" style="text-align:right; padding:6px 8px; color:#004b84;">JUMLAH TOTAL :</td>
                                     <td style="text-align:right; font-family:monospace;">${totalKoli}</td>
-                                    <td style="text-align:right; font-family:monospace;">${totalBerat.toLocaleString('id-ID')}</td>
+                                    <td style="text-align:right; font-family:monospace;">${totalBerat.toLocaleString('en-US')}</td>
                                     <td style="text-align:right; font-family:monospace;">${totalUkuran}</td>
-                                    <td style="text-align:right; font-family:monospace;">${totalPacking.toLocaleString('id-ID')}</td>
-                                    <td style="text-align:right; font-family:monospace;">${totalPenerus.toLocaleString('id-ID')}</td>
-                                    <td style="text-align:right; font-family:monospace;">${totalBiayaKirim.toLocaleString('id-ID')}</td>
-                                    <td style="text-align:right; font-family:monospace; color:#b91c1c; font-size:10.5px;">${grandTotal.toLocaleString('id-ID')}</td>
+                                    <td style="text-align:right; font-family:monospace;">${totalPacking.toLocaleString('en-US')}</td>
+                                    <td style="text-align:right; font-family:monospace;">${totalPenerus.toLocaleString('en-US')}</td>
+                                    <td style="text-align:right; font-family:monospace;">${totalBiayaKirim.toLocaleString('en-US')}</td>
+                                    <td style="text-align:right; font-family:monospace; color:#b91c1c; font-size:10.5px;">${grandTotal.toLocaleString('en-US')}</td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -3491,12 +3491,12 @@ const Invoice = () => {
         {
             header: 'TOTAL TAGIHAN (RP)',
             accessor: 'artih_total',
-            render: (item) => <span className="font-mono font-black text-rose-600">Rp {Number(item.artih_total || 0).toLocaleString('id-ID')}</span>
+            render: (item) => <span className="font-mono font-black text-rose-600">Rp {Number(item.artih_total || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'TERBAYAR (RP)',
             accessor: 'terbayar',
-            render: (item) => <span className="font-mono font-bold text-slate-800">Rp {Number(item.terbayar || 0).toLocaleString('id-ID')}</span>
+            render: (item) => <span className="font-mono font-bold text-slate-800">Rp {Number(item.terbayar || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'JENIS',
@@ -3717,25 +3717,25 @@ const Invoice = () => {
                         <div>
                             <span className="text-slate-500 block text-[10px]">TOTAL BIAYA KIRIM:</span>
                             <span className="font-mono text-slate-800">
-                                Rp {activeBTTList.reduce((s, b) => s + Number(b.bttt_harga || 0), 0).toLocaleString('id-ID')}
+                                Rp {activeBTTList.reduce((s, b) => s + Number(b.bttt_harga || 0), 0).toLocaleString('en-US')}
                             </span>
                         </div>
                         <div>
                             <span className="text-slate-500 block text-[10px]">TOTAL BIAYA PENERUS:</span>
                             <span className="font-mono text-slate-800">
-                                Rp {activeBTTList.reduce((s, b) => s + Number(b.bttt_biayapenerus || 0), 0).toLocaleString('id-ID')}
+                                Rp {activeBTTList.reduce((s, b) => s + Number(b.bttt_biayapenerus || 0), 0).toLocaleString('en-US')}
                             </span>
                         </div>
                         <div>
                             <span className="text-slate-500 block text-[10px]">TOTAL PACKING:</span>
                             <span className="font-mono text-slate-800">
-                                Rp {activeBTTList.reduce((s, b) => s + Number(b.biaya_packing || 0), 0).toLocaleString('id-ID')}
+                                Rp {activeBTTList.reduce((s, b) => s + Number(b.biaya_packing || 0), 0).toLocaleString('en-US')}
                             </span>
                         </div>
                         <div className="text-right border-l pl-4 border-slate-300">
                             <span className="text-slate-500 block text-[10px]">TOTAL TAGIHAN INVOICE:</span>
                             <span className="font-mono font-black text-rose-600 text-base">
-                                Rp {Number(activeInvoice.artih_total || 0).toLocaleString('id-ID')}
+                                Rp {Number(activeInvoice.artih_total || 0).toLocaleString('en-US')}
                             </span>
                         </div>
                     </div>
@@ -4163,7 +4163,7 @@ const Invoice = () => {
                                         <input
                                             type="text"
                                             readOnly
-                                            value={`Rp ${grandTotalSelected.toLocaleString('id-ID')}`}
+                                            value={`Rp ${grandTotalSelected.toLocaleString('en-US')}`}
                                             className="w-full p-1.5 bg-slate-50 border border-slate-300 rounded font-mono font-black text-rose-600"
                                         />
                                     </div>
@@ -4227,12 +4227,12 @@ const Invoice = () => {
                                                         <td className="p-2 text-slate-700">{btt.bttt_tujuankota}</td>
                                                         <td className="p-2 text-center font-mono">{btt.bttt_berat}</td>
                                                         <td className="p-2 text-center font-mono">0</td>
-                                                        <td className="p-2 text-right font-mono">{Number(btt.bttt_harga || 0).toLocaleString('id-ID')}</td>
+                                                        <td className="p-2 text-right font-mono">{Number(btt.bttt_harga || 0).toLocaleString('en-US')}</td>
                                                         <td className="p-2 text-right font-mono">0.00</td>
-                                                        <td className="p-2 text-right font-mono">{Number(btt.bttt_biayapenerus || 0).toLocaleString('id-ID')}</td>
-                                                        <td className="p-2 text-right font-mono">{Number(btt.biaya_packing || 0).toLocaleString('id-ID')}</td>
+                                                        <td className="p-2 text-right font-mono">{Number(btt.bttt_biayapenerus || 0).toLocaleString('en-US')}</td>
+                                                        <td className="p-2 text-right font-mono">{Number(btt.biaya_packing || 0).toLocaleString('en-US')}</td>
                                                         <td className="p-2 text-right font-mono font-bold text-emerald-700">
-                                                            {Number(btt.subtotal || btt.bttt_harga || 0).toLocaleString('id-ID')}
+                                                            {Number(btt.subtotal || btt.bttt_harga || 0).toLocaleString('en-US')}
                                                         </td>
                                                         <td className="p-2 text-center">
                                                             <button
@@ -4277,7 +4277,7 @@ const Invoice = () => {
                                         <input
                                             type="text"
                                             readOnly
-                                            value={totBiayaKirim.toLocaleString('id-ID')}
+                                            value={totBiayaKirim.toLocaleString('en-US')}
                                             className="w-full p-1.5 bg-cyan-50/50 border border-slate-300 rounded font-mono font-bold text-right text-slate-800"
                                         />
                                     </div>
@@ -4295,7 +4295,7 @@ const Invoice = () => {
                                         <input
                                             type="text"
                                             readOnly
-                                            value={totPenerus.toLocaleString('id-ID')}
+                                            value={totPenerus.toLocaleString('en-US')}
                                             className="w-full p-1.5 bg-slate-50 border border-slate-300 rounded font-mono font-bold text-right text-slate-700"
                                         />
                                     </div>
@@ -4304,7 +4304,7 @@ const Invoice = () => {
                                         <input
                                             type="text"
                                             readOnly
-                                            value={totPacking.toLocaleString('id-ID')}
+                                            value={totPacking.toLocaleString('en-US')}
                                             className="w-full p-1.5 bg-slate-50 border border-slate-300 rounded font-mono font-bold text-right text-slate-700"
                                         />
                                     </div>
