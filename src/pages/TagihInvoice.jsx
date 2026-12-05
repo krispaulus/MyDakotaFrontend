@@ -239,7 +239,7 @@ const TagihInvoice = () => {
             accessor: 'total_nominal',
             render: (item) => (
                 <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                    Rp {Number(item.total_nominal || 0).toLocaleString('id-ID')}
+                    Rp {Number(item.total_nominal || 0).toLocaleString('en-US')}
                 </span>
             )
         },
@@ -461,8 +461,8 @@ const TagihInvoice = () => {
                                                     key={inv.artih_id}
                                                     onClick={() => handleToggleSelectInvoice(inv.artih_id)}
                                                     className={`cursor-pointer transition ${selectedInvoiceIDs.includes(inv.artih_id)
-                                                            ? isDarkMode ? 'bg-blue-950/40 text-blue-200' : 'bg-blue-50 text-blue-900'
-                                                            : isDarkMode ? 'hover:bg-gray-700/30' : 'hover:bg-slate-50'
+                                                        ? isDarkMode ? 'bg-blue-950/40 text-blue-200' : 'bg-blue-50 text-blue-900'
+                                                        : isDarkMode ? 'hover:bg-gray-700/30' : 'hover:bg-slate-50'
                                                         }`}
                                                 >
                                                     <td className="p-2.5 text-center">
@@ -477,7 +477,7 @@ const TagihInvoice = () => {
                                                     <td className="p-2.5 font-sans font-medium">{inv.artih_custname}</td>
                                                     <td className="p-2.5">{inv.artih_nokw || '-'}</td>
                                                     <td className="p-2.5 text-right font-bold text-emerald-600 dark:text-emerald-400">
-                                                        Rp {Number(inv.artih_sisabayar || inv.artih_total).toLocaleString('id-ID')}
+                                                        Rp {Number(inv.artih_sisabayar || inv.artih_total).toLocaleString('en-US')}
                                                     </td>
                                                 </tr>
                                             ))}
@@ -580,7 +580,7 @@ const TagihInvoice = () => {
                                             <td className="p-2.5 font-sans font-medium">{d.artih_custname}</td>
                                             <td className="p-2.5">{d.artih_nokw || '-'}</td>
                                             <td className="p-2.5 text-right font-bold">
-                                                Rp {Number(d.artih_sisabayar || d.artih_total).toLocaleString('id-ID')}
+                                                Rp {Number(d.artih_sisabayar || d.artih_total).toLocaleString('en-US')}
                                             </td>
                                             <td className="p-2.5 border-l text-center text-slate-300">
                                                 ....................

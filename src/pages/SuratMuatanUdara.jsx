@@ -181,12 +181,12 @@ const SuratMuatanUdara = () => {
         {
             header: 'COLLY',
             accessor: 'smu_colly',
-            render: (i) => <span className="font-bold text-emerald-700">{Number(i.smu_colly).toLocaleString('id-ID')}</span>
+            render: (i) => <span className="font-bold text-emerald-700">{Number(i.smu_colly).toLocaleString('en-US')}</span>
         },
         {
             header: 'BERAT (KG)',
             accessor: 'smu_berat',
-            render: (i) => <span className="font-bold text-slate-900">{Number(i.smu_berat).toLocaleString('id-ID', { minimumFractionDigits: 2 })} KG</span>
+            render: (i) => <span className="font-bold text-slate-900">{Number(i.smu_berat).toLocaleString('en-US', { minimumFractionDigits: 2 })} KG</span>
         },
         {
             header: 'PEMBUAT',

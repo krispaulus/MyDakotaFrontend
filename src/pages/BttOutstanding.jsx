@@ -124,7 +124,7 @@ const BttOutstanding = () => {
         {
             header: 'BIAYA',
             accessor: 'bttt_harga',
-            render: (item) => <span className="font-mono font-black text-right block">Rp {Math.round(item.bttt_harga).toLocaleString('id-ID')}</span>
+            render: (item) => <span className="font-mono font-black text-right block">Rp {Math.round(item.bttt_harga).toLocaleString('en-US')}</span>
         },
         {
             header: 'PENGIRIM',
@@ -136,8 +136,8 @@ const BttOutstanding = () => {
             accessor: 'pembayaran_label',
             render: (item) => (
                 <span className={`inline-block px-2 py-0.5 rounded font-black text-xs ${item.pembayaran_label === 'TUNAI' ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' :
-                        item.pembayaran_label === 'KREDIT' ? 'bg-amber-100 text-amber-800 border border-amber-300' :
-                            'bg-sky-100 text-sky-800 border border-sky-300'
+                    item.pembayaran_label === 'KREDIT' ? 'bg-amber-100 text-amber-800 border border-amber-300' :
+                        'bg-sky-100 text-sky-800 border border-sky-300'
                     }`}>
                     {item.pembayaran_label}
                 </span>
@@ -277,7 +277,7 @@ const BttOutstanding = () => {
                 </div>
                 <div className="bg-white p-4 rounded-2xl border border-slate-300 shadow-sm">
                     <span className="text-xs font-black text-slate-900 uppercase tracking-wider block mb-1">TOTAL COLLY TERTUNDA</span>
-                    <span className="text-2xl font-black font-mono text-blue-700">{totalColly.toLocaleString('id-ID')} Koli</span>
+                    <span className="text-2xl font-black font-mono text-blue-700">{totalColly.toLocaleString('en-US')} Koli</span>
                 </div>
                 <div className="bg-white p-4 rounded-2xl border border-slate-300 shadow-sm">
                     <span className="text-xs font-black text-slate-900 uppercase tracking-wider block mb-1">TOTAL BERAT</span>
@@ -285,7 +285,7 @@ const BttOutstanding = () => {
                 </div>
                 <div className="bg-white p-4 rounded-2xl border border-slate-300 shadow-sm">
                     <span className="text-xs font-black text-slate-900 uppercase tracking-wider block mb-1">TOTAL BIAYA KIRIM</span>
-                    <span className="text-2xl font-black font-mono text-emerald-700">Rp {Math.round(totalBiaya).toLocaleString('id-ID')}</span>
+                    <span className="text-2xl font-black font-mono text-emerald-700">Rp {Math.round(totalBiaya).toLocaleString('en-US')}</span>
                 </div>
             </div>
 

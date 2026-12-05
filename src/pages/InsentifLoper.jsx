@@ -257,7 +257,7 @@ const InsentifLoper = () => {
         {
             header: 'KOMISI (RP)',
             accessor: 'komisi',
-            render: (item) => <span className="font-mono font-bold text-emerald-600">Rp {(item.komisi || 0).toLocaleString('id-ID')}</span>
+            render: (item) => <span className="font-mono font-bold text-emerald-600">Rp {(item.komisi || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'KAS KELUAR',

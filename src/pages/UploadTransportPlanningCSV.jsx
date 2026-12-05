@@ -559,7 +559,7 @@ export default function UploadTransportPlanningCSV({ isDarkMode = false }) {
         },
         {
             header: 'BIAYA PACKING (RP)',
-            accessor: (r) => Number(r.biaya_packing || 0).toLocaleString('id-ID'),
+            accessor: (r) => Number(r.biaya_packing || 0).toLocaleString('en-US'),
             align: 'right'
         },
         {

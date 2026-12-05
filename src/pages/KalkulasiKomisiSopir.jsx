@@ -242,12 +242,12 @@ const KalkulasiKomisiSopir = () => {
         {
             header: 'TOTAL (RP)',
             accessor: 'ub_total',
-            render: (item) => <span className="font-mono text-slate-700">Rp {(item.ub_total || 0).toLocaleString('id-ID')}</span>
+            render: (item) => <span className="font-mono text-slate-700">Rp {(item.ub_total || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'KOMISI (RP)',
             accessor: 'ub_komisitotal',
-            render: (item) => <span className="font-mono font-bold text-emerald-600">Rp {(item.ub_komisitotal || 0).toLocaleString('id-ID')}</span>
+            render: (item) => <span className="font-mono font-bold text-emerald-600">Rp {(item.ub_komisitotal || 0).toLocaleString('en-US')}</span>
         }
     ];
 

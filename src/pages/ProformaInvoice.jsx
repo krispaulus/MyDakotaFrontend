@@ -706,12 +706,12 @@ const ProformaInvoice = () => {
                                             <td className="p-2.5 text-blue-600">{b.btt_id}</td>
                                             <td className="p-2.5 font-sans font-semibold">{b.tujuan}</td>
                                             <td className="p-2.5 font-sans font-semibold">{b.penerima}</td>
-                                            <td className="p-2.5 text-right">Rp {Number(b.harga || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-2.5 text-right">Rp {Number(b.biaya_penerus || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-2.5 text-right">Rp {Number(b.biaya_packing || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-2.5 text-right">Rp {Number(b.biaya_asuransi || 0).toLocaleString('id-ID')}</td>
+                                            <td className="p-2.5 text-right">Rp {Number(b.harga || 0).toLocaleString('en-US')}</td>
+                                            <td className="p-2.5 text-right">Rp {Number(b.biaya_penerus || 0).toLocaleString('en-US')}</td>
+                                            <td className="p-2.5 text-right">Rp {Number(b.biaya_packing || 0).toLocaleString('en-US')}</td>
+                                            <td className="p-2.5 text-right">Rp {Number(b.biaya_asuransi || 0).toLocaleString('en-US')}</td>
                                             <td className="p-2.5 text-right text-emerald-700">
-                                                Rp {Number(b.total_btt || 0).toLocaleString('id-ID')}
+                                                Rp {Number(b.total_btt || 0).toLocaleString('en-US')}
                                             </td>
                                         </tr>
                                     ))}
@@ -725,7 +725,7 @@ const ProformaInvoice = () => {
                                     <tr className="bg-slate-100 font-black border-t border-slate-300 text-slate-900">
                                         <td colSpan={7} className="p-2.5 text-right">TOTAL TAGIHAN PROFORMA :</td>
                                         <td className="p-2.5 text-right font-mono text-emerald-700 text-sm font-black">
-                                            Rp {bttItems.reduce((acc, curr) => acc + Number(curr.total_btt || 0), 0).toLocaleString('id-ID')}
+                                            Rp {bttItems.reduce((acc, curr) => acc + Number(curr.total_btt || 0), 0).toLocaleString('en-US')}
                                         </td>
                                     </tr>
                                 </tfoot>

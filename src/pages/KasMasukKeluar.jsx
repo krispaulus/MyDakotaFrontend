@@ -232,7 +232,7 @@ const KasMasukKeluar = () => {
         });
 
         if (totalInputKredit !== totalDebet) {
-            Swal.fire('Peringatan', `Total input kredit (Rp ${totalInputKredit.toLocaleString('id-ID')}) harus sama dengan total uang muka (Rp ${totalDebet.toLocaleString('id-ID')})!`, 'warning');
+            Swal.fire('Peringatan', `Total input kredit (Rp ${totalInputKredit.toLocaleString('en-US')}) harus sama dengan total uang muka (Rp ${totalDebet.toLocaleString('en-US')})!`, 'warning');
             return;
         }
 
@@ -1092,7 +1092,7 @@ const KasMasukKeluar = () => {
         {
             header: 'NOMINAL (RP)',
             accessor: 'total_amount',
-            render: (item) => <span className="font-mono font-bold text-emerald-600">Rp {(item.total_amount || 0).toLocaleString('id-ID')}</span>
+            render: (item) => <span className="font-mono font-bold text-emerald-600">Rp {(item.total_amount || 0).toLocaleString('en-US')}</span>
         },
 
     ];
@@ -1242,8 +1242,8 @@ const KasMasukKeluar = () => {
                                                 <td className="p-2.5 font-mono font-bold text-slate-700">{item.item_id}</td>
                                                 <td className="p-2.5 text-slate-800">{item.nama_biaya}</td>
                                                 <td className="p-2.5 text-center font-bold">{item.quantity}</td>
-                                                <td className="p-2.5 text-right font-mono font-bold">Rp {Number(item.harga_satuan).toLocaleString('id-ID')}</td>
-                                                <td className="p-2.5 text-right font-mono font-bold text-emerald-600">Rp {Number(item.subtotal).toLocaleString('id-ID')}</td>
+                                                <td className="p-2.5 text-right font-mono font-bold">Rp {Number(item.harga_satuan).toLocaleString('en-US')}</td>
+                                                <td className="p-2.5 text-right font-mono font-bold text-emerald-600">Rp {Number(item.subtotal).toLocaleString('en-US')}</td>
                                                 {formData.cb_postyn?.trim() !== 'Y' && (
                                                     <td className="p-2.5 text-center flex items-center justify-center gap-2">
                                                         <button
@@ -1281,7 +1281,7 @@ const KasMasukKeluar = () => {
                                         <tr>
                                             <td colSpan={4} className="p-2.5 text-right uppercase">TOTAL NOMINAL :</td>
                                             <td className="p-2.5 text-right font-mono text-emerald-700 text-sm">
-                                                Rp {rincianList.reduce((acc, curr) => acc + Number(curr.subtotal), 0).toLocaleString('id-ID')}
+                                                Rp {rincianList.reduce((acc, curr) => acc + Number(curr.subtotal), 0).toLocaleString('en-US')}
                                             </td>
                                             {formData.cb_postyn?.trim() !== 'Y' && <td></td>}
                                         </tr>
@@ -1662,10 +1662,10 @@ const KasMasukKeluar = () => {
                                     {d.keterangan || d.nama || '-'}
                                 </td>
                                 <td className="p-2 text-right border-r border-slate-400">
-                                    {printData.tipe === 'K' ? Number(d.nominal).toLocaleString('id-ID', { minimumFractionDigits: 2 }) : '0.00'}
+                                    {printData.tipe === 'K' ? Number(d.nominal).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}
                                 </td>
                                 <td className="p-2 text-right">
-                                    {printData.tipe === 'T' ? Number(d.nominal).toLocaleString('id-ID', { minimumFractionDigits: 2 }) : '0.00'}
+                                    {printData.tipe === 'T' ? Number(d.nominal).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}
                                 </td>
                             </tr>
                         ))}
@@ -1678,18 +1678,18 @@ const KasMasukKeluar = () => {
                                 {printData.lawanName || printData.keterangan || '-'}
                             </td>
                             <td className="p-2 text-right border-r border-slate-400">
-                                {printData.tipe === 'T' ? Number(printData.total).toLocaleString('id-ID', { minimumFractionDigits: 2 }) : '0.00'}
+                                {printData.tipe === 'T' ? Number(printData.total).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}
                             </td>
                             <td className="p-2 text-right">
-                                {printData.tipe === 'K' ? Number(printData.total).toLocaleString('id-ID', { minimumFractionDigits: 2 }) : '0.00'}
+                                {printData.tipe === 'K' ? Number(printData.total).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}
                             </td>
                         </tr>
                     </tbody>
                     <tfoot>
                         <tr className="bg-slate-100 font-bold border-t-2 border-slate-500">
                             <td colSpan={3} className="p-2 text-right border-r border-slate-400">TOTAL</td>
-                            <td className="p-2 text-right border-r border-slate-400">{Number(printData.total).toLocaleString('id-ID', { minimumFractionDigits: 2 })}</td>
-                            <td className="p-2 text-right">{Number(printData.total).toLocaleString('id-ID', { minimumFractionDigits: 2 })}</td>
+                            <td className="p-2 text-right border-r border-slate-400">{Number(printData.total).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                            <td className="p-2 text-right">{Number(printData.total).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                         </tr>
                     </tfoot>
                 </table>
@@ -1961,7 +1961,7 @@ const KasMasukKeluar = () => {
                                                 <td className="p-2.5 text-center font-mono font-bold text-sky-700">{k.cb_id}</td>
                                                 <td className="p-2.5 text-center font-mono font-bold text-emerald-700">{k.cb_nojurnal}</td>
                                                 <td className="p-2.5 text-right font-mono font-black text-slate-800">
-                                                    Rp {Number(k.nominal || 0).toLocaleString('id-ID')}
+                                                    Rp {Number(k.nominal || 0).toLocaleString('en-US')}
                                                 </td>
                                                 <td className="p-2.5 text-center">
                                                     <div className="flex items-center justify-center gap-1.5">
@@ -2049,7 +2049,7 @@ const KasMasukKeluar = () => {
                                             {(realisasiData.uang_muka || []).map((um, idx) => (
                                                 <tr key={idx}>
                                                     <td className="p-2.5">{um.item_name}</td>
-                                                    <td className="p-2.5 text-right font-mono font-bold">Rp {Number(um.nominal || 0).toLocaleString('id-ID')}</td>
+                                                    <td className="p-2.5 text-right font-mono font-bold">Rp {Number(um.nominal || 0).toLocaleString('en-US')}</td>
                                                 </tr>
                                             ))}
                                         </tbody>
@@ -2057,7 +2057,7 @@ const KasMasukKeluar = () => {
                                             <tr>
                                                 <td className="p-2.5 text-right">TOTAL UANG MUKA</td>
                                                 <td className="p-2.5 text-right font-mono text-emerald-700">
-                                                    Rp {(realisasiData.uang_muka || []).reduce((s, u) => s + Number(u.nominal || 0), 0).toLocaleString('id-ID')}
+                                                    Rp {(realisasiData.uang_muka || []).reduce((s, u) => s + Number(u.nominal || 0), 0).toLocaleString('en-US')}
                                                 </td>
                                             </tr>
                                         </tfoot>
@@ -2089,12 +2089,12 @@ const KasMasukKeluar = () => {
                                                         <td className="p-2 border text-center font-mono">{k.no}</td>
                                                         <td className="p-2 border text-center font-mono">{k.noBTT}</td>
                                                         <td className="p-2 border">{k.layanan}</td>
-                                                        <td className="p-2 border text-right font-mono">{Number(k.biayaKirim || 0).toLocaleString('id-ID')}</td>
-                                                        <td className="p-2 border text-right font-mono">{Number(k.tarif || 0).toLocaleString('id-ID')}</td>
+                                                        <td className="p-2 border text-right font-mono">{Number(k.biayaKirim || 0).toLocaleString('en-US')}</td>
+                                                        <td className="p-2 border text-right font-mono">{Number(k.tarif || 0).toLocaleString('en-US')}</td>
                                                         <td className="p-2 border">{k.asalKota}</td>
                                                         <td className="p-2 border">{k.tujuanKota}</td>
-                                                        <td className="p-2 border text-right font-mono">{Number(k.beratBTT || 0).toLocaleString('id-ID')}</td>
-                                                        <td className="p-2 border text-right font-mono font-bold">Rp {Number(k.komisi || 0).toLocaleString('id-ID')}</td>
+                                                        <td className="p-2 border text-right font-mono">{Number(k.beratBTT || 0).toLocaleString('en-US')}</td>
+                                                        <td className="p-2 border text-right font-mono font-bold">Rp {Number(k.komisi || 0).toLocaleString('en-US')}</td>
                                                         <td className="p-2 border text-center"><span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded text-[10px] font-bold">Tersimpan</span></td>
                                                     </tr>
                                                 ))}
@@ -2103,12 +2103,12 @@ const KasMasukKeluar = () => {
                                                         <td className="p-2 border text-center font-mono">{k.no}</td>
                                                         <td className="p-2 border text-center font-mono">{k.noBTT}</td>
                                                         <td className="p-2 border">{k.layanan}</td>
-                                                        <td className="p-2 border text-right font-mono">{Number(k.biayaKirim || 0).toLocaleString('id-ID')}</td>
-                                                        <td className="p-2 border text-right font-mono">{Number(k.tarif || 0).toLocaleString('id-ID')}</td>
+                                                        <td className="p-2 border text-right font-mono">{Number(k.biayaKirim || 0).toLocaleString('en-US')}</td>
+                                                        <td className="p-2 border text-right font-mono">{Number(k.tarif || 0).toLocaleString('en-US')}</td>
                                                         <td className="p-2 border">{k.asalKota}</td>
                                                         <td className="p-2 border">{k.tujuanKota}</td>
-                                                        <td className="p-2 border text-right font-mono">{Number(k.beratBTT || 0).toLocaleString('id-ID')}</td>
-                                                        <td className="p-2 border text-right font-mono font-bold">Rp {Number(k.komisi || 0).toLocaleString('id-ID')}</td>
+                                                        <td className="p-2 border text-right font-mono">{Number(k.beratBTT || 0).toLocaleString('en-US')}</td>
+                                                        <td className="p-2 border text-right font-mono font-bold">Rp {Number(k.komisi || 0).toLocaleString('en-US')}</td>
                                                         <td className="p-2 border text-center">
                                                             <button type="button" onClick={() => setKomisiBaruList(prev => prev.filter((_, i) => i !== idx))} className="text-rose-600 hover:underline font-bold text-[10px] cursor-pointer">Hapus</button>
                                                         </td>
@@ -2118,7 +2118,7 @@ const KasMasukKeluar = () => {
                                             <tfoot className="bg-slate-100 font-black">
                                                 <tr>
                                                     <td colSpan={8} className="p-2 border text-right">TOTAL KOMISI</td>
-                                                    <td className="p-2 border text-right font-mono text-emerald-700">Rp {totalKomisiGabungan.toLocaleString('id-ID')}</td>
+                                                    <td className="p-2 border text-right font-mono text-emerald-700">Rp {totalKomisiGabungan.toLocaleString('en-US')}</td>
                                                     <td className="p-2 border"></td>
                                                 </tr>
                                             </tfoot>
@@ -2241,7 +2241,7 @@ const KasMasukKeluar = () => {
                                             <tr key={i} className="hover:bg-slate-50">
                                                 <td className="p-2">{d.item_name}</td>
                                                 <td className="p-2 text-right font-mono font-bold">
-                                                    {Number(d.nominal || 0).toLocaleString('id-ID')}
+                                                    {Number(d.nominal || 0).toLocaleString('en-US')}
                                                 </td>
                                             </tr>
                                         ))}
@@ -2250,7 +2250,7 @@ const KasMasukKeluar = () => {
                                         <tr>
                                             <td className="p-2.5 text-right uppercase">TOTAL UANG MUKA DEBET :</td>
                                             <td className="p-2.5 text-right font-mono text-emerald-700 text-sm">
-                                                {Number(bplkData.total_uang_muka || 0).toLocaleString('id-ID')}
+                                                {Number(bplkData.total_uang_muka || 0).toLocaleString('en-US')}
                                             </td>
                                         </tr>
                                     </tfoot>
@@ -2302,9 +2302,9 @@ const KasMasukKeluar = () => {
 
                                     return (
                                         <div className="flex justify-between items-center pt-2 font-bold text-xs">
-                                            <span>Total Input: <b className="font-mono text-emerald-700">{totalInput.toLocaleString('id-ID')}</b></span>
+                                            <span>Total Input: <b className="font-mono text-emerald-700">{totalInput.toLocaleString('en-US')}</b></span>
                                             <span className={sisa === 0 ? 'text-emerald-600' : 'text-rose-600'}>
-                                                Sisa Input: <b className="font-mono">{sisa.toLocaleString('id-ID')}</b>
+                                                Sisa Input: <b className="font-mono">{sisa.toLocaleString('en-US')}</b>
                                             </span>
                                         </div>
                                     );
@@ -2420,10 +2420,10 @@ const KasMasukKeluar = () => {
                                         <td className="border border-slate-400 p-1.5 pl-3">{d.cbd_ket || h.cb_ket}</td>
                                         <td className="border border-slate-400 p-1.5 text-center font-mono text-slate-600">{d.item_owncaid || '-'}</td>
                                         <td className="border border-slate-400 p-1.5 text-right font-mono">
-                                            {Number(d.debet || 0).toLocaleString('id-ID', { minimumFractionDigits: 2 })}
+                                            {Number(d.debet || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                                         </td>
                                         <td className="border border-slate-400 p-1.5 text-right font-mono">
-                                            {Number(d.kredit || 0).toLocaleString('id-ID', { minimumFractionDigits: 2 })}
+                                            {Number(d.kredit || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                                         </td>
                                     </tr>
                                 ))}
@@ -2432,10 +2432,10 @@ const KasMasukKeluar = () => {
                                         SUBTOTAL :
                                     </td>
                                     <td className="border border-slate-400 p-1.5 text-right font-mono text-slate-900">
-                                        {Number(h.sub_debet || 0).toLocaleString('id-ID', { minimumFractionDigits: 2 })}
+                                        {Number(h.sub_debet || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                                     </td>
                                     <td className="border border-slate-400 p-1.5 text-right font-mono text-slate-900">
-                                        {Number(h.sub_kredit || 0).toLocaleString('id-ID', { minimumFractionDigits: 2 })}
+                                        {Number(h.sub_kredit || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                                     </td>
                                 </tr>
                             </React.Fragment>
@@ -2447,10 +2447,10 @@ const KasMasukKeluar = () => {
                                 TOTAL KESELURUHAN :
                             </td>
                             <td className="border border-slate-400 p-2.5 text-right font-mono text-slate-900">
-                                Rp {Number(cashFlowData.grand_total_debet || 0).toLocaleString('id-ID', { minimumFractionDigits: 2 })}
+                                Rp {Number(cashFlowData.grand_total_debet || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                             </td>
                             <td className="border border-slate-400 p-2.5 text-right font-mono text-slate-900">
-                                Rp {Number(cashFlowData.grand_total_kredit || 0).toLocaleString('id-ID', { minimumFractionDigits: 2 })}
+                                Rp {Number(cashFlowData.grand_total_kredit || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                             </td>
                         </tr>
                         <tr className="bg-emerald-50 font-black text-sm">
@@ -2458,7 +2458,7 @@ const KasMasukKeluar = () => {
                                 SISA KAS :
                             </td>
                             <td colSpan={2} className="border border-slate-400 p-3 text-right font-mono text-emerald-700 text-base">
-                                Rp {Number(cashFlowData.sisa_kas || 0).toLocaleString('id-ID', { minimumFractionDigits: 2 })}
+                                Rp {Number(cashFlowData.sisa_kas || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                             </td>
                         </tr>
                     </tfoot>

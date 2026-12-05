@@ -465,18 +465,18 @@ const SuratPengantarPengiriman = () => {
                                     <td align="center">${r.service_nama || 'Darat'}</td>
                                     <td>${r.pengirim || '-'}</td>
                                     <td>${r.penerima || '-'}</td>
-                                    <td align="right">${Number(r.jumlah || 0).toLocaleString('id-ID')}</td>
-                                    <td align="right">${Number(r.berat || 0).toLocaleString('id-ID')}</td>
-                                    <td align="right">${Number(r.biaya_kirim || 0).toLocaleString('id-ID')}</td>
+                                    <td align="right">${Number(r.jumlah || 0).toLocaleString('en-US')}</td>
+                                    <td align="right">${Number(r.berat || 0).toLocaleString('en-US')}</td>
+                                    <td align="right">${Number(r.biaya_kirim || 0).toLocaleString('en-US')}</td>
                                 </tr>
                             `).join('')}
                         </tbody>
                         <tfoot>
                             <tr>
                                 <td colspan="7" align="right">TOTAL (${items.length} BTT) :</td>
-                                <td align="right">${totalKoli.toLocaleString('id-ID')}</td>
-                                <td align="right">${totalBerat.toLocaleString('id-ID')}</td>
-                                <td align="right">${totalBiaya.toLocaleString('id-ID')}</td>
+                                <td align="right">${totalKoli.toLocaleString('en-US')}</td>
+                                <td align="right">${totalBerat.toLocaleString('en-US')}</td>
+                                <td align="right">${totalBiaya.toLocaleString('en-US')}</td>
                             </tr>
                         </tfoot>
                     </table>
@@ -540,7 +540,7 @@ const SuratPengantarPengiriman = () => {
         { header: 'NO. MOBIL', accessor: 'no_mobil', render: (i) => <span className="font-mono font-bold">{i.no_mobil}</span> },
         { header: 'SOPIR', accessor: 'sopir', render: (i) => <span className="uppercase font-semibold">{i.sopir}</span> },
         { header: 'BTT', accessor: 'jmlbtt', render: (i) => <span className="font-mono font-bold text-indigo-700">{i.jmlbtt}</span> },
-        { header: 'COD', accessor: 'jmlcod', render: (i) => <span className="font-mono">{Number(i.jmlcod) > 0 ? `Rp ${Number(i.jmlcod).toLocaleString('id-ID')}` : '-'}</span> },
+        { header: 'COD', accessor: 'jmlcod', render: (i) => <span className="font-mono">{Number(i.jmlcod) > 0 ? `Rp ${Number(i.jmlcod).toLocaleString('en-US')}` : '-'}</span> },
         {
             header: 'AKTIF',
             accessor: 'aktif',

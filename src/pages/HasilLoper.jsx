@@ -239,7 +239,7 @@ const HasilLoper = () => {
         {
             header: 'COD (RP)',
             accessor: 'bttt_tagihtujuan',
-            render: (i) => <span className="font-bold text-emerald-700">Rp {Number(i.bttt_tagihtujuan || 0).toLocaleString('id-ID')}</span>
+            render: (i) => <span className="font-bold text-emerald-700">Rp {Number(i.bttt_tagihtujuan || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'STATUS',

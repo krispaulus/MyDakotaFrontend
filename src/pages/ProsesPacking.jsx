@@ -113,12 +113,12 @@ const ProsesPacking = ({ isDarkMode = false }) => {
         {
             header: 'Jml Asli',
             accessor: 'pck_jumlah',
-            render: (item) => <span className="font-bold text-slate-900 text-xs">{item.pck_jumlah?.toLocaleString('id-ID')}</span>
+            render: (item) => <span className="font-bold text-slate-900 text-xs">{item.pck_jumlah?.toLocaleString('en-US')}</span>
         },
         {
             header: 'Jml Packing',
             accessor: 'pck_menjadi',
-            render: (item) => <span className="font-bold text-emerald-600 text-xs">{item.pck_menjadi?.toLocaleString('id-ID')}</span>
+            render: (item) => <span className="font-bold text-emerald-600 text-xs">{item.pck_menjadi?.toLocaleString('en-US')}</span>
         },
         {
             header: 'Approve',

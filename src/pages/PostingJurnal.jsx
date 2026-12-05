@@ -258,7 +258,7 @@ const PostingJurnal = () => {
                                                 </td>
                                                 <td className="p-3 text-slate-600">{item.deskripsi}</td>
                                                 <td className="p-3 text-right font-mono font-bold text-emerald-600">
-                                                    Rp {(item.nominal || 0).toLocaleString('id-ID')}
+                                                    Rp {(item.nominal || 0).toLocaleString('en-US')}
                                                 </td>
                                             </tr>
                                         ))}

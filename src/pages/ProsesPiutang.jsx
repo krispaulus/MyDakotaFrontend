@@ -266,7 +266,7 @@ const ProsesPiutang = () => {
             accessor: 'saldo_awal',
             render: (item) => (
                 <span className="font-mono font-bold text-slate-700">
-                    Rp {Number(item.saldo_awal || 0).toLocaleString('id-ID')}
+                    Rp {Number(item.saldo_awal || 0).toLocaleString('en-US')}
                 </span>
             )
         },
@@ -276,7 +276,7 @@ const ProsesPiutang = () => {
             render: (item) => (
                 <div className="flex flex-col">
                     <span className="font-mono font-bold text-sky-600">
-                        Rp {Number(item.total_invoice || 0).toLocaleString('id-ID')}
+                        Rp {Number(item.total_invoice || 0).toLocaleString('en-US')}
                     </span>
                     <span className="text-[10px] text-slate-400">{item.count_invoice || 0} Faktur Invoice</span>
                 </div>
@@ -288,7 +288,7 @@ const ProsesPiutang = () => {
             render: (item) => (
                 <div className="flex flex-col">
                     <span className="font-mono font-bold text-emerald-600">
-                        Rp {Number(item.total_bayar || 0).toLocaleString('id-ID')}
+                        Rp {Number(item.total_bayar || 0).toLocaleString('en-US')}
                     </span>
                     <span className="text-[10px] text-slate-400">{item.count_bayar || 0} Bukti Kuitansi</span>
                 </div>
@@ -299,7 +299,7 @@ const ProsesPiutang = () => {
             accessor: 'estimasi_akhir',
             render: (item) => (
                 <span className="font-mono font-black text-rose-600 text-sm">
-                    Rp {Number(item.estimasi_akhir || 0).toLocaleString('id-ID')}
+                    Rp {Number(item.estimasi_akhir || 0).toLocaleString('en-US')}
                 </span>
             )
         }
@@ -327,20 +327,20 @@ const ProsesPiutang = () => {
         {
             header: 'SALDO AWAL',
             accessor: 'sa_awal',
-            render: (item) => <span className="font-mono font-bold text-slate-700">Rp {Number(item.sa_awal || 0).toLocaleString('id-ID')}</span>
+            render: (item) => <span className="font-mono font-bold text-slate-700">Rp {Number(item.sa_awal || 0).toLocaleString('en-US')}</span>
         },
-        { header: 'JAN', accessor: 'sa_bln01', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln01 || 0).toLocaleString('id-ID')}</span> },
-        { header: 'FEB', accessor: 'sa_bln02', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln02 || 0).toLocaleString('id-ID')}</span> },
-        { header: 'MAR', accessor: 'sa_bln03', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln03 || 0).toLocaleString('id-ID')}</span> },
-        { header: 'APR', accessor: 'sa_bln04', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln04 || 0).toLocaleString('id-ID')}</span> },
-        { header: 'MEI', accessor: 'sa_bln05', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln05 || 0).toLocaleString('id-ID')}</span> },
-        { header: 'JUN', accessor: 'sa_bln06', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln06 || 0).toLocaleString('id-ID')}</span> },
-        { header: 'JUL', accessor: 'sa_bln07', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln07 || 0).toLocaleString('id-ID')}</span> },
-        { header: 'AGU', accessor: 'sa_bln08', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln08 || 0).toLocaleString('id-ID')}</span> },
-        { header: 'SEP', accessor: 'sa_bln09', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln09 || 0).toLocaleString('id-ID')}</span> },
-        { header: 'OKT', accessor: 'sa_bln10', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln10 || 0).toLocaleString('id-ID')}</span> },
-        { header: 'NOP', accessor: 'sa_bln11', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln11 || 0).toLocaleString('id-ID')}</span> },
-        { header: 'DES', accessor: 'sa_bln12', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln12 || 0).toLocaleString('id-ID')}</span> }
+        { header: 'JAN', accessor: 'sa_bln01', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln01 || 0).toLocaleString('en-US')}</span> },
+        { header: 'FEB', accessor: 'sa_bln02', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln02 || 0).toLocaleString('en-US')}</span> },
+        { header: 'MAR', accessor: 'sa_bln03', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln03 || 0).toLocaleString('en-US')}</span> },
+        { header: 'APR', accessor: 'sa_bln04', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln04 || 0).toLocaleString('en-US')}</span> },
+        { header: 'MEI', accessor: 'sa_bln05', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln05 || 0).toLocaleString('en-US')}</span> },
+        { header: 'JUN', accessor: 'sa_bln06', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln06 || 0).toLocaleString('en-US')}</span> },
+        { header: 'JUL', accessor: 'sa_bln07', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln07 || 0).toLocaleString('en-US')}</span> },
+        { header: 'AGU', accessor: 'sa_bln08', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln08 || 0).toLocaleString('en-US')}</span> },
+        { header: 'SEP', accessor: 'sa_bln09', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln09 || 0).toLocaleString('en-US')}</span> },
+        { header: 'OKT', accessor: 'sa_bln10', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln10 || 0).toLocaleString('en-US')}</span> },
+        { header: 'NOP', accessor: 'sa_bln11', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln11 || 0).toLocaleString('en-US')}</span> },
+        { header: 'DES', accessor: 'sa_bln12', render: (item) => <span className="font-mono font-bold">Rp {Number(item.sa_bln12 || 0).toLocaleString('en-US')}</span> }
     ];
 
     const currentYear = new Date().getFullYear();
@@ -371,8 +371,8 @@ const ProsesPiutang = () => {
                                 disabled={!isHoldingUser}
                                 onChange={(e) => setSelectedAgen(e.target.value)}
                                 className={`w-full p-2 border rounded-lg font-bold outline-none ${!isHoldingUser
-                                        ? 'bg-slate-100 border-slate-200 text-slate-600 cursor-not-allowed select-none'
-                                        : 'bg-white border-slate-300 text-slate-800 focus:border-sky-500 cursor-pointer'
+                                    ? 'bg-slate-100 border-slate-200 text-slate-600 cursor-not-allowed select-none'
+                                    : 'bg-white border-slate-300 text-slate-800 focus:border-sky-500 cursor-pointer'
                                     }`}
                                 title={!isHoldingUser ? 'Cabang terkunci sesuai lokasi login Anda' : 'Pilih cabang / agen'}
                             >
@@ -435,8 +435,8 @@ const ProsesPiutang = () => {
                                 type="button"
                                 onClick={() => setActiveTab('preview')}
                                 className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer border ${activeTab === 'preview'
-                                        ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
-                                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                                    ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
+                                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                                     }`}
                             >
                                 <ListFilter size={14} className="inline mr-1.5" /> Pratinjau Data ({selectedBulan}/{selectedTahun})
@@ -445,8 +445,8 @@ const ProsesPiutang = () => {
                                 type="button"
                                 onClick={() => setActiveTab('history')}
                                 className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer border ${activeTab === 'history'
-                                        ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
-                                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                                    ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
+                                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                                     }`}
                             >
                                 <FileText size={14} className="inline mr-1.5" /> Histori Saldo ({selectedTahun})
@@ -551,7 +551,7 @@ const ProsesPiutang = () => {
                                                 <td className="p-2 font-bold text-sky-700">{inv.invoice_no}</td>
                                                 <td className="p-2">{inv.tanggal}</td>
                                                 <td className="p-2 font-sans">{inv.keterangan}</td>
-                                                <td className="p-2 text-right font-bold text-rose-600">Rp {Number(inv.total || 0).toLocaleString('id-ID')}</td>
+                                                <td className="p-2 text-right font-bold text-rose-600">Rp {Number(inv.total || 0).toLocaleString('en-US')}</td>
                                             </tr>
                                         ))}
                                         {custDetailData.invoices.length === 0 && (
@@ -583,7 +583,7 @@ const ProsesPiutang = () => {
                                                 <td className="p-2 font-bold text-emerald-700">{rec.receipt_no}</td>
                                                 <td className="p-2">{rec.tanggal}</td>
                                                 <td className="p-2">{rec.akun_kas}</td>
-                                                <td className="p-2 text-right font-bold text-emerald-600">Rp {Number(rec.nilai_bayar || 0).toLocaleString('id-ID')}</td>
+                                                <td className="p-2 text-right font-bold text-emerald-600">Rp {Number(rec.nilai_bayar || 0).toLocaleString('en-US')}</td>
                                             </tr>
                                         ))}
                                         {custDetailData.receipts.length === 0 && (

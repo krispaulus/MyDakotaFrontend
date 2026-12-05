@@ -153,7 +153,7 @@ const SuratPengantarPrint = () => {
                                             <div>{item.btt_id}</div>
                                             {Number(item.nilai_cod) > 0 && (
                                                 <span className="text-[9px] bg-amber-50 text-amber-700 border border-amber-200 px-1 py-0.2 rounded font-extrabold tracking-wide">
-                                                    💸 COD: Rp {Number(item.nilai_cod).toLocaleString('id-ID')}
+                                                    💸 COD: Rp {Number(item.nilai_cod).toLocaleString('en-US')}
                                                 </span>
                                             )}
                                         </td>
@@ -164,8 +164,8 @@ const SuratPengantarPrint = () => {
                                             <div className="text-[9px] text-gray-400 uppercase font-bold">{item.kota_penerima}</div>
                                         </td>
                                         <td className="p-2 text-center font-bold text-gray-900">{item.koli}</td>
-                                        <td className="p-2 text-right font-semibold">{Number(item.berat_tertinggi).toLocaleString('id-ID')}</td>
-                                        <td className="p-2 text-right font-bold text-gray-900">Rp {finalBiaya.toLocaleString('id-ID')}</td>
+                                        <td className="p-2 text-right font-semibold">{Number(item.berat_tertinggi).toLocaleString('en-US')}</td>
+                                        <td className="p-2 text-right font-bold text-gray-900">Rp {finalBiaya.toLocaleString('en-US')}</td>
                                     </tr>
                                 );
                             })}
@@ -175,8 +175,8 @@ const SuratPengantarPrint = () => {
                             <tr className="border-t-2 border-gray-300 font-black text-gray-900 bg-gray-50">
                                 <td colSpan="5" className="p-2 text-right uppercase tracking-wider font-black">Total Manifest Muat :</td>
                                 <td className="p-2 text-center text-blue-600 text-[11px] font-black">{totalKoli} Koli</td>
-                                <td className="p-2 text-right text-[11px] font-black">{totalBerat.toLocaleString('id-ID')} Kg</td>
-                                <td className="p-2 text-right text-indigo-600 text-[11px] font-black">Rp {totalBiaya.toLocaleString('id-ID')}</td>
+                                <td className="p-2 text-right text-[11px] font-black">{totalBerat.toLocaleString('en-US')} Kg</td>
+                                <td className="p-2 text-right text-indigo-600 text-[11px] font-black">Rp {totalBiaya.toLocaleString('en-US')}</td>
                             </tr>
                         </tfoot>
                     </table>

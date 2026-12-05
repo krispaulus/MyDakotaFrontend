@@ -404,7 +404,7 @@ const TukarFaktur = () => {
             accessor: 'total_tagihan',
             render: (item) => (
                 <span className="font-mono font-black text-rose-600">
-                    Rp {Number(item.total_tagihan || 0).toLocaleString('id-ID')}
+                    Rp {Number(item.total_tagihan || 0).toLocaleString('en-US')}
                 </span>
             )
         },
@@ -547,7 +547,7 @@ const TukarFaktur = () => {
                                     <input
                                         type="text"
                                         readOnly
-                                        value={Number(invoiceDetail.artih_total || 0).toLocaleString('id-ID')}
+                                        value={Number(invoiceDetail.artih_total || 0).toLocaleString('en-US')}
                                         className="w-full p-1.5 bg-slate-50 border border-slate-300 rounded font-mono font-black text-rose-600 text-right"
                                     />
                                 </div>

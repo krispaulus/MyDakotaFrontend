@@ -166,17 +166,17 @@ const PengisianBBM = () => {
         {
             header: 'KM ODOMETER',
             accessor: 'bbm_km',
-            render: (i) => <span className="font-mono text-slate-700 font-semibold">{Number(i.bbm_km).toLocaleString('id-ID')} KM</span>
+            render: (i) => <span className="font-mono text-slate-700 font-semibold">{Number(i.bbm_km).toLocaleString('en-US')} KM</span>
         },
         {
             header: 'ISI (LITER)',
             accessor: 'bbm_isi',
-            render: (i) => <span className="font-bold text-emerald-700">{Number(i.bbm_isi).toLocaleString('id-ID', { minimumFractionDigits: 2 })} L</span>
+            render: (i) => <span className="font-bold text-emerald-700">{Number(i.bbm_isi).toLocaleString('en-US', { minimumFractionDigits: 2 })} L</span>
         },
         {
             header: 'HARGA (RP)',
             accessor: 'bbm_harga',
-            render: (i) => <span className="font-bold text-slate-800">Rp {Number(i.bbm_harga).toLocaleString('id-ID')}</span>
+            render: (i) => <span className="font-bold text-slate-800">Rp {Number(i.bbm_harga).toLocaleString('en-US')}</span>
         },
         {
             header: 'VOUCHER ID',

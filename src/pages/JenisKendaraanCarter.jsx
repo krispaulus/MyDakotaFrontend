@@ -179,7 +179,7 @@ const JenisKendaraanCarter = () => {
             accessor: 'jenis_hargasewa',
             render: (item) => (
                 <span className="font-black text-emerald-800 text-sm">
-                    Rp {Number(item.jenis_hargasewa).toLocaleString('id-ID')}
+                    Rp {Number(item.jenis_hargasewa).toLocaleString('en-US')}
                 </span>
             )
         },

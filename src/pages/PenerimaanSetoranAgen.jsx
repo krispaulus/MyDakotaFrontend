@@ -300,7 +300,7 @@ const PenerimaanSetoranAgen = () => {
         {
             header: 'JML. SETORAN (RP)',
             accessor: 'jml_setoran',
-            render: (item) => <span className="font-mono font-black text-emerald-600">Rp {Number(item.jml_setoran || 0).toLocaleString('id-ID')}</span>
+            render: (item) => <span className="font-mono font-black text-emerald-600">Rp {Number(item.jml_setoran || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'NO. PEMBAYARAN',
@@ -359,7 +359,7 @@ const PenerimaanSetoranAgen = () => {
                     <div>
                         <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Nilai Setoran</div>
                         <div className="text-xl font-black font-mono mt-1 text-slate-900">
-                            Rp {kpiSummary.totalNominal.toLocaleString('id-ID')}
+                            Rp {kpiSummary.totalNominal.toLocaleString('en-US')}
                         </div>
                     </div>
                     <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-200">
@@ -371,7 +371,7 @@ const PenerimaanSetoranAgen = () => {
                     <div>
                         <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Sudah Diterima (Lunas)</div>
                         <div className="text-xl font-black font-mono mt-1 text-emerald-600">
-                            Rp {kpiSummary.totalTerbayar.toLocaleString('id-ID')}
+                            Rp {kpiSummary.totalTerbayar.toLocaleString('en-US')}
                         </div>
                     </div>
                     <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-200">
@@ -383,7 +383,7 @@ const PenerimaanSetoranAgen = () => {
                     <div>
                         <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Outstanding (Belum Bayar)</div>
                         <div className="text-xl font-black font-mono mt-1 text-rose-600">
-                            Rp {kpiSummary.totalBelumTerbayar.toLocaleString('id-ID')}
+                            Rp {kpiSummary.totalBelumTerbayar.toLocaleString('en-US')}
                         </div>
                     </div>
                     <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-200">
@@ -434,8 +434,8 @@ const PenerimaanSetoranAgen = () => {
                                 disabled={!isHoldingUser}
                                 onChange={(e) => setFilterAgen(e.target.value)}
                                 className={`w-full p-2 border rounded-lg font-bold outline-none ${!isHoldingUser
-                                        ? 'bg-slate-100 border-slate-200 text-slate-600 cursor-not-allowed select-none'
-                                        : 'bg-white border-slate-300 text-slate-800 focus:border-sky-500 cursor-pointer'
+                                    ? 'bg-slate-100 border-slate-200 text-slate-600 cursor-not-allowed select-none'
+                                    : 'bg-white border-slate-300 text-slate-800 focus:border-sky-500 cursor-pointer'
                                     }`}
                                 title={!isHoldingUser ? 'Filter agen terkunci sesuai lokasi login Anda' : 'Pilih agen'}
                             >
@@ -581,7 +581,7 @@ const PenerimaanSetoranAgen = () => {
                             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-1 font-mono">
                                 <div><strong className="text-slate-500">NO. CLOSING: </strong> <span className="text-sky-600 font-bold">{selectedClosing.btth_id}</span></div>
                                 <div><strong className="text-slate-500">AGEN PENGIRIM: </strong> <span className="text-slate-800 font-bold">{selectedClosing.agen_nama}</span></div>
-                                <div><strong className="text-slate-500">TOTAL NOMINAL: </strong> <span className="font-black text-rose-600 text-sm">Rp {Number(selectedClosing.jml_setoran || 0).toLocaleString('id-ID')}</span></div>
+                                <div><strong className="text-slate-500">TOTAL NOMINAL: </strong> <span className="font-black text-rose-600 text-sm">Rp {Number(selectedClosing.jml_setoran || 0).toLocaleString('en-US')}</span></div>
                             </div>
 
                             <div className="grid grid-cols-2 gap-3">
@@ -700,12 +700,12 @@ const PenerimaanSetoranAgen = () => {
                                             <td className="p-2.5 font-bold text-sky-700">{b.btt_id}</td>
                                             <td className="p-2.5 font-sans">{b.penerima}</td>
                                             <td className="p-2.5 font-sans">{b.tujuan}</td>
-                                            <td className="p-2.5 text-right">Rp {Number(b.harga || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-2.5 text-right">Rp {Number(b.biaya_penerus || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-2.5 text-right">Rp {Number(b.biaya_packing || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-2.5 text-right">Rp {Number(b.biaya_asuransi || 0).toLocaleString('id-ID')}</td>
+                                            <td className="p-2.5 text-right">Rp {Number(b.harga || 0).toLocaleString('en-US')}</td>
+                                            <td className="p-2.5 text-right">Rp {Number(b.biaya_penerus || 0).toLocaleString('en-US')}</td>
+                                            <td className="p-2.5 text-right">Rp {Number(b.biaya_packing || 0).toLocaleString('en-US')}</td>
+                                            <td className="p-2.5 text-right">Rp {Number(b.biaya_asuransi || 0).toLocaleString('en-US')}</td>
                                             <td className="p-2.5 text-right font-bold text-rose-600">
-                                                Rp {Number(b.total_btt || 0).toLocaleString('id-ID')}
+                                                Rp {Number(b.total_btt || 0).toLocaleString('en-US')}
                                             </td>
                                         </tr>
                                     ))}
@@ -719,7 +719,7 @@ const PenerimaanSetoranAgen = () => {
                                     <tr className="bg-slate-50 font-bold border-t border-slate-200 text-slate-800">
                                         <td colSpan={7} className="p-2.5 text-right uppercase">TOTAL SETORAN CLOSING:</td>
                                         <td className="p-2.5 text-right font-mono text-rose-600 text-sm font-black">
-                                            Rp {bttList.reduce((acc, curr) => acc + Number(curr.total_btt || 0), 0).toLocaleString('id-ID')}
+                                            Rp {bttList.reduce((acc, curr) => acc + Number(curr.total_btt || 0), 0).toLocaleString('en-US')}
                                         </td>
                                     </tr>
                                 </tfoot>
@@ -803,7 +803,7 @@ const PenerimaanSetoranAgen = () => {
                                                 <td className="p-2 border-r border-slate-300 font-sans font-bold uppercase">{row.agen_nama}</td>
                                                 <td className="p-2 text-center border-r border-slate-300">{Number(row.agen_komisikirim || 0)}%</td>
                                                 <td className="p-2 text-right font-bold text-rose-600">
-                                                    Rp {Number(row.jml_setoran || 0).toLocaleString('id-ID')}
+                                                    Rp {Number(row.jml_setoran || 0).toLocaleString('en-US')}
                                                 </td>
                                             </tr>
                                         ))}
@@ -812,7 +812,7 @@ const PenerimaanSetoranAgen = () => {
                                         <tr className="bg-slate-100 font-black border-t-2 border-slate-400 text-black">
                                             <td colSpan={4} className="p-2.5 text-right uppercase">TOTAL KESELURUHAN:</td>
                                             <td className="p-2.5 text-right font-mono text-sm font-black text-rose-600">
-                                                Rp {printDataset.reduce((acc, curr) => acc + Number(curr.jml_setoran || 0), 0).toLocaleString('id-ID')}
+                                                Rp {printDataset.reduce((acc, curr) => acc + Number(curr.jml_setoran || 0), 0).toLocaleString('en-US')}
                                             </td>
                                         </tr>
                                     </tfoot>
@@ -843,7 +843,7 @@ const PenerimaanSetoranAgen = () => {
                                                 <td className="p-2 border-r border-slate-300 font-sans font-bold uppercase">{row.agen_nama}</td>
                                                 <td className="p-2 border-r border-slate-300 font-bold">{row.btth_id}</td>
                                                 <td className="p-2 text-right border-r border-slate-300 font-bold text-rose-600">
-                                                    Rp {Number(row.jml_setoran || 0).toLocaleString('id-ID')}
+                                                    Rp {Number(row.jml_setoran || 0).toLocaleString('en-US')}
                                                 </td>
                                                 <td className="p-2 text-center border-r border-slate-300 font-sans text-[10px] font-bold">
                                                     {row.stt_bayar === 'Y' ? 'LUNAS' : 'PENDING'}
@@ -858,7 +858,7 @@ const PenerimaanSetoranAgen = () => {
                                         <tr className="bg-slate-100 font-black border-t-2 border-slate-400 text-black">
                                             <td colSpan={5} className="p-2.5 text-right uppercase">TOTAL REKAPITULASI:</td>
                                             <td className="p-2.5 text-right font-mono text-sm font-black text-rose-600">
-                                                Rp {printDataset.reduce((acc, curr) => acc + Number(curr.jml_setoran || 0), 0).toLocaleString('id-ID')}
+                                                Rp {printDataset.reduce((acc, curr) => acc + Number(curr.jml_setoran || 0), 0).toLocaleString('en-US')}
                                             </td>
                                             <td colSpan={2}></td>
                                         </tr>

@@ -194,7 +194,7 @@ const TarifHandlingPropinsi = () => {
             accessor: 'tarifval',
             render: (item) => (
                 item.tarifyn === 'Y' ? (
-                    <span className="font-bold text-indigo-900 text-sm">Rp {Number(item.tarifval).toLocaleString('id-ID')}</span>
+                    <span className="font-bold text-indigo-900 text-sm">Rp {Number(item.tarifval).toLocaleString('en-US')}</span>
                 ) : (
                     <span className="text-slate-400">-</span>
                 )

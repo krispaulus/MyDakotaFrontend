@@ -103,27 +103,27 @@ const StokBarangGudang = () => {
         {
             header: 'COLLY',
             accessor: 'colly',
-            render: (i) => <span className="font-black text-blue-700">{(Number(i.colly) || 0).toLocaleString('id-ID')}</span>
+            render: (i) => <span className="font-black text-blue-700">{(Number(i.colly) || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'BERAT (KG)',
             accessor: 'berat_kg',
-            render: (i) => <span className="font-bold text-slate-800">{(Number(i.berat_kg) || 0).toLocaleString('id-ID')} KG</span>
+            render: (i) => <span className="font-bold text-slate-800">{(Number(i.berat_kg) || 0).toLocaleString('en-US')} KG</span>
         },
         {
             header: 'VOLUME (KG)',
             accessor: 'volume_kg',
-            render: (i) => <span className="font-bold text-slate-600">{(Number(i.volume_kg) || 0).toLocaleString('id-ID')} m³</span>
+            render: (i) => <span className="font-bold text-slate-600">{(Number(i.volume_kg) || 0).toLocaleString('en-US')} m³</span>
         },
         {
             header: 'TUNAI / KREDIT',
             accessor: 'biaya_tunai',
-            render: (i) => <span className="font-bold text-emerald-700">Rp {(Number(i.biaya_tunai) || 0).toLocaleString('id-ID')}</span>
+            render: (i) => <span className="font-bold text-emerald-700">Rp {(Number(i.biaya_tunai) || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'TAGIH / COD',
             accessor: 'biaya_tagih_cod',
-            render: (i) => <span className="font-bold text-amber-700">Rp {(Number(i.biaya_tagih_cod) || 0).toLocaleString('id-ID')}</span>
+            render: (i) => <span className="font-bold text-amber-700">Rp {(Number(i.biaya_tagih_cod) || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'TRANSIT',
@@ -248,23 +248,23 @@ const StokBarangGudang = () => {
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
                 <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
                     <div className="text-[10px] font-bold text-slate-400 uppercase">TOTAL COLLY</div>
-                    <div className="text-base font-black text-indigo-600 mt-0.5">{totalColly.toLocaleString('id-ID')} Unit</div>
+                    <div className="text-base font-black text-indigo-600 mt-0.5">{totalColly.toLocaleString('en-US')} Unit</div>
                 </div>
                 <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
                     <div className="text-[10px] font-bold text-slate-400 uppercase">TOTAL BERAT (KG)</div>
-                    <div className="text-base font-black text-slate-800 mt-0.5">{totalBerat.toLocaleString('id-ID')} KG</div>
+                    <div className="text-base font-black text-slate-800 mt-0.5">{totalBerat.toLocaleString('en-US')} KG</div>
                 </div>
                 <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
                     <div className="text-[10px] font-bold text-slate-400 uppercase">TOTAL VOLUME</div>
-                    <div className="text-base font-black text-slate-700 mt-0.5">{totalVolume.toLocaleString('id-ID')} m³</div>
+                    <div className="text-base font-black text-slate-700 mt-0.5">{totalVolume.toLocaleString('en-US')} m³</div>
                 </div>
                 <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
                     <div className="text-[10px] font-bold text-slate-400 uppercase">TOTAL TUNAI/KREDIT</div>
-                    <div className="text-base font-black text-emerald-700 mt-0.5">Rp {totalTunai.toLocaleString('id-ID')}</div>
+                    <div className="text-base font-black text-emerald-700 mt-0.5">Rp {totalTunai.toLocaleString('en-US')}</div>
                 </div>
                 <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-2xs">
                     <div className="text-[10px] font-bold text-slate-400 uppercase">TOTAL TAGIH / COD</div>
-                    <div className="text-base font-black text-amber-700 mt-0.5">Rp {totalCOD.toLocaleString('id-ID')}</div>
+                    <div className="text-base font-black text-amber-700 mt-0.5">Rp {totalCOD.toLocaleString('en-US')}</div>
                 </div>
             </div>
 

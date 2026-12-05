@@ -668,7 +668,7 @@ const KondisiBTT = () => {
                     <td style="text-align:center;">${item.layanan || ''}</td>
                     <td style="text-align:center; font-weight:bold;">${item.metode_bayar || ''}</td>
                     <td>${item.packing_id || ''}</td>
-                    <td style="text-align:right;">${byPacking.toLocaleString('id-ID')}</td>
+                    <td style="text-align:right;">${byPacking.toLocaleString('en-US')}</td>
                     <td>${item.no_kwitansi || ''}</td>
                     <td style="text-align:center;">${tglKw}</td>
                     <td>${item.no_tt || ''}</td>
@@ -676,12 +676,12 @@ const KondisiBTT = () => {
                     <td>${item.no_pembayaran || ''}</td>
                     <td style="text-align:center;">${tglBayar}</td>
                     <td style="font-weight:bold; color:#004b84;">${item.no_jurnal_pembayaran || ''}</td>
-                    <td style="text-align:right; font-weight:bold;">${byKirim.toLocaleString('id-ID')}</td>
-                    <td style="text-align:right;">${Number(item.uang_muka || 0) ? Number(item.uang_muka).toLocaleString('id-ID') : ''}</td>
-                    <td style="text-align:right; color:#059669; font-weight:bold;">${terbayar.toLocaleString('id-ID')}</td>
-                    <td style="text-align:right;">${Number(item.dikembalikan || 0) ? Number(item.dikembalikan).toLocaleString('id-ID') : ''}</td>
-                    <td style="text-align:right;">${koli.toLocaleString('id-ID')}</td>
-                    <td style="text-align:right;">${berat.toLocaleString('id-ID')}</td>
+                    <td style="text-align:right; font-weight:bold;">${byKirim.toLocaleString('en-US')}</td>
+                    <td style="text-align:right;">${Number(item.uang_muka || 0) ? Number(item.uang_muka).toLocaleString('en-US') : ''}</td>
+                    <td style="text-align:right; color:#059669; font-weight:bold;">${terbayar.toLocaleString('en-US')}</td>
+                    <td style="text-align:right;">${Number(item.dikembalikan || 0) ? Number(item.dikembalikan).toLocaleString('en-US') : ''}</td>
+                    <td style="text-align:right;">${koli.toLocaleString('en-US')}</td>
+                    <td style="text-align:right;">${berat.toLocaleString('en-US')}</td>
                     <td>${item.kota_tujuan || ''}</td>
                     <td>${item.kecamatan || ''}</td>
                     <td>${item.penerima || ''}</td>
@@ -746,14 +746,14 @@ const KondisiBTT = () => {
                     <tfoot>
                         <tr style="background-color:#e2e8f0; font-weight:bold; color:#0f172a;">
                             <td colspan="9" style="text-align:right; padding:5px; color:#004b84;">TOTAL (${filteredRekapData.length} DATA) :</td>
-                            <td style="text-align:right;">${totalPackingAll.toLocaleString('id-ID')}</td>
+                            <td style="text-align:right;">${totalPackingAll.toLocaleString('en-US')}</td>
                             <td colspan="7"></td>
-                            <td style="text-align:right; color:#004b84;">${totalBiayaKirimAll.toLocaleString('id-ID')}</td>
+                            <td style="text-align:right; color:#004b84;">${totalBiayaKirimAll.toLocaleString('en-US')}</td>
                             <td></td>
-                            <td style="text-align:right; color:#059669;">${totalTerbayarAll.toLocaleString('id-ID')}</td>
+                            <td style="text-align:right; color:#059669;">${totalTerbayarAll.toLocaleString('en-US')}</td>
                             <td></td>
-                            <td style="text-align:right;">${totalKoliAll.toLocaleString('id-ID')}</td>
-                            <td style="text-align:right;">${totalBeratAll.toLocaleString('id-ID')}</td>
+                            <td style="text-align:right;">${totalKoliAll.toLocaleString('en-US')}</td>
+                            <td style="text-align:right;">${totalBeratAll.toLocaleString('en-US')}</td>
                             <td colspan="9"></td>
                         </tr>
                     </tfoot>
@@ -857,7 +857,7 @@ const KondisiBTT = () => {
                         ${isLunas ? 'LUNAS' : 'BELUM'}
                     </td>
                     <td style="border: 1px solid #333; padding: 5px; text-align: right; font-weight: bold;">
-                        Rp ${biaya.toLocaleString('id-ID')}
+                        Rp ${biaya.toLocaleString('en-US')}
                     </td>
                 </tr>
             `;
@@ -930,7 +930,7 @@ const KondisiBTT = () => {
                             <td colspan="5" style="border: 1px solid #475569; padding: 6px; text-align: center;">TOTAL (${data.length} TRANSAKSI) :</td>
                             <td style="border: 1px solid #475569; padding: 6px; text-align: center;">${totalKoliAll} Koli / ${totalBeratAll} Kg</td>
                             <td colspan="4" style="border: 1px solid #475569; padding: 6px; text-align: center;">-</td>
-                            <td style="border: 1px solid #475569; padding: 6px; text-align: right; font-weight: 900; color: #e11d48;">Rp ${totalBiayaAll.toLocaleString('id-ID')}</td>
+                            <td style="border: 1px solid #475569; padding: 6px; text-align: right; font-weight: 900; color: #e11d48;">Rp ${totalBiayaAll.toLocaleString('en-US')}</td>
                         </tr>
                     </tfoot>
                 </table>
@@ -1004,7 +1004,7 @@ const KondisiBTT = () => {
         {
             header: 'TOTAL BIAYA',
             accessor: 'total_biaya',
-            render: (item) => <span className="font-mono font-black text-rose-600">Rp {Number(item.total_biaya || 0).toLocaleString('id-ID')}</span>
+            render: (item) => <span className="font-mono font-black text-rose-600">Rp {Number(item.total_biaya || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'METODE',
@@ -1448,7 +1448,7 @@ const KondisiBTT = () => {
                                 <p><strong>Cabang Berwenang:</strong> ${item.cabang_berwenang || '-'}</p>
                                 <p><strong>Penerima:</strong> ${item.penerima} - ${item.kota_tujuan}</p>
                                 <p><strong>Muatan:</strong> ${item.koli} Koli / ${item.berat} Kg</p>
-                                <p><strong>Total Biaya:</strong> Rp ${Number(item.total_biaya || 0).toLocaleString('id-ID')}</p>
+                                <p><strong>Total Biaya:</strong> Rp ${Number(item.total_biaya || 0).toLocaleString('en-US')}</p>
                                 <p><strong>Metode Bayar:</strong> ${item.metode_bayar}</p>
                                 <p><strong>Status Invoice:</strong> ${item.no_invoice !== '-' ? item.no_invoice : 'Belum dibuatkan faktur'}</p>
                                 <p><strong>Status Lunas:</strong> ${item.terbayar_yn === 'Y' ? 'Sudah Lunas' : 'Belum Lunas'}</p>

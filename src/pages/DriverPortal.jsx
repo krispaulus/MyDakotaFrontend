@@ -514,7 +514,7 @@ const DriverPortal = () => {
                                             {Number(resi.nominal_cod) > 0 && (
                                                 <div className="pt-1">
                                                     <span className="px-2.5 py-1 bg-rose-100 text-rose-800 rounded-lg font-mono text-[11px] font-bold">
-                                                        COD Rp {Number(resi.nominal_cod).toLocaleString('id-ID')}
+                                                        COD Rp {Number(resi.nominal_cod).toLocaleString('en-US')}
                                                     </span>
                                                 </div>
                                             )}

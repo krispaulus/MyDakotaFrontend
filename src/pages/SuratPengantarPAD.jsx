@@ -506,20 +506,20 @@ const SuratPengantarPAD = () => {
                                     
                                     <td>${r.pengirim || '-'}</td>
                                     <td>${r.penerima || '-'}</td>
-                                    <td align="right">${Number(r.koli || 0).toLocaleString('id-ID')}</td>
-                                    <td align="right">${Number(r.berat_asli || 0).toLocaleString('id-ID')}</td>
-                                    <td align="right">${Number(r.berat_vol || 0).toLocaleString('id-ID')}</td>
-                                    <td align="right">${Number(r.harga_kirim || 0).toLocaleString('id-ID')}</td>
+                                    <td align="right">${Number(r.koli || 0).toLocaleString('en-US')}</td>
+                                    <td align="right">${Number(r.berat_asli || 0).toLocaleString('en-US')}</td>
+                                    <td align="right">${Number(r.berat_vol || 0).toLocaleString('en-US')}</td>
+                                    <td align="right">${Number(r.harga_kirim || 0).toLocaleString('en-US')}</td>
                                 </tr>
                             `).join('')}
                         </tbody>
                         <tfoot>
                             <tr>
                                 <td colspan="4" align="right">TOTAL (${items.length} BTT) :</td>
-                                <td align="right">${totKoli.toLocaleString('id-ID')}</td>
-                                <td align="right">${totBeratAsli.toLocaleString('id-ID')}</td>
-                                <td align="right">${totBeratVol.toLocaleString('id-ID')}</td>
-                                <td align="right">${totHarga.toLocaleString('id-ID')}</td>
+                                <td align="right">${totKoli.toLocaleString('en-US')}</td>
+                                <td align="right">${totBeratAsli.toLocaleString('en-US')}</td>
+                                <td align="right">${totBeratVol.toLocaleString('en-US')}</td>
+                                <td align="right">${totHarga.toLocaleString('en-US')}</td>
                             </tr>
                         </tfoot>
                     </table>

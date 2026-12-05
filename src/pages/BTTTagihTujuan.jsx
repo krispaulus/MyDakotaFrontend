@@ -359,7 +359,7 @@ const BTTTagihTujuan = () => {
                     </td>
                     <td style="border: 1px solid #333; padding: 5px;">${item.no_surat_jalan || '-'}</td>
                     <td style="border: 1px solid #333; padding: 5px; text-align: center;">${koli} Koli / ${berat} Kg</td>
-                    <td style="border: 1px solid #333; padding: 5px; text-align: right; font-weight: bold;">Rp ${tagih.toLocaleString('id-ID')}</td>
+                    <td style="border: 1px solid #333; padding: 5px; text-align: right; font-weight: bold;">Rp ${tagih.toLocaleString('en-US')}</td>
                     <td style="border: 1px solid #333; padding: 5px; text-align: center; font-weight: bold; color: ${isLunas ? '#059669' : '#d97706'};">
                         ${isLunas ? 'LUNAS' : 'BELUM'}
                     </td>
@@ -455,7 +455,7 @@ const BTTTagihTujuan = () => {
                         <tr style="background-color: #f1f5f9; font-weight: bold; font-size: 10px; font-family: monospace;">
                             <td colspan="7" style="border: 1px solid #475569; padding: 6px; text-align: center;">TOTAL (${data.length} RESI) :</td>
                             <td style="border: 1px solid #475569; padding: 6px; text-align: center;">${totalKoliAll} Koli / ${totalBeratAll} Kg</td>
-                            <td style="border: 1px solid #475569; padding: 6px; text-align: right; font-weight: 900; color: #e11d48;">Rp ${totalTagihAll.toLocaleString('id-ID')}</td>
+                            <td style="border: 1px solid #475569; padding: 6px; text-align: right; font-weight: 900; color: #e11d48;">Rp ${totalTagihAll.toLocaleString('en-US')}</td>
                             <td style="border: 1px solid #475569; padding: 6px; text-align: center;">-</td>
                         </tr>
                     </tfoot>
@@ -569,7 +569,7 @@ const BTTTagihTujuan = () => {
         {
             header: 'BIAYA TAGIH',
             accessor: 'total_tagih',
-            render: (item) => <span className="font-mono font-black text-rose-600">Rp {Number(item.total_tagih || 0).toLocaleString('id-ID')}</span>
+            render: (item) => <span className="font-mono font-black text-rose-600">Rp {Number(item.total_tagih || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'STATUS LUNAS',
@@ -629,7 +629,7 @@ const BTTTagihTujuan = () => {
                                 <div className="space-y-1">
                                     <div><span className="font-bold text-slate-500">DITAGIHKAN KEPADA:</span> <span className="font-black text-slate-900">{item.cust_tagih_name || item.asal_cust_nama}</span></div>
                                     <div><span className="font-bold text-slate-500">ISI MUATAN:</span> <span>{item.nama_barang || '-'}</span> ({item.jml_unit} Koli / {item.berat} Kg)</div>
-                                    <div><span className="font-bold text-slate-500">BIAYA TAGIH:</span> <span className="font-mono font-black text-rose-600">Rp {Number(item.total_tagih || 0).toLocaleString('id-ID')}</span></div>
+                                    <div><span className="font-bold text-slate-500">BIAYA TAGIH:</span> <span className="font-mono font-black text-rose-600">Rp {Number(item.total_tagih || 0).toLocaleString('en-US')}</span></div>
                                 </div>
                             </div>
                         </div>
@@ -703,7 +703,7 @@ const BTTTagihTujuan = () => {
                         </div>
                         <div>
                             <span className="text-sky-900 font-bold block mb-0.5">TOTAL TAGIHAN :</span>
-                            <span className="font-mono font-black text-rose-600 text-sm">Rp {Number(selectedBTT.total_tagih || 0).toLocaleString('id-ID')}</span>
+                            <span className="font-mono font-black text-rose-600 text-sm">Rp {Number(selectedBTT.total_tagih || 0).toLocaleString('en-US')}</span>
                         </div>
                         <div className="md:col-span-4 pt-2 border-t border-sky-200">
                             <span className="text-[11px] font-bold text-rose-700 italic block">

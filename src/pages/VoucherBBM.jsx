@@ -112,12 +112,12 @@ const VoucherBBM = () => {
         {
             header: 'LITER',
             accessor: 'liter',
-            render: (i) => <span className="font-black text-blue-700">{(Number(i.liter) || 0).toLocaleString('id-ID')} L</span>
+            render: (i) => <span className="font-black text-blue-700">{(Number(i.liter) || 0).toLocaleString('en-US')} L</span>
         },
         {
             header: 'HARGA',
             accessor: 'harga',
-            render: (i) => <span className="font-bold text-emerald-700">Rp {(Number(i.harga) || 0).toLocaleString('id-ID')}</span>
+            render: (i) => <span className="font-bold text-emerald-700">Rp {(Number(i.harga) || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'AKTIF',
@@ -232,11 +232,11 @@ const VoucherBBM = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs flex justify-between items-center">
                     <div className="text-xs font-bold text-slate-400 uppercase">TOTAL LITER BBM</div>
-                    <div className="text-lg font-black text-indigo-600">{totalLiter.toLocaleString('id-ID')} Liter</div>
+                    <div className="text-lg font-black text-indigo-600">{totalLiter.toLocaleString('en-US')} Liter</div>
                 </div>
                 <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs flex justify-between items-center">
                     <div className="text-xs font-bold text-slate-400 uppercase">TOTAL BIAYA BBM (RP)</div>
-                    <div className="text-lg font-black text-emerald-600">Rp {totalHarga.toLocaleString('id-ID')}</div>
+                    <div className="text-lg font-black text-emerald-600">Rp {totalHarga.toLocaleString('en-US')}</div>
                 </div>
             </div>
 

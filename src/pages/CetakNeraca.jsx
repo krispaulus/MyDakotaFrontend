@@ -275,7 +275,7 @@ const CetakNeraca = () => {
                                             <td className="p-3 font-mono font-bold text-blue-700">{item.ca_id}</td>
                                             <td className="p-3 uppercase">{item.ca_name}</td>
                                             <td className="p-3 text-right font-bold text-slate-900">
-                                                {(Number(item.saldo_akhir) || 0).toLocaleString('id-ID')}
+                                                {(Number(item.saldo_akhir) || 0).toLocaleString('en-US')}
                                             </td>
                                         </tr>
                                     ))
@@ -285,7 +285,7 @@ const CetakNeraca = () => {
                                 <tr>
                                     <td colSpan="2" className="p-3 text-right uppercase">TOTAL AKTIVA:</td>
                                     <td className="p-3 text-right text-blue-700 text-sm">
-                                        Rp {(reportData.totalAktiva || 0).toLocaleString('id-ID')}
+                                        Rp {(reportData.totalAktiva || 0).toLocaleString('en-US')}
                                     </td>
                                 </tr>
                             </tfoot>
@@ -316,7 +316,7 @@ const CetakNeraca = () => {
                                             <td className="p-3 font-mono font-bold text-emerald-700">{item.ca_id}</td>
                                             <td className="p-3 uppercase">{item.ca_name}</td>
                                             <td className="p-3 text-right font-bold text-slate-900">
-                                                {(Number(item.saldo_akhir) || 0).toLocaleString('id-ID')}
+                                                {(Number(item.saldo_akhir) || 0).toLocaleString('en-US')}
                                             </td>
                                         </tr>
                                     ))
@@ -326,7 +326,7 @@ const CetakNeraca = () => {
                                 <tr>
                                     <td colSpan="2" className="p-3 text-right uppercase">TOTAL PASIVA:</td>
                                     <td className="p-3 text-right text-emerald-700 text-sm">
-                                        Rp {(reportData.totalPasiva || 0).toLocaleString('id-ID')}
+                                        Rp {(reportData.totalPasiva || 0).toLocaleString('en-US')}
                                     </td>
                                 </tr>
                             </tfoot>

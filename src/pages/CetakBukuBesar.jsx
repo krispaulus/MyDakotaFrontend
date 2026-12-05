@@ -59,7 +59,7 @@ const CetakBukuBesar = () => {
     }, []);
 
     const formatRp = (val) =>
-        (Number(val) || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        (Number(val) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     // Live Search COA Awal
     const handleSearchCoaA = async (val) => {

@@ -261,7 +261,7 @@ const CetakRugiLaba = () => {
                 <div className="text-right">
                     <span className="text-xs font-bold uppercase block opacity-75">TOTAL LABA / RUGI BERSIH</span>
                     <span className="text-2xl font-black font-mono">
-                        Rp {(reportData.labaRugiBersih || 0).toLocaleString('id-ID')}
+                        Rp {(reportData.labaRugiBersih || 0).toLocaleString('en-US')}
                     </span>
                 </div>
             </div>
@@ -292,7 +292,7 @@ const CetakRugiLaba = () => {
                                         <td className="p-3 font-mono font-bold text-emerald-700">{item.ca_id}</td>
                                         <td className="p-3 uppercase">{item.ca_name}</td>
                                         <td className="p-3 text-right font-bold text-slate-900">
-                                            {(Number(item.saldo_akhir) || 0).toLocaleString('id-ID')}
+                                            {(Number(item.saldo_akhir) || 0).toLocaleString('en-US')}
                                         </td>
                                     </tr>
                                 ))
@@ -302,7 +302,7 @@ const CetakRugiLaba = () => {
                             <tr>
                                 <td colSpan="2" className="p-3 text-right uppercase">TOTAL PENDAPATAN:</td>
                                 <td className="p-3 text-right text-emerald-700 text-sm">
-                                    Rp {(reportData.totalPendapatan || 0).toLocaleString('id-ID')}
+                                    Rp {(reportData.totalPendapatan || 0).toLocaleString('en-US')}
                                 </td>
                             </tr>
                         </tfoot>
@@ -333,7 +333,7 @@ const CetakRugiLaba = () => {
                                         <td className="p-3 font-mono font-bold text-rose-700">{item.ca_id}</td>
                                         <td className="p-3 uppercase">{item.ca_name}</td>
                                         <td className="p-3 text-right font-bold text-slate-900">
-                                            {(Number(item.saldo_akhir) || 0).toLocaleString('id-ID')}
+                                            {(Number(item.saldo_akhir) || 0).toLocaleString('en-US')}
                                         </td>
                                     </tr>
                                 ))
@@ -343,7 +343,7 @@ const CetakRugiLaba = () => {
                             <tr>
                                 <td colSpan="2" className="p-3 text-right uppercase">TOTAL BEBAN:</td>
                                 <td className="p-3 text-right text-rose-700 text-sm">
-                                    Rp {(reportData.totalBeban || 0).toLocaleString('id-ID')}
+                                    Rp {(reportData.totalBeban || 0).toLocaleString('en-US')}
                                 </td>
                             </tr>
                         </tfoot>

@@ -52,7 +52,7 @@ const CetakNeracaSaldo = () => {
         is_balanced: true
     });
 
-    const formatNum = (val) => (Number(val) || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 });
+    const formatNum = (val) => (Number(val) || 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
 
     useEffect(() => {
         const fetchCabang = async () => {

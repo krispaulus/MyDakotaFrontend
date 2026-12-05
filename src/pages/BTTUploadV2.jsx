@@ -321,7 +321,7 @@ export default function BTTUploadV2({ isDarkMode = false }) {
                                         <td className="p-3 text-center font-bold text-slate-700">{row.service || "R"}</td>
                                         {(tipe === "2" || tipe === "3") && (
                                             <td className="p-3 text-right font-mono font-bold text-emerald-700">
-                                                Rp {Number(row.harga || 0).toLocaleString('id-ID')}
+                                                Rp {Number(row.harga || 0).toLocaleString('en-US')}
                                             </td>
                                         )}
                                         <td className="p-3 uppercase font-mono text-slate-600">{row.req_invoice || "-"}</td>

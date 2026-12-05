@@ -211,7 +211,7 @@ const SaldoAwalPiutang = () => {
             accessor: 'sa_awal',
             render: (item) => (
                 <span className="font-mono font-black text-emerald-600 dark:text-emerald-400">
-                    Rp {Number(item.sa_awal || 0).toLocaleString('id-ID')}
+                    Rp {Number(item.sa_awal || 0).toLocaleString('en-US')}
                 </span>
             )
         }

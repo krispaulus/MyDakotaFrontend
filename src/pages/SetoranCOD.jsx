@@ -306,7 +306,7 @@ const SetoranCOD = () => {
         {
             header: 'TOTAL SETORAN (RP)',
             accessor: 'total_nilai',
-            render: (item) => <span className="font-mono font-bold text-emerald-600">Rp {(item.total_nilai || 0).toLocaleString('id-ID')}</span>
+            render: (item) => <span className="font-mono font-bold text-emerald-600">Rp {(item.total_nilai || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'PEMBUAT',
@@ -459,7 +459,7 @@ const SetoranCOD = () => {
                                         <option value="">-- Pilih Nomor BTT --</option>
                                         {bttOptions.map((btt, bIdx) => (
                                             <option key={bIdx} value={btt.btt_no}>
-                                                {btt.btt_no} - {btt.penerima} (Rp {btt.nominal_cod.toLocaleString('id-ID')})
+                                                {btt.btt_no} - {btt.penerima} (Rp {btt.nominal_cod.toLocaleString('en-US')})
                                             </option>
                                         ))}
                                         {item.codd_bttid && !bttOptions.some(b => b.btt_no === item.codd_bttid) && (
@@ -493,7 +493,7 @@ const SetoranCOD = () => {
                             <div className="bg-emerald-50 border border-emerald-200 px-4 py-2 rounded-xl text-right">
                                 <span className="text-[10px] font-bold text-emerald-700 uppercase block">GRAND TOTAL SETORAN COD</span>
                                 <span className="text-lg font-black font-mono text-emerald-600">
-                                    Rp {calculateGrandTotal().toLocaleString('id-ID')}
+                                    Rp {calculateGrandTotal().toLocaleString('en-US')}
                                 </span>
                             </div>
                         </div>

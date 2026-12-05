@@ -118,7 +118,7 @@ const RevisiBTTAPL = () => {
 
         const confirm = await Swal.fire({
             title: 'Simpan Revisi Harga BTT?',
-            html: `Apakah Anda yakin ingin memperbarui tarif resi <b>${bttDetail.btt_id}</b>?<br/>Harga Baru: <b>Rp ${Number(formData.harga_baru).toLocaleString('id-ID')}</b>`,
+            html: `Apakah Anda yakin ingin memperbarui tarif resi <b>${bttDetail.btt_id}</b>?<br/>Harga Baru: <b>Rp ${Number(formData.harga_baru).toLocaleString('en-US')}</b>`,
             icon: 'question',
             showCancelButton: true,
             confirmButtonColor: '#2563eb',
@@ -182,17 +182,17 @@ const RevisiBTTAPL = () => {
         {
             header: 'ONGKIR LAMA',
             accessor: 'harga_lama',
-            render: (item) => <span className="font-mono text-slate-500 line-through">Rp {Number(item.harga_lama || 0).toLocaleString('id-ID')}</span>
+            render: (item) => <span className="font-mono text-slate-500 line-through">Rp {Number(item.harga_lama || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'ONGKIR BARU',
             accessor: 'harga_baru',
-            render: (item) => <span className="font-mono font-black text-emerald-600 dark:text-emerald-400">Rp {Number(item.harga_baru || 0).toLocaleString('id-ID')}</span>
+            render: (item) => <span className="font-mono font-black text-emerald-600 dark:text-emerald-400">Rp {Number(item.harga_baru || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'PENERUS BARU',
             accessor: 'penerus_baru',
-            render: (item) => <span style={{ color: isDarkMode ? '#FFFFFF' : '#000000' }} className="font-mono font-bold">Rp {Number(item.penerus_baru || 0).toLocaleString('id-ID')}</span>
+            render: (item) => <span style={{ color: isDarkMode ? '#FFFFFF' : '#000000' }} className="font-mono font-bold">Rp {Number(item.penerus_baru || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'ALASAN REVISI',
@@ -324,7 +324,7 @@ const RevisiBTTAPL = () => {
                                     }`}
                             />
                             <span className="text-[10px] text-slate-500 mt-1 block">
-                                Nominal Lama: Rp {Number(bttDetail.harga_pokok).toLocaleString('id-ID')}
+                                Nominal Lama: Rp {Number(bttDetail.harga_pokok).toLocaleString('en-US')}
                             </span>
                         </div>
 
@@ -340,7 +340,7 @@ const RevisiBTTAPL = () => {
                                     }`}
                             />
                             <span className="text-[10px] text-slate-500 mt-1 block">
-                                Nominal Lama: Rp {Number(bttDetail.biaya_penerus).toLocaleString('id-ID')}
+                                Nominal Lama: Rp {Number(bttDetail.biaya_penerus).toLocaleString('en-US')}
                             </span>
                         </div>
 
@@ -349,10 +349,10 @@ const RevisiBTTAPL = () => {
                                 TOTAL SETELAH REVISI :
                             </label>
                             <div className="p-2.5 rounded-xl font-mono font-black text-base bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 border border-emerald-300">
-                                Rp {hitungTotalBaru().toLocaleString('id-ID')}
+                                Rp {hitungTotalBaru().toLocaleString('en-US')}
                             </div>
                             <span className="text-[10px] text-slate-500 mt-1 block">
-                                (Termasuk Packing: Rp {Number(bttDetail.biaya_packing).toLocaleString('id-ID')} & Asuransi: Rp {Number(bttDetail.biaya_asuransi).toLocaleString('id-ID')})
+                                (Termasuk Packing: Rp {Number(bttDetail.biaya_packing).toLocaleString('en-US')} & Asuransi: Rp {Number(bttDetail.biaya_asuransi).toLocaleString('en-US')})
                             </span>
                         </div>
                     </div>

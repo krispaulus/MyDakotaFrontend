@@ -186,7 +186,7 @@ const Asuransi = () => {
         {
             header: 'BIAYA ASURANSI (PREMI)',
             accessor: 'totalbiaya',
-            render: (item) => <span className="font-mono font-black text-right block text-emerald-700">Rp {Math.round(item.totalbiaya || 0).toLocaleString('id-ID')}</span>
+            render: (item) => <span className="font-mono font-black text-right block text-emerald-700">Rp {Math.round(item.totalbiaya || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'JENIS BARANG',
@@ -213,8 +213,8 @@ const Asuransi = () => {
             accessor: 'asuransi_bayaryn',
             render: (item) => (
                 <span className={`inline-block px-2 py-0.5 rounded font-black text-xs border ${item.asuransi_bayaryn === 'Y'
-                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                        : 'bg-rose-100 text-rose-800 border-rose-300'
+                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                    : 'bg-rose-100 text-rose-800 border-rose-300'
                     }`}>
                     {item.asuransi_bayaryn === 'Y' ? 'Sudah' : 'Belum'}
                 </span>
@@ -351,7 +351,7 @@ const Asuransi = () => {
                 </div>
                 <div className="bg-white p-4 rounded-2xl border border-slate-300 shadow-sm">
                     <span className="text-xs font-black text-slate-900 uppercase tracking-wider block mb-1">TOTAL PREMI TERKUMPUL</span>
-                    <span className="text-2xl font-black font-mono text-emerald-700">Rp {Math.round(totalPremi).toLocaleString('id-ID')}</span>
+                    <span className="text-2xl font-black font-mono text-emerald-700">Rp {Math.round(totalPremi).toLocaleString('en-US')}</span>
                 </div>
                 <div className="bg-white p-4 rounded-2xl border border-slate-300 shadow-sm">
                     <span className="text-xs font-black text-slate-900 uppercase tracking-wider block mb-1">SUDAH LUNAS PREMI</span>

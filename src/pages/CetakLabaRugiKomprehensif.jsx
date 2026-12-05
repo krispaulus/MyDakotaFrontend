@@ -203,7 +203,7 @@ const CetakLabaRugiKomprehensif = () => {
                 <div className="text-right">
                     <span className="text-xs font-bold uppercase block opacity-75">TOTAL LABA BERSIH</span>
                     <span className="text-2xl font-black font-mono">
-                        Rp {(reportData.labaBersihNow || 0).toLocaleString('id-ID')}
+                        Rp {(reportData.labaBersihNow || 0).toLocaleString('en-US')}
                     </span>
                 </div>
             </div>
@@ -232,11 +232,11 @@ const CetakLabaRugiKomprehensif = () => {
                                     <td className="p-3 font-mono font-bold text-emerald-700">{item.ca_id}</td>
                                     <td className="p-3 uppercase">{item.ca_name}</td>
                                     <td className="p-3 text-right font-bold text-slate-900">
-                                        {(Number(item.saldo_now) || 0).toLocaleString('id-ID')}
+                                        {(Number(item.saldo_now) || 0).toLocaleString('en-US')}
                                     </td>
                                     {filterParams.komparasi === 'Y' && (
                                         <td className="p-3 text-right font-bold text-slate-500">
-                                            {(Number(item.saldo_lalu) || 0).toLocaleString('id-ID')}
+                                            {(Number(item.saldo_lalu) || 0).toLocaleString('en-US')}
                                         </td>
                                     )}
                                 </tr>
@@ -246,11 +246,11 @@ const CetakLabaRugiKomprehensif = () => {
                             <tr>
                                 <td colSpan="2" className="p-3 text-right uppercase">TOTAL PENDAPATAN:</td>
                                 <td className="p-3 text-right text-emerald-700 text-sm">
-                                    Rp {(reportData.totalPendapatanNow || 0).toLocaleString('id-ID')}
+                                    Rp {(reportData.totalPendapatanNow || 0).toLocaleString('en-US')}
                                 </td>
                                 {filterParams.komparasi === 'Y' && (
                                     <td className="p-3 text-right text-slate-500 text-sm">
-                                        Rp {(reportData.totalPendapatanLalu || 0).toLocaleString('id-ID')}
+                                        Rp {(reportData.totalPendapatanLalu || 0).toLocaleString('en-US')}
                                     </td>
                                 )}
                             </tr>
@@ -280,11 +280,11 @@ const CetakLabaRugiKomprehensif = () => {
                                     <td className="p-3 font-mono font-bold text-sky-600">{item.ca_id}</td>
                                     <td className="p-3 uppercase">{item.ca_name}</td>
                                     <td className="p-3 text-right font-bold text-slate-900">
-                                        {(Number(item.saldo_now) || 0).toLocaleString('id-ID')}
+                                        {(Number(item.saldo_now) || 0).toLocaleString('en-US')}
                                     </td>
                                     {filterParams.komparasi === 'Y' && (
                                         <td className="p-3 text-right font-bold text-slate-500">
-                                            {(Number(item.saldo_lalu) || 0).toLocaleString('id-ID')}
+                                            {(Number(item.saldo_lalu) || 0).toLocaleString('en-US')}
                                         </td>
                                     )}
                                 </tr>
@@ -294,11 +294,11 @@ const CetakLabaRugiKomprehensif = () => {
                             <tr>
                                 <td colSpan="2" className="p-3 text-right uppercase">TOTAL BEBAN:</td>
                                 <td className="p-3 text-right text-sky-600 text-sm">
-                                    Rp {(reportData.totalBebanNow || 0).toLocaleString('id-ID')}
+                                    Rp {(reportData.totalBebanNow || 0).toLocaleString('en-US')}
                                 </td>
                                 {filterParams.komparasi === 'Y' && (
                                     <td className="p-3 text-right text-slate-500 text-sm">
-                                        Rp {(reportData.totalBebanLalu || 0).toLocaleString('id-ID')}
+                                        Rp {(reportData.totalBebanLalu || 0).toLocaleString('en-US')}
                                     </td>
                                 )}
                             </tr>

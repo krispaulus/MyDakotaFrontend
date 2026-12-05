@@ -155,7 +155,7 @@ const AgingHutang = () => {
             accessor: 'nilai_total',
             render: (item) => (
                 <span className="font-mono font-bold text-xs">
-                    Rp {Number(item.nilai_total || 0).toLocaleString('id-ID')}
+                    Rp {Number(item.nilai_total || 0).toLocaleString('en-US')}
                 </span>
             )
         },
@@ -164,7 +164,7 @@ const AgingHutang = () => {
             accessor: 'aging_0',
             render: (item) => (
                 <span className={`font-mono text-xs font-bold ${item.aging_0 > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'}`}>
-                    {item.aging_0 > 0 ? `Rp ${Number(item.aging_0).toLocaleString('id-ID')}` : '0'}
+                    {item.aging_0 > 0 ? `Rp ${Number(item.aging_0).toLocaleString('en-US')}` : '0'}
                 </span>
             )
         },
@@ -173,7 +173,7 @@ const AgingHutang = () => {
             accessor: 'aging_30',
             render: (item) => (
                 <span className={`font-mono text-xs font-bold ${item.aging_30 > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}`}>
-                    {item.aging_30 > 0 ? `Rp ${Number(item.aging_30).toLocaleString('id-ID')}` : '0'}
+                    {item.aging_30 > 0 ? `Rp ${Number(item.aging_30).toLocaleString('en-US')}` : '0'}
                 </span>
             )
         },
@@ -182,7 +182,7 @@ const AgingHutang = () => {
             accessor: 'aging_60',
             render: (item) => (
                 <span className={`font-mono text-xs font-bold ${item.aging_60 > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-slate-400'}`}>
-                    {item.aging_60 > 0 ? `Rp ${Number(item.aging_60).toLocaleString('id-ID')}` : '0'}
+                    {item.aging_60 > 0 ? `Rp ${Number(item.aging_60).toLocaleString('en-US')}` : '0'}
                 </span>
             )
         },
@@ -193,7 +193,7 @@ const AgingHutang = () => {
                 const over60 = Number(item.aging_90 || 0) + Number(item.aging_180 || 0) + Number(item.aging_360 || 0) + Number(item.aging_over_360 || 0);
                 return (
                     <span className={`font-mono text-xs font-bold ${over60 > 0 ? 'text-red-600 dark:text-red-400' : 'text-slate-400'}`}>
-                        {over60 > 0 ? `Rp ${over60.toLocaleString('id-ID')}` : '0'}
+                        {over60 > 0 ? `Rp ${over60.toLocaleString('en-US')}` : '0'}
                     </span>
                 );
             }
@@ -213,7 +213,7 @@ const AgingHutang = () => {
             accessor: 'sisa_hutang',
             render: (item) => (
                 <span className="font-mono font-black text-xs text-rose-600 dark:text-rose-400">
-                    Rp {Number(item.sisa_hutang || 0).toLocaleString('id-ID')}
+                    Rp {Number(item.sisa_hutang || 0).toLocaleString('en-US')}
                 </span>
             )
         }
@@ -266,10 +266,10 @@ const AgingHutang = () => {
                                     value={filterState.endDate}
                                     onChange={(e) => setFilterState(p => ({ ...p, endDate: e.target.value }))}
                                     className={`w-full p-2 border rounded-xl font-mono text-xs outline-none transition ${filterState.bypassTanggal
-                                            ? 'bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed'
-                                            : isDarkMode
-                                                ? 'bg-gray-900 border-gray-600 text-white'
-                                                : 'bg-white border-slate-300 text-slate-900 shadow-2xs'
+                                        ? 'bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed'
+                                        : isDarkMode
+                                            ? 'bg-gray-900 border-gray-600 text-white'
+                                            : 'bg-white border-slate-300 text-slate-900 shadow-2xs'
                                         }`}
                                 />
                             </div>
@@ -339,31 +339,31 @@ const AgingHutang = () => {
                 <div className={`p-4 rounded-xl border ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-slate-200'}`}>
                     <span className="text-[10px] font-bold text-slate-400 uppercase">Total Tagihan</span>
                     <p className="text-sm font-black text-slate-800 dark:text-white font-mono mt-1">
-                        Rp {totals.nilai.toLocaleString('id-ID')}
+                        Rp {totals.nilai.toLocaleString('en-US')}
                     </p>
                 </div>
                 <div className={`p-4 rounded-xl border ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-slate-200'}`}>
                     <span className="text-[10px] font-bold text-emerald-500 uppercase">Current (0 Hari)</span>
                     <p className="text-sm font-black text-emerald-600 dark:text-emerald-400 font-mono mt-1">
-                        Rp {totals.aging0.toLocaleString('id-ID')}
+                        Rp {totals.aging0.toLocaleString('en-US')}
                     </p>
                 </div>
                 <div className={`p-4 rounded-xl border ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-slate-200'}`}>
                     <span className="text-[10px] font-bold text-amber-500 uppercase">1 - 30 Hari</span>
                     <p className="text-sm font-black text-amber-600 dark:text-amber-400 font-mono mt-1">
-                        Rp {totals.aging30.toLocaleString('id-ID')}
+                        Rp {totals.aging30.toLocaleString('en-US')}
                     </p>
                 </div>
                 <div className={`p-4 rounded-xl border ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-slate-200'}`}>
                     <span className="text-[10px] font-bold text-orange-500 uppercase">31 - 60 Hari</span>
                     <p className="text-sm font-black text-orange-600 dark:text-orange-400 font-mono mt-1">
-                        Rp {totals.aging60.toLocaleString('id-ID')}
+                        Rp {totals.aging60.toLocaleString('en-US')}
                     </p>
                 </div>
                 <div className={`p-4 rounded-xl border ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-slate-200'}`}>
                     <span className="text-[10px] font-bold text-rose-500 uppercase">Sisa Hutang Outstanding</span>
                     <p className="text-sm font-black text-rose-600 dark:text-rose-400 font-mono mt-1">
-                        Rp {totals.sisa.toLocaleString('id-ID')}
+                        Rp {totals.sisa.toLocaleString('en-US')}
                     </p>
                 </div>
             </div>

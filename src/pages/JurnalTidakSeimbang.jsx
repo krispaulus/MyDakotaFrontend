@@ -281,12 +281,12 @@ const JurnalTidakSeimbang = () => {
         {
             header: 'DEBET',
             accessor: 'debet',
-            render: (i) => <span className="font-bold text-blue-700">Rp {(Number(i.debet) || 0).toLocaleString('id-ID')}</span>
+            render: (i) => <span className="font-bold text-blue-700">Rp {(Number(i.debet) || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'KREDIT',
             accessor: 'kredit',
-            render: (i) => <span className="font-bold text-slate-800">Rp {(Number(i.kredit) || 0).toLocaleString('id-ID')}</span>
+            render: (i) => <span className="font-bold text-slate-800">Rp {(Number(i.kredit) || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'SELISIH',
@@ -295,7 +295,7 @@ const JurnalTidakSeimbang = () => {
                 const diff = Number(i.selisih) || 0;
                 return (
                     <span className={`font-black ${diff !== 0 ? 'text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200' : 'text-slate-500'}`}>
-                        Rp {diff.toLocaleString('id-ID')}
+                        Rp {diff.toLocaleString('en-US')}
                     </span>
                 );
             }

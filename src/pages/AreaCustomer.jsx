@@ -421,7 +421,7 @@ const AreaCustomer = () => {
             accessor: 'bttt_tagihtujuan',
             render: (item) => (
                 <span className="font-bold text-emerald-700 text-[11px] whitespace-nowrap">
-                    {item.bttt_tagihtujuan > 0 ? `Rp${Number(item.bttt_tagihtujuan).toLocaleString('id-ID')}` : '-'}
+                    {item.bttt_tagihtujuan > 0 ? `Rp${Number(item.bttt_tagihtujuan).toLocaleString('en-US')}` : '-'}
                 </span>
             )
         },

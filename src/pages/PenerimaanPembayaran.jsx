@@ -219,7 +219,7 @@ const PenerimaanPembayaran = () => {
                                     <td class="text-center font-mono">${item.trecth_tanggal_str || item.trecth_tanggal || '-'}</td>
                                     <td style="text-transform: uppercase;">${item.trecth_custname || '-'}</td>
                                     <td class="text-right font-mono">
-                                        ${Number(item.jbayar || item.trecth_total || 0).toLocaleString('id-ID')}
+                                        ${Number(item.jbayar || item.trecth_total || 0).toLocaleString('en-US')}
                                     </td>
                                     <td>${item.trecth_keterangan || '-'}</td>
                                 </tr>
@@ -228,7 +228,7 @@ const PenerimaanPembayaran = () => {
                         <tfoot>
                             <tr class="row-total">
                                 <td colspan="3" class="text-right" style="padding-right: 12px;"><b>TOTAL KESELURUHAN</b></td>
-                                <td class="text-right font-mono"><b>${grandTotal.toLocaleString('id-ID')}</b></td>
+                                <td class="text-right font-mono"><b>${grandTotal.toLocaleString('en-US')}</b></td>
                                 <td></td>
                             </tr>
                         </tfoot>
@@ -678,7 +678,7 @@ const PenerimaanPembayaran = () => {
         if (Math.abs(selisihPembayaran) > 0.01) {
             Swal.fire({
                 title: 'Transaksi Selisih!',
-                text: `Transaksi masih memiliki selisih sebesar Rp ${Math.abs(selisihPembayaran).toLocaleString('id-ID')}. Mohon seimbangkan terlebih dahulu!`,
+                text: `Transaksi masih memiliki selisih sebesar Rp ${Math.abs(selisihPembayaran).toLocaleString('en-US')}. Mohon seimbangkan terlebih dahulu!`,
                 icon: 'warning',
                 confirmButtonColor: '#e11d48'
             });
@@ -777,7 +777,7 @@ const PenerimaanPembayaran = () => {
             accessor: 'jbayar',
             render: (item) => (
                 <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                    Rp {Number(item.jbayar || item.trecth_total || 0).toLocaleString('id-ID')}
+                    Rp {Number(item.jbayar || item.trecth_total || 0).toLocaleString('en-US')}
                 </span>
             )
         },
@@ -1081,7 +1081,7 @@ const PenerimaanPembayaran = () => {
                                         <td class="font-mono">${p.trectd_nobg || '-'}</td>
                                         <td style="text-transform: uppercase;">${p.trectd_nmbank || '-'}</td>
                                         <td class="text-center font-mono">${p.trectd_tanggaljt ? p.trectd_tanggaljt.split('T')[0] : '-'}</td>
-                                        <td class="text-right font-mono font-bold">${Number(p.trectd_nilai || p.nilai || 0).toLocaleString('id-ID')}</td>
+                                        <td class="text-right font-mono font-bold">${Number(p.trectd_nilai || p.nilai || 0).toLocaleString('en-US')}</td>
                                     </tr>
                                 `).join('') : `
                                     <tr>
@@ -1092,7 +1092,7 @@ const PenerimaanPembayaran = () => {
                             <tfoot>
                                 <tr class="bg-total">
                                     <td colspan="5" class="text-right font-bold">TOTAL PEMBAYARAN CUSTOMER :</td>
-                                    <td class="text-right font-mono font-bold">Rp ${grandTotalBayar.toLocaleString('id-ID')}</td>
+                                    <td class="text-right font-mono font-bold">Rp ${grandTotalBayar.toLocaleString('en-US')}</td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -1114,7 +1114,7 @@ const PenerimaanPembayaran = () => {
                                         <td class="text-center font-mono">${idx + 1}</td>
                                         <td class="font-mono font-bold">${inv.trectdd_nofpum || inv.no_fpum || '-'}</td>
                                         <td class="text-center font-mono">${inv.trectdd_tgljt ? inv.trectdd_tgljt.split('T')[0] : '-'}</td>
-                                        <td class="text-right font-mono font-bold">${Number(inv.trectdd_jumlah || inv.jumlah || 0).toLocaleString('id-ID')}</td>
+                                        <td class="text-right font-mono font-bold">${Number(inv.trectdd_jumlah || inv.jumlah || 0).toLocaleString('en-US')}</td>
                                     </tr>
                                 `).join('') : `
                                     <tr>
@@ -1125,7 +1125,7 @@ const PenerimaanPembayaran = () => {
                             <tfoot>
                                 <tr class="bg-total">
                                     <td colspan="3" class="text-right font-bold">TOTAL PELUNASAN FAKTUR :</td>
-                                    <td class="text-right font-mono font-bold">Rp ${totalFaktur.toLocaleString('id-ID')}</td>
+                                    <td class="text-right font-mono font-bold">Rp ${totalFaktur.toLocaleString('en-US')}</td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -1150,14 +1150,14 @@ const PenerimaanPembayaran = () => {
                                             <td class="font-bold">${(h.thrd_kodelk || h.kodelk) === 'L' ? 'LEBIH BAYAR' : 'KURANG BAYAR'}</td>
                                             <td class="font-mono">${h.thrd_caid || h.caid || '-'} ${h.ca_name ? '(' + h.ca_name + ')' : ''}</td>
                                             <td>${h.thrd_keterangan || h.keterangan || '-'}</td>
-                                            <td class="text-right font-mono font-bold">${Number(h.thrd_jumlah || h.jumlah || 0).toLocaleString('id-ID')}</td>
+                                            <td class="text-right font-mono font-bold">${Number(h.thrd_jumlah || h.jumlah || 0).toLocaleString('en-US')}</td>
                                         </tr>
                                     `).join('')}
                                 </tbody>
                                 <tfoot>
                                     <tr class="bg-total">
-                                        <td colspan="4" class="text-right font-bold">TOTAL KURANG: Rp ${totalKurang.toLocaleString('id-ID')} \vert{} TOTAL LEBIH: Rp${totalLebih.toLocaleString('id-ID')}</td>
-                                        <td class="text-right font-mono font-bold">Rp ${(totalKurang + totalLebih).toLocaleString('id-ID')}</td>
+                                        <td colspan="4" class="text-right font-bold">TOTAL KURANG: Rp ${totalKurang.toLocaleString('en-US')} \vert{} TOTAL LEBIH: Rp${totalLebih.toLocaleString('en-US')}</td>
+                                        <td class="text-right font-mono font-bold">Rp ${(totalKurang + totalLebih).toLocaleString('en-US')}</td>
                                     </tr>
                                 </tfoot>
                             </table>
@@ -1394,23 +1394,23 @@ const PenerimaanPembayaran = () => {
                                     <td class="text-center font-mono">${item.tanggal}</td>
                                     <td class="font-bold">${item.cust_name}</td>
                                     <td class="font-mono">${item.cust_id}</td>
-                                    <td class="text-right font-mono">${Number(item.cash || 0).toLocaleString('id-ID')}</td>
-                                    <td class="text-right font-mono">${Number(item.bg || 0).toLocaleString('id-ID')}</td>
-                                    <td class="text-right font-mono">${Number(item.transfer || 0).toLocaleString('id-ID')}</td>
-                                    <td class="text-right font-mono">${Number(item.kurang || 0).toLocaleString('id-ID')}</td>
-                                    <td class="text-right font-mono">${Number(item.lebih || 0).toLocaleString('id-ID')}</td>
+                                    <td class="text-right font-mono">${Number(item.cash || 0).toLocaleString('en-US')}</td>
+                                    <td class="text-right font-mono">${Number(item.bg || 0).toLocaleString('en-US')}</td>
+                                    <td class="text-right font-mono">${Number(item.transfer || 0).toLocaleString('en-US')}</td>
+                                    <td class="text-right font-mono">${Number(item.kurang || 0).toLocaleString('en-US')}</td>
+                                    <td class="text-right font-mono">${Number(item.lebih || 0).toLocaleString('en-US')}</td>
                                     ${item.invoices && item.invoices.length > 0 ? `
                                         <td class="font-mono font-bold">${item.invoices[0].no_fpum}</td>
                                         <td class="text-center font-mono">${item.invoices[0].tanggal}</td>
-                                        <td class="text-right font-mono">${Number(item.invoices[0].btt || 0).toLocaleString('id-ID')}</td>
-                                        <td class="text-right font-mono">${Number(item.invoices[0].asuransi || 0).toLocaleString('id-ID')}</td>
-                                        <td class="text-right font-mono">${Number(item.invoices[0].tagihan || 0).toLocaleString('id-ID')}</td>
-                                        <td class="text-right font-mono font-bold">${Number(item.invoices[0].terbayar || 0).toLocaleString('id-ID')}</td>
+                                        <td class="text-right font-mono">${Number(item.invoices[0].btt || 0).toLocaleString('en-US')}</td>
+                                        <td class="text-right font-mono">${Number(item.invoices[0].asuransi || 0).toLocaleString('en-US')}</td>
+                                        <td class="text-right font-mono">${Number(item.invoices[0].tagihan || 0).toLocaleString('en-US')}</td>
+                                        <td class="text-right font-mono font-bold">${Number(item.invoices[0].terbayar || 0).toLocaleString('en-US')}</td>
                                     ` : `
                                         <td colspan="6" class="text-center" style="color:#888;">- Tidak Ada Rincian Faktur -</td>
                                     `}
-                                    <td class="text-right font-mono font-bold">${Number(item.total_kal_uang || 0).toLocaleString('id-ID')}</td>
-                                    <td class="text-right font-mono font-bold">${Number(item.total_kal_trans || 0).toLocaleString('id-ID')}</td>
+                                    <td class="text-right font-mono font-bold">${Number(item.total_kal_uang || 0).toLocaleString('en-US')}</td>
+                                    <td class="text-right font-mono font-bold">${Number(item.total_kal_trans || 0).toLocaleString('en-US')}</td>
                                 </tr>
 
                                 ${item.invoices && item.invoices.length > 0 ? item.invoices[0].sub_btts.map(b => `
@@ -1418,7 +1418,7 @@ const PenerimaanPembayaran = () => {
                                         <td colspan="10" style="border-top:none;border-bottom:none;"></td>
                                         <td class="sub-btt font-mono">${b.btt_id}</td>
                                         <td class="text-center font-mono" style="color:#666;">${b.tanggal}</td>
-                                        <td class="text-right font-mono" style="color:#666;">${Number(b.jumlah || 0).toLocaleString('id-ID')}</td>
+                                        <td class="text-right font-mono" style="color:#666;">${Number(b.jumlah || 0).toLocaleString('en-US')}</td>
                                         <td></td>
                                         <td></td>
                                         <td></td>
@@ -1431,10 +1431,10 @@ const PenerimaanPembayaran = () => {
                                         <td colspan="10" style="border-top:none;border-bottom:none;"></td>
                                         <td class="font-mono font-bold">${inv.no_fpum}</td>
                                         <td class="text-center font-mono">${inv.tanggal}</td>
-                                        <td class="text-right font-mono">${Number(inv.btt || 0).toLocaleString('id-ID')}</td>
-                                        <td class="text-right font-mono">${Number(inv.asuransi || 0).toLocaleString('id-ID')}</td>
-                                        <td class="text-right font-mono">${Number(inv.tagihan || 0).toLocaleString('id-ID')}</td>
-                                        <td class="text-right font-mono font-bold">${Number(inv.terbayar || 0).toLocaleString('id-ID')}</td>
+                                        <td class="text-right font-mono">${Number(inv.btt || 0).toLocaleString('en-US')}</td>
+                                        <td class="text-right font-mono">${Number(inv.asuransi || 0).toLocaleString('en-US')}</td>
+                                        <td class="text-right font-mono">${Number(inv.tagihan || 0).toLocaleString('en-US')}</td>
+                                        <td class="text-right font-mono font-bold">${Number(inv.terbayar || 0).toLocaleString('en-US')}</td>
                                         <td colspan="2" style="border-top:none;border-bottom:none;"></td>
                                     </tr>
                                     ${inv.sub_btts.map(b => `
@@ -1442,7 +1442,7 @@ const PenerimaanPembayaran = () => {
                                             <td colspan="10" style="border-top:none;border-bottom:none;"></td>
                                             <td class="sub-btt font-mono">${b.btt_id}</td>
                                             <td class="text-center font-mono" style="color:#666;">${b.tanggal}</td>
-                                            <td class="text-right font-mono" style="color:#666;">${Number(b.jumlah || 0).toLocaleString('id-ID')}</td>
+                                            <td class="text-right font-mono" style="color:#666;">${Number(b.jumlah || 0).toLocaleString('en-US')}</td>
                                             <td></td>
                                             <td></td>
                                             <td></td>
@@ -1453,26 +1453,26 @@ const PenerimaanPembayaran = () => {
 
                                 <tr class="bg-summary">
                                     <td colspan="16" class="text-right font-bold">SUMMARY :</td>
-                                    <td class="text-right font-mono font-bold">${Number(item.total_kal_uang || 0).toLocaleString('id-ID')}</td>
-                                    <td class="text-right font-mono font-bold">${Number(item.total_kal_trans || 0).toLocaleString('id-ID')}</td>
+                                    <td class="text-right font-mono font-bold">${Number(item.total_kal_uang || 0).toLocaleString('en-US')}</td>
+                                    <td class="text-right font-mono font-bold">${Number(item.total_kal_trans || 0).toLocaleString('en-US')}</td>
                                 </tr>
                             `).join('')}
                         </tbody>
                         <tfoot>
                             <tr class="bg-total">
                                 <td colspan="5" class="text-right font-bold">TOTAL REKAPITULASI :</td>
-                                <td class="text-right font-mono font-bold">${tCash.toLocaleString('id-ID')}</td>
-                                <td class="text-right font-mono font-bold">${tBG.toLocaleString('id-ID')}</td>
-                                <td class="text-right font-mono font-bold">${tTransfer.toLocaleString('id-ID')}</td>
-                                <td class="text-right font-mono font-bold">${tKurang.toLocaleString('id-ID')}</td>
-                                <td class="text-right font-mono font-bold">${tLebih.toLocaleString('id-ID')}</td>
+                                <td class="text-right font-mono font-bold">${tCash.toLocaleString('en-US')}</td>
+                                <td class="text-right font-mono font-bold">${tBG.toLocaleString('en-US')}</td>
+                                <td class="text-right font-mono font-bold">${tTransfer.toLocaleString('en-US')}</td>
+                                <td class="text-right font-mono font-bold">${tKurang.toLocaleString('en-US')}</td>
+                                <td class="text-right font-mono font-bold">${tLebih.toLocaleString('en-US')}</td>
                                 <td colspan="2"></td>
-                                <td class="text-right font-mono font-bold">${tBTT.toLocaleString('id-ID')}</td>
-                                <td class="text-right font-mono font-bold">${tAsr.toLocaleString('id-ID')}</td>
-                                <td class="text-right font-mono font-bold">${(tBTT + tAsr).toLocaleString('id-ID')}</td>
-                                <td class="text-right font-mono font-bold">${tTerbayar.toLocaleString('id-ID')}</td>
-                                <td class="text-right font-mono font-bold">${tKalUang.toLocaleString('id-ID')}</td>
-                                <td class="text-right font-mono font-bold">${tKalTrans.toLocaleString('id-ID')}</td>
+                                <td class="text-right font-mono font-bold">${tBTT.toLocaleString('en-US')}</td>
+                                <td class="text-right font-mono font-bold">${tAsr.toLocaleString('en-US')}</td>
+                                <td class="text-right font-mono font-bold">${(tBTT + tAsr).toLocaleString('en-US')}</td>
+                                <td class="text-right font-mono font-bold">${tTerbayar.toLocaleString('en-US')}</td>
+                                <td class="text-right font-mono font-bold">${tKalUang.toLocaleString('en-US')}</td>
+                                <td class="text-right font-mono font-bold">${tKalTrans.toLocaleString('en-US')}</td>
                             </tr>
                         </tfoot>
                     </table>
@@ -1625,16 +1625,16 @@ const PenerimaanPembayaran = () => {
                             <tr>
                                 <td class="font-mono font-bold">${a.kode}</td>
                                 <td style="text-transform: uppercase;">${a.nama}</td>
-                                <td class="text-right font-mono font-bold">${a.debet > 0 ? Number(a.debet).toLocaleString('id-ID') : '0'}</td>
-                                <td class="text-right font-mono font-bold">${a.kredit > 0 ? Number(a.kredit).toLocaleString('id-ID') : '0'}</td>
+                                <td class="text-right font-mono font-bold">${a.debet > 0 ? Number(a.debet).toLocaleString('en-US') : '0'}</td>
+                                <td class="text-right font-mono font-bold">${a.kredit > 0 ? Number(a.kredit).toLocaleString('en-US') : '0'}</td>
                             </tr>
                         `).join('')}
                     </tbody>
                     <tfoot>
                         <tr style="background: #f1f5f9; font-weight: bold;">
                             <td colspan="2" class="text-right" style="letter-spacing: 0.5px;">TOTAL BALANCE :</td>
-                            <td class="text-right font-mono font-bold">Rp ${Number(totalDebet).toLocaleString('id-ID')}</td>
-                            <td class="text-right font-mono font-bold">Rp ${Number(totalKredit).toLocaleString('id-ID')}</td>
+                            <td class="text-right font-mono font-bold">Rp ${Number(totalDebet).toLocaleString('en-US')}</td>
+                            <td class="text-right font-mono font-bold">Rp ${Number(totalKredit).toLocaleString('en-US')}</td>
                         </tr>
                     </tfoot>
                 </table>
@@ -2220,7 +2220,7 @@ const PenerimaanPembayaran = () => {
                                         <CreditCard size={15} className="text-blue-700" /> 1. PEMBAYARAN DARI CUSTOMER
                                     </span>
                                     <span className="font-mono font-bold text-emerald-700 text-xs">
-                                        Total Bayar: Rp {totalPembayaranCustomer.toLocaleString('id-ID')}
+                                        Total Bayar: Rp {totalPembayaranCustomer.toLocaleString('en-US')}
                                     </span>
                                 </div>
                                 <div className="rounded-xl border border-slate-300 overflow-hidden shadow-2xs">
@@ -2256,7 +2256,7 @@ const PenerimaanPembayaran = () => {
                                                             {p.trectd_tanggaljt ? p.trectd_tanggaljt.split('T')[0] : '-'}
                                                         </td>
                                                         <td className="p-2 text-right font-mono font-bold text-emerald-700">
-                                                            {Number(p.trectd_nilai || p.nilai || 0).toLocaleString('id-ID')}
+                                                            {Number(p.trectd_nilai || p.nilai || 0).toLocaleString('en-US')}
                                                         </td>
                                                         <td className="p-2 text-center">
                                                             <button
@@ -2289,7 +2289,7 @@ const PenerimaanPembayaran = () => {
                                     </span>
                                     <div className="flex items-center gap-3">
                                         <span className="font-mono font-bold text-blue-700 text-xs">
-                                            Total Tagihan: Rp {totalPelunasanFaktur.toLocaleString('id-ID')}
+                                            Total Tagihan: Rp {totalPelunasanFaktur.toLocaleString('en-US')}
                                         </span>
                                         {editForm.pelunasan_faktur.length > 0 && editForm.posting_yn !== 'Y' && (
                                             <button
@@ -2335,13 +2335,13 @@ const PenerimaanPembayaran = () => {
                                                             {String(inv.trectdd_tgljt || inv.tanggal || '-').split('T')[0]}
                                                         </td>
                                                         <td className="p-2 text-right font-mono">
-                                                            {Number(inv.artih_dpp || inv.dpp || 0).toLocaleString('id-ID')}
+                                                            {Number(inv.artih_dpp || inv.dpp || 0).toLocaleString('en-US')}
                                                         </td>
                                                         <td className="p-2 text-right font-mono">
-                                                            {Number(inv.artih_ppn || inv.ppn || 0).toLocaleString('id-ID')}
+                                                            {Number(inv.artih_ppn || inv.ppn || 0).toLocaleString('en-US')}
                                                         </td>
                                                         <td className="p-2 text-right font-mono font-semibold">
-                                                            {Number(inv.artih_total || inv.jumlah_tagihan || inv.trectdd_jumlah || 0).toLocaleString('id-ID')}
+                                                            {Number(inv.artih_total || inv.jumlah_tagihan || inv.trectdd_jumlah || 0).toLocaleString('en-US')}
                                                         </td>
                                                         <td className="p-2 text-right font-mono">
                                                             <input
@@ -2392,7 +2392,7 @@ const PenerimaanPembayaran = () => {
                                         <ArrowRightLeft size={15} className="text-amber-600" /> 3. KURANG / LEBIH BAYAR
                                     </span>
                                     <span className="font-mono font-bold text-amber-700 text-xs">
-                                        Lebih: Rp {totalLebihBayar.toLocaleString('id-ID')} &nbsp;|&nbsp; Kurang: Rp {totalKurangBayar.toLocaleString('id-ID')}
+                                        Lebih: Rp {totalLebihBayar.toLocaleString('en-US')} &nbsp;|&nbsp; Kurang: Rp {totalKurangBayar.toLocaleString('en-US')}
                                     </span>
                                 </div>
                                 <div className="rounded-xl border border-slate-300 overflow-hidden shadow-2xs">
@@ -2430,7 +2430,7 @@ const PenerimaanPembayaran = () => {
                                                         <td className="p-2">{hub.ca_name || '-'}</td>
                                                         <td className="p-2">{hub.thrd_keterangan || hub.keterangan || '-'}</td>
                                                         <td className="p-2 text-right font-mono font-bold">
-                                                            {Number(hub.thrd_jumlah || hub.jumlah || 0).toLocaleString('id-ID', { minimumFractionDigits: 2 })}
+                                                            {Number(hub.thrd_jumlah || hub.jumlah || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                                                         </td>
                                                         <td className="p-2 text-center">
                                                             <button
@@ -2465,31 +2465,31 @@ const PenerimaanPembayaran = () => {
                                     <div className="bg-white p-3 rounded-xl border border-slate-200">
                                         <span className="text-[10px] text-slate-400 uppercase font-bold block">LEBIH BAYAR</span>
                                         <span className="font-mono font-black text-sky-700 text-sm">
-                                            {totalLebihBayar.toLocaleString('id-ID', { minimumFractionDigits: 2 })}
+                                            {totalLebihBayar.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                                         </span>
                                     </div>
                                     <div className="bg-white p-3 rounded-xl border border-slate-200">
                                         <span className="text-[10px] text-slate-400 uppercase font-bold block">KURANG BAYAR</span>
                                         <span className="font-mono font-black text-amber-600 text-sm">
-                                            {totalKurangBayar.toLocaleString('id-ID', { minimumFractionDigits: 2 })}
+                                            {totalKurangBayar.toLocaleString('en-US', { minimumFractionDigits: 2 })}
                                         </span>
                                     </div>
                                     <div className="bg-white p-3 rounded-xl border border-slate-200">
                                         <span className="text-[10px] text-slate-400 uppercase font-bold block">TOTAL TAGIHAN TERBAYAR</span>
                                         <span className="font-mono font-black text-slate-800 text-sm">
-                                            {totalPelunasanFaktur.toLocaleString('id-ID')}
+                                            {totalPelunasanFaktur.toLocaleString('en-US')}
                                         </span>
                                     </div>
                                     <div className="bg-white p-3 rounded-xl border border-slate-200">
                                         <span className="text-[10px] text-slate-400 uppercase font-bold block">TOTAL PEMBAYARAN</span>
                                         <span className="font-mono font-black text-emerald-700 text-sm">
-                                            {totalPembayaranCustomer.toLocaleString('id-ID')}
+                                            {totalPembayaranCustomer.toLocaleString('en-US')}
                                         </span>
                                     </div>
                                     <div className={`p-3 rounded-xl border ${Math.abs(selisihPembayaran) <= 0.01 ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-rose-50 border-rose-300 text-rose-900'}`}>
                                         <span className="text-[10px] uppercase font-black block">SELISIH :</span>
                                         <span className="font-mono font-black text-base">
-                                            {selisihPembayaran.toLocaleString('id-ID')}
+                                            {selisihPembayaran.toLocaleString('en-US')}
                                         </span>
                                     </div>
                                 </div>
@@ -2695,7 +2695,7 @@ const PenerimaanPembayaran = () => {
                                                                 <td className="p-2 font-mono text-slate-600">{inv.no_invoice}</td>
                                                                 <td className="p-2 font-mono">{inv.tanggal_str || inv.tanggalStr || '-'}</td>
                                                                 <td className="p-2 text-right font-mono font-bold">
-                                                                    Rp {Number(inv.jumlah_tagihan || inv.jumlahTagihan || 0).toLocaleString('id-ID')}
+                                                                    Rp {Number(inv.jumlah_tagihan || inv.jumlahTagihan || 0).toLocaleString('en-US')}
                                                                 </td>
                                                                 <td className="p-2 text-center">
                                                                     <button
@@ -2941,7 +2941,7 @@ const PenerimaanPembayaran = () => {
                                                 <td className="p-1.5 font-mono text-center border border-slate-400">{item.trecth_tanggal_str || item.trecth_tanggal}</td>
                                                 <td className="p-1.5 uppercase border border-slate-400">{item.trecth_custname || '-'}</td>
                                                 <td className="p-1.5 text-right font-mono border border-slate-400">
-                                                    {Number(item.jbayar || item.trecth_total || 0).toLocaleString('id-ID')}
+                                                    {Number(item.jbayar || item.trecth_total || 0).toLocaleString('en-US')}
                                                 </td>
                                                 <td className="p-1.5 border border-slate-400">{item.trecth_keterangan || '-'}</td>
                                             </tr>
@@ -2953,7 +2953,7 @@ const PenerimaanPembayaran = () => {
                                                 TOTAL KESELURUHAN
                                             </td>
                                             <td className="p-2 text-right font-mono border border-slate-500">
-                                                {data.reduce((acc, curr) => acc + (parseFloat(curr.jbayar || curr.trecth_total) || 0), 0).toLocaleString('id-ID')}
+                                                {data.reduce((acc, curr) => acc + (parseFloat(curr.jbayar || curr.trecth_total) || 0), 0).toLocaleString('en-US')}
                                             </td>
                                             <td className="p-2 border border-slate-500"></td>
                                         </tr>
@@ -3087,26 +3087,26 @@ const PenerimaanPembayaran = () => {
                                                         <td className="p-1.5 text-center font-mono border-r border-black/30">{item.tanggal}</td>
                                                         <td className="p-1.5 font-bold uppercase border-r border-black/30">{item.cust_name}</td>
                                                         <td className="p-1.5 font-mono border-r border-black/30">{item.cust_id}</td>
-                                                        <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(item.cash || 0).toLocaleString('id-ID')}</td>
-                                                        <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(item.bg || 0).toLocaleString('id-ID')}</td>
-                                                        <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(item.transfer || 0).toLocaleString('id-ID')}</td>
-                                                        <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(item.kurang || 0).toLocaleString('id-ID')}</td>
-                                                        <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(item.lebih || 0).toLocaleString('id-ID')}</td>
+                                                        <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(item.cash || 0).toLocaleString('en-US')}</td>
+                                                        <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(item.bg || 0).toLocaleString('en-US')}</td>
+                                                        <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(item.transfer || 0).toLocaleString('en-US')}</td>
+                                                        <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(item.kurang || 0).toLocaleString('en-US')}</td>
+                                                        <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(item.lebih || 0).toLocaleString('en-US')}</td>
 
                                                         {item.invoices && item.invoices.length > 0 ? (
                                                             <>
                                                                 <td className="p-1.5 font-mono font-bold border-r border-black/30">{item.invoices[0].no_fpum}</td>
                                                                 <td className="p-1.5 text-center font-mono border-r border-black/30">{item.invoices[0].tanggal}</td>
-                                                                <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(item.invoices[0].btt || 0).toLocaleString('id-ID')}</td>
-                                                                <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(item.invoices[0].asuransi || 0).toLocaleString('id-ID')}</td>
-                                                                <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(item.invoices[0].tagihan || 0).toLocaleString('id-ID')}</td>
-                                                                <td className="p-1.5 text-right font-mono font-bold border-r border-black/30">{Number(item.invoices[0].terbayar || 0).toLocaleString('id-ID')}</td>
+                                                                <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(item.invoices[0].btt || 0).toLocaleString('en-US')}</td>
+                                                                <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(item.invoices[0].asuransi || 0).toLocaleString('en-US')}</td>
+                                                                <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(item.invoices[0].tagihan || 0).toLocaleString('en-US')}</td>
+                                                                <td className="p-1.5 text-right font-mono font-bold border-r border-black/30">{Number(item.invoices[0].terbayar || 0).toLocaleString('en-US')}</td>
                                                             </>
                                                         ) : (
                                                             <td colSpan={6} className="p-1.5 text-center text-slate-400 border-r border-black/30 italic">-</td>
                                                         )}
-                                                        <td className="p-1.5 text-right font-mono font-bold border-r border-black/30">{Number(item.total_kal_uang || 0).toLocaleString('id-ID')}</td>
-                                                        <td className="p-1.5 text-right font-mono font-bold">{Number(item.total_kal_trans || 0).toLocaleString('id-ID')}</td>
+                                                        <td className="p-1.5 text-right font-mono font-bold border-r border-black/30">{Number(item.total_kal_uang || 0).toLocaleString('en-US')}</td>
+                                                        <td className="p-1.5 text-right font-mono font-bold">{Number(item.total_kal_trans || 0).toLocaleString('en-US')}</td>
                                                     </tr>
 
                                                     {/* Sub-BTT Faktur Pertama */}
@@ -3115,7 +3115,7 @@ const PenerimaanPembayaran = () => {
                                                             <td colSpan={10} className="border-r border-black/30"></td>
                                                             <td className="p-1 pl-4 font-mono text-[9px] border-r border-black/30">↳ {b.btt_id}</td>
                                                             <td className="p-1 text-center font-mono text-[9px] border-r border-black/30">{b.tanggal}</td>
-                                                            <td className="p-1 text-right font-mono text-[9px] border-r border-black/30">{Number(b.jumlah || 0).toLocaleString('id-ID')}</td>
+                                                            <td className="p-1 text-right font-mono text-[9px] border-r border-black/30">{Number(b.jumlah || 0).toLocaleString('en-US')}</td>
                                                             <td className="border-r border-black/30"></td>
                                                             <td className="border-r border-black/30"></td>
                                                             <td className="border-r border-black/30"></td>
@@ -3130,10 +3130,10 @@ const PenerimaanPembayaran = () => {
                                                                 <td colSpan={10} className="border-r border-black/30"></td>
                                                                 <td className="p-1.5 font-mono font-bold border-r border-black/30">{inv.no_fpum}</td>
                                                                 <td className="p-1.5 text-center font-mono border-r border-black/30">{inv.tanggal}</td>
-                                                                <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(inv.btt || 0).toLocaleString('id-ID')}</td>
-                                                                <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(inv.asuransi || 0).toLocaleString('id-ID')}</td>
-                                                                <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(inv.tagihan || 0).toLocaleString('id-ID')}</td>
-                                                                <td className="p-1.5 text-right font-mono font-bold border-r border-black/30">{Number(inv.terbayar || 0).toLocaleString('id-ID')}</td>
+                                                                <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(inv.btt || 0).toLocaleString('en-US')}</td>
+                                                                <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(inv.asuransi || 0).toLocaleString('en-US')}</td>
+                                                                <td className="p-1.5 text-right font-mono border-r border-black/30">{Number(inv.tagihan || 0).toLocaleString('en-US')}</td>
+                                                                <td className="p-1.5 text-right font-mono font-bold border-r border-black/30">{Number(inv.terbayar || 0).toLocaleString('en-US')}</td>
                                                                 <td colSpan={2}></td>
                                                             </tr>
                                                             {inv.sub_btts.map((b, bi) => (
@@ -3141,7 +3141,7 @@ const PenerimaanPembayaran = () => {
                                                                     <td colSpan={10} className="border-r border-black/30"></td>
                                                                     <td className="p-1 pl-4 font-mono text-[9px] border-r border-black/30">↳ {b.btt_id}</td>
                                                                     <td className="p-1 text-center font-mono text-[9px] border-r border-black/30">{b.tanggal}</td>
-                                                                    <td className="p-1 text-right font-mono text-[9px] border-r border-black/30">{Number(b.jumlah || 0).toLocaleString('id-ID')}</td>
+                                                                    <td className="p-1 text-right font-mono text-[9px] border-r border-black/30">{Number(b.jumlah || 0).toLocaleString('en-US')}</td>
                                                                     <td className="border-r border-black/30"></td>
                                                                     <td className="border-r border-black/30"></td>
                                                                     <td className="border-r border-black/30"></td>
@@ -3157,10 +3157,10 @@ const PenerimaanPembayaran = () => {
                                                             SUMMARY [{item.no_receipt}] :
                                                         </td>
                                                         <td className="p-1.5 text-right font-mono border-r border-black/30 text-emerald-800">
-                                                            {Number(item.total_kal_uang || 0).toLocaleString('id-ID')}
+                                                            {Number(item.total_kal_uang || 0).toLocaleString('en-US')}
                                                         </td>
                                                         <td className="p-1.5 text-right font-mono text-blue-800">
-                                                            {Number(item.total_kal_trans || 0).toLocaleString('id-ID')}
+                                                            {Number(item.total_kal_trans || 0).toLocaleString('en-US')}
                                                         </td>
                                                     </tr>
                                                 </React.Fragment>
@@ -3171,18 +3171,18 @@ const PenerimaanPembayaran = () => {
                                                 <td colSpan={5} className="p-2 text-right uppercase tracking-wider border-r border-black">
                                                     TOTAL REKAPITULASI :
                                                 </td>
-                                                <td className="p-2 text-right font-mono border-r border-black">{dataTipe2.reduce((a, c) => a + (c.cash || 0), 0).toLocaleString('id-ID')}</td>
-                                                <td className="p-2 text-right font-mono border-r border-black">{dataTipe2.reduce((a, c) => a + (c.bg || 0), 0).toLocaleString('id-ID')}</td>
-                                                <td className="p-2 text-right font-mono border-r border-black">{dataTipe2.reduce((a, c) => a + (c.transfer || 0), 0).toLocaleString('id-ID')}</td>
-                                                <td className="p-2 text-right font-mono border-r border-black">{dataTipe2.reduce((a, c) => a + (c.kurang || 0), 0).toLocaleString('id-ID')}</td>
-                                                <td className="p-2 text-right font-mono border-r border-black">{dataTipe2.reduce((a, c) => a + (c.lebih || 0), 0).toLocaleString('id-ID')}</td>
+                                                <td className="p-2 text-right font-mono border-r border-black">{dataTipe2.reduce((a, c) => a + (c.cash || 0), 0).toLocaleString('en-US')}</td>
+                                                <td className="p-2 text-right font-mono border-r border-black">{dataTipe2.reduce((a, c) => a + (c.bg || 0), 0).toLocaleString('en-US')}</td>
+                                                <td className="p-2 text-right font-mono border-r border-black">{dataTipe2.reduce((a, c) => a + (c.transfer || 0), 0).toLocaleString('en-US')}</td>
+                                                <td className="p-2 text-right font-mono border-r border-black">{dataTipe2.reduce((a, c) => a + (c.kurang || 0), 0).toLocaleString('en-US')}</td>
+                                                <td className="p-2 text-right font-mono border-r border-black">{dataTipe2.reduce((a, c) => a + (c.lebih || 0), 0).toLocaleString('en-US')}</td>
                                                 <td colSpan={2} className="border-r border-black"></td>
-                                                <td className="p-2 text-right font-mono border-r border-black">{dataTipe2.reduce((a, c) => a + c.invoices.reduce((x, y) => x + (y.btt || 0), 0), 0).toLocaleString('id-ID')}</td>
-                                                <td className="p-2 text-right font-mono border-r border-black">{dataTipe2.reduce((a, c) => a + c.invoices.reduce((x, y) => x + (y.asuransi || 0), 0), 0).toLocaleString('id-ID')}</td>
-                                                <td className="p-2 text-right font-mono border-r border-black">{dataTipe2.reduce((a, c) => a + c.invoices.reduce((x, y) => x + (y.btt || 0) + (y.asuransi || 0), 0), 0).toLocaleString('id-ID')}</td>
-                                                <td className="p-2 text-right font-mono border-r border-black">{dataTipe2.reduce((a, c) => a + c.invoices.reduce((x, y) => x + (y.terbayar || 0), 0), 0).toLocaleString('id-ID')}</td>
-                                                <td className="p-2 text-right font-mono border-r border-black text-emerald-900">{dataTipe2.reduce((a, c) => a + (c.total_kal_uang || 0), 0).toLocaleString('id-ID')}</td>
-                                                <td className="p-2 text-right font-mono text-blue-900">{dataTipe2.reduce((a, c) => a + (c.total_kal_trans || 0), 0).toLocaleString('id-ID')}</td>
+                                                <td className="p-2 text-right font-mono border-r border-black">{dataTipe2.reduce((a, c) => a + c.invoices.reduce((x, y) => x + (y.btt || 0), 0), 0).toLocaleString('en-US')}</td>
+                                                <td className="p-2 text-right font-mono border-r border-black">{dataTipe2.reduce((a, c) => a + c.invoices.reduce((x, y) => x + (y.asuransi || 0), 0), 0).toLocaleString('en-US')}</td>
+                                                <td className="p-2 text-right font-mono border-r border-black">{dataTipe2.reduce((a, c) => a + c.invoices.reduce((x, y) => x + (y.btt || 0) + (y.asuransi || 0), 0), 0).toLocaleString('en-US')}</td>
+                                                <td className="p-2 text-right font-mono border-r border-black">{dataTipe2.reduce((a, c) => a + c.invoices.reduce((x, y) => x + (y.terbayar || 0), 0), 0).toLocaleString('en-US')}</td>
+                                                <td className="p-2 text-right font-mono border-r border-black text-emerald-900">{dataTipe2.reduce((a, c) => a + (c.total_kal_uang || 0), 0).toLocaleString('en-US')}</td>
+                                                <td className="p-2 text-right font-mono text-blue-900">{dataTipe2.reduce((a, c) => a + (c.total_kal_trans || 0), 0).toLocaleString('en-US')}</td>
                                             </tr>
                                         </tfoot>
                                     </table>
@@ -3322,10 +3322,10 @@ const PenerimaanPembayaran = () => {
                                                         <td className="p-3 font-mono font-black text-sky-800">{acc.kode}</td>
                                                         <td className="p-3 font-bold text-slate-900 uppercase">{acc.nama}</td>
                                                         <td className="p-3 text-right font-mono font-black text-emerald-700">
-                                                            {acc.debet > 0 ? acc.debet.toLocaleString('id-ID') : '0'}
+                                                            {acc.debet > 0 ? acc.debet.toLocaleString('en-US') : '0'}
                                                         </td>
                                                         <td className="p-3 text-right font-mono font-black text-blue-700">
-                                                            {acc.kredit > 0 ? acc.kredit.toLocaleString('id-ID') : '0'}
+                                                            {acc.kredit > 0 ? acc.kredit.toLocaleString('en-US') : '0'}
                                                         </td>
                                                     </tr>
                                                 ))
@@ -3337,10 +3337,10 @@ const PenerimaanPembayaran = () => {
                                                     TOTAL BALANCE :
                                                 </td>
                                                 <td className="p-3 text-right font-mono font-black text-emerald-800 text-sm">
-                                                    Rp {jurnalDetailRows.reduce((acc, c) => acc + (c.debet || 0), 0).toLocaleString('id-ID')}
+                                                    Rp {jurnalDetailRows.reduce((acc, c) => acc + (c.debet || 0), 0).toLocaleString('en-US')}
                                                 </td>
                                                 <td className="p-3 text-right font-mono font-black text-blue-800 text-sm">
-                                                    Rp {jurnalDetailRows.reduce((acc, c) => acc + (c.kredit || 0), 0).toLocaleString('id-ID')}
+                                                    Rp {jurnalDetailRows.reduce((acc, c) => acc + (c.kredit || 0), 0).toLocaleString('en-US')}
                                                 </td>
                                             </tr>
                                         </tfoot>

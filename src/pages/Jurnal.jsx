@@ -426,7 +426,7 @@ const Jurnal = () => {
         if (selisih !== 0) {
             Swal.fire({
                 title: 'Jurnal Tidak Seimbang!',
-                text: `Total Debet (Rp ${totalDebet.toLocaleString('id-ID')}) dan Total Kredit (Rp ${totalKredit.toLocaleString('id-ID')}) harus sama (Selisih: Rp ${selisih.toLocaleString('id-ID')}).`,
+                text: `Total Debet (Rp ${totalDebet.toLocaleString('en-US')}) dan Total Kredit (Rp ${totalKredit.toLocaleString('en-US')}) harus sama (Selisih: Rp ${selisih.toLocaleString('en-US')}).`,
                 icon: 'error',
                 didOpen: () => {
                     const container = document.querySelector('.swal2-container');
@@ -579,7 +579,7 @@ const Jurnal = () => {
         {
             header: 'TOTAL (RP)',
             accessor: 'total_amount',
-            render: (item) => <span className="font-mono font-bold text-emerald-600">Rp {(item.total_amount || 0).toLocaleString('id-ID')}</span>
+            render: (item) => <span className="font-mono font-bold text-emerald-600">Rp {(item.total_amount || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'PRINT',
@@ -766,7 +766,7 @@ const Jurnal = () => {
                                     // 🌟 2. Tampilkan notifikasi tanpa mengunci aria-hidden ke elemen aktif
                                     Swal.fire({
                                         title: 'Berhasil',
-                                        text: `PPN 1.1% berhasil dihitung: Rp ${nominalPPN.toLocaleString('id-ID')}`,
+                                        text: `PPN 1.1% berhasil dihitung: Rp ${nominalPPN.toLocaleString('en-US')}`,
                                         icon: 'success',
                                         timer: 1500,
                                         showConfirmButton: false,
@@ -1059,10 +1059,10 @@ const Jurnal = () => {
                                             <td className="p-2 border border-slate-400 text-center">1</td>
                                             <td className="p-2 border border-slate-400 font-bold">{r.nama} : {r.keterangan}</td>
                                             <td className="p-2 border border-slate-400 text-right font-mono">
-                                                {r.debet.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                {r.debet.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                             </td>
                                             <td className="p-2 border border-slate-400 text-right font-mono">
-                                                {r.kredit.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                                {r.kredit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                             </td>
                                         </tr>
                                     ))}
@@ -1071,10 +1071,10 @@ const Jurnal = () => {
                                     <tr>
                                         <td colSpan={3} className="p-2 text-right uppercase border border-slate-400">TOTAL</td>
                                         <td className="p-2 text-right border border-slate-400 font-mono">
-                                            {(printData.totalDebet || printData.total || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            {(printData.totalDebet || printData.total || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                         </td>
                                         <td className="p-2 text-right border border-slate-400 font-mono">
-                                            {(printData.totalKredit || printData.total || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            {(printData.totalKredit || printData.total || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                         </td>
                                     </tr>
                                 </tfoot>

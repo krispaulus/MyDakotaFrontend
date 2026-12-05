@@ -460,7 +460,7 @@ const CreditNote = () => {
                 </div>
                 <div className="grid grid-cols-12">
                     <div className="col-span-3 font-medium text-slate-700">Uang Sebesar</div>
-                    <div className="col-span-9 font-bold font-mono text-slate-900">: Rp. {Number(totalCN).toLocaleString('id-ID', { minimumFractionDigits: 2 })}</div>
+                    <div className="col-span-9 font-bold font-mono text-slate-900">: Rp. {Number(totalCN).toLocaleString('en-US', { minimumFractionDigits: 2 })}</div>
                 </div>
                 <div className="grid grid-cols-12 items-start">
                     <div className="col-span-3 font-medium text-slate-700">Terbilang</div>
@@ -569,7 +569,7 @@ const CreditNote = () => {
                         ${item.artcnh_alasan || '-'}
                     </td>
                     <td style="border: 1px solid #333; padding: 5px; font-family: sans-serif;">${item.artcnh_keterangan || '-'}</td>
-                    <td style="border: 1px solid #333; padding: 5px; text-align: right; font-weight: bold;">Rp ${nilai.toLocaleString('id-ID')}</td>
+                    <td style="border: 1px solid #333; padding: 5px; text-align: right; font-weight: bold;">Rp ${nilai.toLocaleString('en-US')}</td>
                     <td style="border: 1px solid #333; padding: 5px; text-align: center; font-weight: bold; color: ${isPosted ? '#059669' : '#d97706'};">
                         ${isPosted ? 'POSTED' : 'DRAFT'}
                     </td>
@@ -662,7 +662,7 @@ const CreditNote = () => {
                     <tfoot>
                         <tr style="background-color: #f1f5f9; font-weight: bold; font-size: 10px; font-family: monospace;">
                             <td colspan="6" style="border: 1px solid #475569; padding: 6px; text-align: center;">TOTAL (${data.length} DOKUMEN) :</td>
-                            <td style="border: 1px solid #475569; padding: 6px; text-align: right; font-weight: 900; color: #e11d48;">Rp ${totalNilaiAll.toLocaleString('id-ID')}</td>
+                            <td style="border: 1px solid #475569; padding: 6px; text-align: right; font-weight: 900; color: #e11d48;">Rp ${totalNilaiAll.toLocaleString('en-US')}</td>
                             <td style="border: 1px solid #475569; padding: 6px; text-align: center;">-</td>
                         </tr>
                     </tfoot>
@@ -729,7 +729,7 @@ const CreditNote = () => {
         {
             header: 'TOTAL NILAI (RP)',
             accessor: 'artcnh_total',
-            render: (item) => <span className="font-mono font-black text-rose-600">Rp {Number(item.artcnh_total || 0).toLocaleString('id-ID')}</span>
+            render: (item) => <span className="font-mono font-black text-rose-600">Rp {Number(item.artcnh_total || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'STATUS POSTING',
@@ -868,7 +868,7 @@ const CreditNote = () => {
                                             <div>
                                                 <span className="font-bold text-sky-800 font-mono mr-2">{inv.artih_nokw}</span>
                                                 <span className="text-slate-500">Tgl: {String(inv.artih_tanggal).split('T')[0]}</span>
-                                                <span className="text-rose-600 font-bold ml-2">Outstanding: Rp {Number(inv.outstanding).toLocaleString('id-ID')}</span>
+                                                <span className="text-rose-600 font-bold ml-2">Outstanding: Rp {Number(inv.outstanding).toLocaleString('en-US')}</span>
                                             </div>
                                             <button
                                                 type="button"
@@ -898,11 +898,11 @@ const CreditNote = () => {
                                 {activeCN.details.map((d, idx) => (
                                     <tr key={idx} className="hover:bg-slate-50/50">
                                         <td className="p-2 font-mono font-bold text-sky-700">{d.artih_nokw}</td>
-                                        <td className="p-2 text-right font-mono">Rp {Number(d.artih_total || 0).toLocaleString('id-ID')}</td>
-                                        <td className="p-2 text-right font-mono text-slate-500">Rp {Number(d.outstanding || 0).toLocaleString('id-ID')}</td>
+                                        <td className="p-2 text-right font-mono">Rp {Number(d.artih_total || 0).toLocaleString('en-US')}</td>
+                                        <td className="p-2 text-right font-mono text-slate-500">Rp {Number(d.outstanding || 0).toLocaleString('en-US')}</td>
                                         <td className="p-2 text-right">
                                             {isPosted ? (
-                                                <span className="font-mono font-bold text-rose-600">Rp {Number(d.nilai || 0).toLocaleString('id-ID')}</span>
+                                                <span className="font-mono font-bold text-rose-600">Rp {Number(d.nilai || 0).toLocaleString('en-US')}</span>
                                             ) : (
                                                 <input
                                                     type="number"
@@ -959,7 +959,7 @@ const CreditNote = () => {
                     {/* Total Grand Ringkasan */}
                     <div className="flex justify-end items-center gap-4 p-4 bg-slate-50 border border-slate-200 rounded-xl">
                         <span className="font-black text-slate-700 uppercase tracking-wider text-xs">TOTAL NILAI CREDIT NOTE :</span>
-                        <span className="font-mono font-black text-rose-600 text-lg">Rp {Number(totalCN).toLocaleString('id-ID')}</span>
+                        <span className="font-mono font-black text-rose-600 text-lg">Rp {Number(totalCN).toLocaleString('en-US')}</span>
                     </div>
 
                     {/* Tombol Footer */}

@@ -116,7 +116,7 @@ const FakturPajak = () => {
         {
             header: 'TOTAL TAGIHAN',
             accessor: 'total_tagihan',
-            render: (item) => <span className="font-mono font-black text-rose-600">Rp {Number(item.total_tagihan || 0).toLocaleString('id-ID')}</span>
+            render: (item) => <span className="font-mono font-black text-rose-600">Rp {Number(item.total_tagihan || 0).toLocaleString('en-US')}</span>
         }
     ];
 

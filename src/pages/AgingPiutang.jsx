@@ -279,13 +279,13 @@ const AgingPiutang = () => {
                     <td style="border: 1px solid #999; padding: 4px; font-weight: bold; color: #004b84;">${item.official_invoice_no}</td>
                     <td style="border: 1px solid #999; padding: 4px; text-align: center;">${String(item.tgl_tukar || '-').split('T')[0]}</td>
                     <td style="border: 1px solid #999; padding: 4px; text-align: center;">${String(item.tgl_jt || '-').split('T')[0]}</td>
-                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${item.sisa.toLocaleString('id-ID')}</td>
-                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${item.b0_30 > 0 ? item.b0_30.toLocaleString('id-ID') : '0'}</td>
-                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${item.b31_60 > 0 ? item.b31_60.toLocaleString('id-ID') : '0'}</td>
-                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${item.b61_90 > 0 ? item.b61_90.toLocaleString('id-ID') : '0'}</td>
-                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${item.b91_180 > 0 ? item.b91_180.toLocaleString('id-ID') : '0'}</td>
-                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${item.b181_360 > 0 ? item.b181_360.toLocaleString('id-ID') : '0'}</td>
-                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${item.bover_360 > 0 ? item.bover_360.toLocaleString('id-ID') : '0'}</td>
+                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${item.sisa.toLocaleString('en-US')}</td>
+                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${item.b0_30 > 0 ? item.b0_30.toLocaleString('en-US') : '0'}</td>
+                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${item.b31_60 > 0 ? item.b31_60.toLocaleString('en-US') : '0'}</td>
+                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${item.b61_90 > 0 ? item.b61_90.toLocaleString('en-US') : '0'}</td>
+                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${item.b91_180 > 0 ? item.b91_180.toLocaleString('en-US') : '0'}</td>
+                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${item.b181_360 > 0 ? item.b181_360.toLocaleString('en-US') : '0'}</td>
+                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${item.bover_360 > 0 ? item.bover_360.toLocaleString('en-US') : '0'}</td>
                     <td style="border: 1px solid #999; padding: 4px; text-align: center; font-weight: bold;">${item.umur_hari} Hari</td>
                 </tr>
             `).join('');
@@ -304,19 +304,19 @@ const AgingPiutang = () => {
                         PELANGGAN: ${group.cust_name} [${group.cust_id}] — SALDO AWAL:
                     </td>
                     <td style="border: 1px solid #999; padding: 5px; text-align: right;" colspan="8">
-                        Rp ${group.saldo_awal.toLocaleString('id-ID')}
+                        Rp ${group.saldo_awal.toLocaleString('en-US')}
                     </td>
                 </tr>
                 ${rows}
                 <tr style="background-color: #e2e8f0; font-weight: bold; font-size: 9.5px; font-family: monospace;">
                     <td colspan="7" style="border: 1px solid #999; padding: 4px; text-align: right;">SUB TOTAL :</td>
-                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${group.subtotal_sisa.toLocaleString('id-ID')}</td>
-                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${group.subtotal_b0_30.toLocaleString('id-ID')}</td>
-                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${group.subtotal_b31_60.toLocaleString('id-ID')}</td>
-                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${group.subtotal_b61_90.toLocaleString('id-ID')}</td>
-                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${group.subtotal_b91_180.toLocaleString('id-ID')}</td>
-                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${group.subtotal_b181_360.toLocaleString('id-ID')}</td>
-                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${group.subtotal_bover_360.toLocaleString('id-ID')}</td>
+                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${group.subtotal_sisa.toLocaleString('en-US')}</td>
+                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${group.subtotal_b0_30.toLocaleString('en-US')}</td>
+                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${group.subtotal_b31_60.toLocaleString('en-US')}</td>
+                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${group.subtotal_b61_90.toLocaleString('en-US')}</td>
+                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${group.subtotal_b91_180.toLocaleString('en-US')}</td>
+                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${group.subtotal_b181_360.toLocaleString('en-US')}</td>
+                    <td style="border: 1px solid #999; padding: 4px; text-align: right;">${group.subtotal_bover_360.toLocaleString('en-US')}</td>
                     <td style="border: 1px solid #999; padding: 4px; text-align: center;">-</td>
                 </tr>
             `;
@@ -379,13 +379,13 @@ const AgingPiutang = () => {
                     <tfoot>
                         <tr style="background-color: #cbd5e1; font-weight: bold; font-family: monospace; font-size: 10px;">
                             <td colspan="7" style="border: 1px solid #000; padding: 6px; text-align: center;">TOTAL KESELURUHAN :</td>
-                            <td style="border: 1px solid #000; padding: 6px; text-align: right;">${grandTotalTagihan.toLocaleString('id-ID')}</td>
-                            <td style="border: 1px solid #000; padding: 6px; text-align: right;">${grandB0_30.toLocaleString('id-ID')}</td>
-                            <td style="border: 1px solid #000; padding: 6px; text-align: right;">${grandB31_60.toLocaleString('id-ID')}</td>
-                            <td style="border: 1px solid #000; padding: 6px; text-align: right;">${grandB61_90.toLocaleString('id-ID')}</td>
-                            <td style="border: 1px solid #000; padding: 6px; text-align: right;">${grandB91_180.toLocaleString('id-ID')}</td>
-                            <td style="border: 1px solid #000; padding: 6px; text-align: right;">${grandB181_360.toLocaleString('id-ID')}</td>
-                            <td style="border: 1px solid #000; padding: 6px; text-align: right;">${grandBover.toLocaleString('id-ID')}</td>
+                            <td style="border: 1px solid #000; padding: 6px; text-align: right;">${grandTotalTagihan.toLocaleString('en-US')}</td>
+                            <td style="border: 1px solid #000; padding: 6px; text-align: right;">${grandB0_30.toLocaleString('en-US')}</td>
+                            <td style="border: 1px solid #000; padding: 6px; text-align: right;">${grandB31_60.toLocaleString('en-US')}</td>
+                            <td style="border: 1px solid #000; padding: 6px; text-align: right;">${grandB61_90.toLocaleString('en-US')}</td>
+                            <td style="border: 1px solid #000; padding: 6px; text-align: right;">${grandB91_180.toLocaleString('en-US')}</td>
+                            <td style="border: 1px solid #000; padding: 6px; text-align: right;">${grandB181_360.toLocaleString('en-US')}</td>
+                            <td style="border: 1px solid #000; padding: 6px; text-align: right;">${grandBover.toLocaleString('en-US')}</td>
                             <td style="border: 1px solid #000; padding: 6px; text-align: center;">-</td>
                         </tr>
                     </tfoot>
@@ -402,23 +402,23 @@ const AgingPiutang = () => {
             <div className="grid grid-cols-1 md:grid-cols-5 gap-3.5 text-xs font-sans">
                 <div className="bg-emerald-50/80 border border-emerald-200/90 p-4 rounded-2xl shadow-xs transition hover:shadow-md">
                     <span className="text-emerald-700 font-bold block mb-1 tracking-wider text-[11px]">0 – 30 HARI (CURRENT)</span>
-                    <span className="text-lg font-black font-mono text-emerald-800">Rp {summaryCalculated.tot0_30.toLocaleString('id-ID')}</span>
+                    <span className="text-lg font-black font-mono text-emerald-800">Rp {summaryCalculated.tot0_30.toLocaleString('en-US')}</span>
                 </div>
                 <div className="bg-sky-50/80 border border-sky-200/90 p-4 rounded-2xl shadow-xs transition hover:shadow-md">
                     <span className="text-sky-700 font-bold block mb-1 tracking-wider text-[11px]">31 – 60 HARI</span>
-                    <span className="text-lg font-black font-mono text-sky-800">Rp {summaryCalculated.tot31_60.toLocaleString('id-ID')}</span>
+                    <span className="text-lg font-black font-mono text-sky-800">Rp {summaryCalculated.tot31_60.toLocaleString('en-US')}</span>
                 </div>
                 <div className="bg-amber-50/80 border border-amber-200/90 p-4 rounded-2xl shadow-xs transition hover:shadow-md">
                     <span className="text-amber-700 font-bold block mb-1 tracking-wider text-[11px]">61 – 90 HARI</span>
-                    <span className="text-lg font-black font-mono text-amber-800">Rp {summaryCalculated.tot61_90.toLocaleString('id-ID')}</span>
+                    <span className="text-lg font-black font-mono text-amber-800">Rp {summaryCalculated.tot61_90.toLocaleString('en-US')}</span>
                 </div>
                 <div className="bg-rose-50/80 border border-rose-200/90 p-4 rounded-2xl shadow-xs transition hover:shadow-md">
                     <span className="text-rose-700 font-bold block mb-1 tracking-wider text-[11px]">&gt; 90 HARI (OVERDUE)</span>
-                    <span className="text-lg font-black font-mono text-rose-800">Rp {summaryCalculated.totOver90.toLocaleString('id-ID')}</span>
+                    <span className="text-lg font-black font-mono text-rose-800">Rp {summaryCalculated.totOver90.toLocaleString('en-US')}</span>
                 </div>
                 <div className="bg-[#004b84] border border-[#003761] text-white p-4 rounded-2xl shadow-md transition hover:shadow-lg">
                     <span className="text-sky-200 font-bold block mb-1 tracking-wider text-[11px]">TOTAL OUTSTANDING</span>
-                    <span className="text-lg font-black font-mono text-white">Rp {summaryCalculated.grandTotal.toLocaleString('id-ID')}</span>
+                    <span className="text-lg font-black font-mono text-white">Rp {summaryCalculated.grandTotal.toLocaleString('en-US')}</span>
                 </div>
             </div>
 
@@ -581,7 +581,7 @@ const AgingPiutang = () => {
                                                 SALDO AWAL:
                                             </td>
                                             <td colSpan={5} className="p-2 text-right font-mono font-black text-slate-900 pr-4">
-                                                Rp {group.saldo_awal.toLocaleString('id-ID')}
+                                                Rp {group.saldo_awal.toLocaleString('en-US')}
                                             </td>
                                         </tr>
 
@@ -595,26 +595,26 @@ const AgingPiutang = () => {
                                                 <td className="p-2 text-center font-mono text-slate-600 text-[10px]">{String(item.tgl_tukar || '-').split('T')[0]}</td>
                                                 <td className="p-2 text-center font-mono text-slate-600 text-[10px]">{String(item.tgl_jt || '-').split('T')[0]}</td>
                                                 <td className="p-2 text-right font-mono font-bold text-slate-900">
-                                                    {item.sisa.toLocaleString('id-ID')}
+                                                    {item.sisa.toLocaleString('en-US')}
                                                 </td>
                                                 <td className="p-2 text-right font-mono text-emerald-600 font-semibold">
-                                                    {item.b0_30 > 0 ? item.b0_30.toLocaleString('id-ID') : '-'}
+                                                    {item.b0_30 > 0 ? item.b0_30.toLocaleString('en-US') : '-'}
                                                 </td>
                                                 <td className="p-2 text-right font-mono text-sky-600 font-semibold">
-                                                    {item.b31_60 > 0 ? item.b31_60.toLocaleString('id-ID') : '-'}
+                                                    {item.b31_60 > 0 ? item.b31_60.toLocaleString('en-US') : '-'}
                                                 </td>
                                                 <td className="p-2 text-right font-mono text-amber-600 font-semibold">
-                                                    {item.b61_90 > 0 ? item.b61_90.toLocaleString('id-ID') : '-'}
+                                                    {item.b61_90 > 0 ? item.b61_90.toLocaleString('en-US') : '-'}
                                                 </td>
                                                 <td className="p-2 text-right font-mono text-rose-600 font-bold">
                                                     {(item.b91_180 + item.b181_360 + item.bover_360) > 0
-                                                        ? (item.b91_180 + item.b181_360 + item.bover_360).toLocaleString('id-ID')
+                                                        ? (item.b91_180 + item.b181_360 + item.bover_360).toLocaleString('en-US')
                                                         : '-'}
                                                 </td>
                                                 <td className="p-2 text-center font-mono font-black text-slate-800">
                                                     <span className={`px-2 py-0.5 rounded text-[10px] ${item.umur_hari > 90 ? 'bg-rose-100 text-rose-800' :
-                                                            item.umur_hari > 60 ? 'bg-amber-100 text-amber-800' :
-                                                                item.umur_hari > 30 ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800'
+                                                        item.umur_hari > 60 ? 'bg-amber-100 text-amber-800' :
+                                                            item.umur_hari > 30 ? 'bg-sky-100 text-sky-800' : 'bg-emerald-100 text-emerald-800'
                                                         }`}>
                                                         {item.umur_hari} Hari
                                                     </span>
@@ -628,20 +628,20 @@ const AgingPiutang = () => {
                                                 SUB TOTAL ({group.cust_name}) :
                                             </td>
                                             <td className="p-2 text-right font-mono font-black text-slate-900">
-                                                Rp {group.subtotal_sisa.toLocaleString('id-ID')}
+                                                Rp {group.subtotal_sisa.toLocaleString('en-US')}
                                             </td>
                                             <td className="p-2 text-right font-mono text-emerald-700">
-                                                {group.subtotal_b0_30 > 0 ? group.subtotal_b0_30.toLocaleString('id-ID') : '0'}
+                                                {group.subtotal_b0_30 > 0 ? group.subtotal_b0_30.toLocaleString('en-US') : '0'}
                                             </td>
                                             <td className="p-2 text-right font-mono text-sky-700">
-                                                {group.subtotal_b31_60 > 0 ? group.subtotal_b31_60.toLocaleString('id-ID') : '0'}
+                                                {group.subtotal_b31_60 > 0 ? group.subtotal_b31_60.toLocaleString('en-US') : '0'}
                                             </td>
                                             <td className="p-2 text-right font-mono text-amber-700">
-                                                {group.subtotal_b61_90 > 0 ? group.subtotal_b61_90.toLocaleString('id-ID') : '0'}
+                                                {group.subtotal_b61_90 > 0 ? group.subtotal_b61_90.toLocaleString('en-US') : '0'}
                                             </td>
                                             <td className="p-2 text-right font-mono text-rose-700">
                                                 {(group.subtotal_b91_180 + group.subtotal_b181_360 + group.subtotal_bover_360) > 0
-                                                    ? (group.subtotal_b91_180 + group.subtotal_b181_360 + group.subtotal_bover_360).toLocaleString('id-ID')
+                                                    ? (group.subtotal_b91_180 + group.subtotal_b181_360 + group.subtotal_bover_360).toLocaleString('en-US')
                                                     : '0'}
                                             </td>
                                             <td className="p-2 text-center text-slate-400 font-mono">-</td>

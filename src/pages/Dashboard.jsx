@@ -194,7 +194,7 @@ const Dashboard = () => {
         >
           <div>
             <p className="text-xs font-bold text-slate-500 uppercase group-hover:text-blue-600 transition">TOTAL CARGO</p>
-            <h3 className="text-2xl font-black text-slate-800 mt-1">{summary.totalCargo.toLocaleString('id-ID')}</h3>
+            <h3 className="text-2xl font-black text-slate-800 mt-1">{summary.totalCargo.toLocaleString('en-US')}</h3>
             <p className="text-[11px] text-emerald-600 font-bold mt-1 flex items-center gap-1">
               <TrendingUp size={12} /> +{summary.growthPercentage}% dari bulan lalu
             </p>
@@ -210,7 +210,7 @@ const Dashboard = () => {
         >
           <div>
             <p className="text-xs font-bold text-slate-500 uppercase group-hover:text-amber-600 transition">IN TRANSIT</p>
-            <h3 className="text-2xl font-black text-slate-800 mt-1">{summary.inTransit.toLocaleString('id-ID')}</h3>
+            <h3 className="text-2xl font-black text-slate-800 mt-1">{summary.inTransit.toLocaleString('en-US')}</h3>
             <p className="text-[11px] text-slate-500 font-medium mt-1">Sedang di perjalanan</p>
           </div>
           <div className="p-3 bg-amber-50 text-amber-600 rounded-xl group-hover:bg-amber-600 group-hover:text-white transition">
@@ -224,7 +224,7 @@ const Dashboard = () => {
         >
           <div>
             <p className="text-xs font-bold text-slate-500 uppercase group-hover:text-rose-600 transition">PENDING / TERTAHAN</p>
-            <h3 className="text-2xl font-black text-rose-600 mt-1">{summary.pending.toLocaleString('id-ID')}</h3>
+            <h3 className="text-2xl font-black text-rose-600 mt-1">{summary.pending.toLocaleString('en-US')}</h3>
             <p className="text-[11px] text-rose-500 font-medium mt-1 flex items-center gap-1">
               <AlertCircle size={12} /> Perlu investigasi hub
             </p>
@@ -240,7 +240,7 @@ const Dashboard = () => {
         >
           <div>
             <p className="text-xs font-bold text-slate-500 uppercase group-hover:text-emerald-600 transition">COMPLETED (POD)</p>
-            <h3 className="text-2xl font-black text-emerald-600 mt-1">{summary.completed.toLocaleString('id-ID')}</h3>
+            <h3 className="text-2xl font-black text-emerald-600 mt-1">{summary.completed.toLocaleString('en-US')}</h3>
             <p className="text-[11px] text-emerald-600 font-medium mt-1">Terkirim sukses</p>
           </div>
           <div className="p-3 bg-emerald-50 text-emerald-600 rounded-xl group-hover:bg-emerald-600 group-hover:text-white transition">
@@ -309,7 +309,7 @@ const Dashboard = () => {
                   <p className="text-xs font-bold text-slate-700">{item.asal} &rarr; {item.tujuan}</p>
                   <div className="flex justify-between text-[11px] text-slate-500 mt-1">
                     <span>{item.armada || item.pengirim}</span>
-                    <span className="font-mono font-bold text-slate-700">Rp {Number(item.harga || 0).toLocaleString('id-ID')}</span>
+                    <span className="font-mono font-bold text-slate-700">Rp {Number(item.harga || 0).toLocaleString('en-US')}</span>
                   </div>
                 </div>
               ))
@@ -391,7 +391,7 @@ const Dashboard = () => {
                         </td>
                         <td className="p-3 text-right">
                           <p className="font-mono font-bold text-slate-800">{row.berat} Kg</p>
-                          <p className="font-mono text-[10px] text-rose-600 font-bold">Rp {Number(row.harga || 0).toLocaleString('id-ID')}</p>
+                          <p className="font-mono text-[10px] text-rose-600 font-bold">Rp {Number(row.harga || 0).toLocaleString('en-US')}</p>
                         </td>
                         <td className="p-3 text-slate-700">{row.armada || '-'}</td>
                         <td className="p-3">

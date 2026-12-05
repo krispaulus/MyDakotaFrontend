@@ -322,7 +322,7 @@ export default function UploadDataPembuatanBTT({ isDarkMode = false }) {
                                         <td className="p-3 text-right font-mono">{row.berat}</td>
                                         {tipe === "2" && (
                                             <td className="p-3 text-right font-mono font-bold text-emerald-700">
-                                                Rp {Number(row.harga || 0).toLocaleString('id-ID')}
+                                                Rp {Number(row.harga || 0).toLocaleString('en-US')}
                                             </td>
                                         )}
                                         <td className="p-3 font-mono">{row.no_kendaraan || "-"}</td>

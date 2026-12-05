@@ -568,13 +568,13 @@ const TarifPaket = () => {
                                                     {rute.tujuan_propinsi} ➔ {rute.tujuan_kabupaten} ({rute.tujuan_kecamatan || '-'})
                                                 </td>
                                                 <td className="p-2.5 border-r text-right font-bold text-amber-700">
-                                                    D: Rp {Number(rute.hand_darat).toLocaleString('id-ID')} | L: Rp {Number(rute.hand_laut).toLocaleString('id-ID')}
+                                                    D: Rp {Number(rute.hand_darat).toLocaleString('en-US')} | L: Rp {Number(rute.hand_laut).toLocaleString('en-US')}
                                                 </td>
                                                 <td className="p-2.5 border-r text-right font-bold text-emerald-700">
-                                                    D: Rp {Number(rute.hand_daratkurir).toLocaleString('id-ID')} | L: Rp {Number(rute.hand_lautkurir).toLocaleString('id-ID')}
+                                                    D: Rp {Number(rute.hand_daratkurir).toLocaleString('en-US')} | L: Rp {Number(rute.hand_lautkurir).toLocaleString('en-US')}
                                                 </td>
                                                 <td className="p-2.5 border-r text-right font-bold text-rose-700">
-                                                    Rp {Number(rute.hrgpenerus).toLocaleString('id-ID')} ({rute.penerusyn === 'Y' ? 'Aktif' : 'Non'})
+                                                    Rp {Number(rute.hrgpenerus).toLocaleString('en-US')} ({rute.penerusyn === 'Y' ? 'Aktif' : 'Non'})
                                                 </td>
                                                 <td className="p-2.5 border-r text-center font-bold">{rute.leadtime || '-'}</td>
                                                 <td className="p-2.5 text-center flex items-center justify-center gap-1">

@@ -206,7 +206,7 @@ const SuratTugas = () => {
                     <p>Periode: <b>${filterTgla}</b> s/d <b>${filterTgle}</b></p>
                     <div class="p-3 bg-sky-50 border border-sky-200 rounded-xl space-y-1">
                         <div>Total Armada Bertugas: <b class="font-mono text-sky-800 text-sm">${stList.length}</b></div>
-                        <div>Total Uang Muka Operasional: <b class="font-mono text-emerald-700 text-sm">Rp ${stList.reduce((acc, curr) => acc + (parseFloat(curr.nominal_um) || 0), 0).toLocaleString('id-ID')}</b></div>
+                        <div>Total Uang Muka Operasional: <b class="font-mono text-emerald-700 text-sm">Rp ${stList.reduce((acc, curr) => acc + (parseFloat(curr.nominal_um) || 0), 0).toLocaleString('en-US')}</b></div>
                     </div>
                 </div>
             `,
@@ -464,7 +464,7 @@ const SuratTugas = () => {
         {
             header: 'UANG MUKA (RP)',
             accessor: 'nominal_um',
-            render: (i) => <span className="font-bold text-emerald-700 font-mono">Rp {Number(i.nominal_um || 0).toLocaleString('id-ID')}</span>
+            render: (i) => <span className="font-bold text-emerald-700 font-mono">Rp {Number(i.nominal_um || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'STATUS',
@@ -843,7 +843,7 @@ const SuratTugas = () => {
                                     <td style="text-transform: uppercase;">${item.nmsopir1 || item.sjh_sopir1_nip || '-'}</td>
                                     <td style="text-transform: uppercase;">${item.nmsopir2 || item.sjh_sopir2_nip || '-'}</td>
                                     <td class="text-center font-bold uppercase">${item.ass_nama || '-'}</td>
-                                    <td class="text-right font-mono font-bold">${umVal > 0 ? 'Rp ' + Number(umVal).toLocaleString('id-ID') : '-'}</td>
+                                    <td class="text-right font-mono font-bold">${umVal > 0 ? 'Rp ' + Number(umVal).toLocaleString('en-US') : '-'}</td>
                                     <td class="text-center font-bold">${item.sjh_completeyn === 'Y' ? 'SELESAI' : 'BERJALAN'}</td>
                                 </tr>
                             `;
@@ -855,7 +855,7 @@ const SuratTugas = () => {
                                 TOTAL SURAT TUGAS (${printData.length} DOKUMEN) :
                             </td>
                             <td class="text-right font-mono font-bold">
-                                Rp ${grandTotalUM.toLocaleString('id-ID')}
+                                Rp ${grandTotalUM.toLocaleString('en-US')}
                             </td>
                             <td></td>
                         </tr>
@@ -1777,7 +1777,7 @@ const SuratTugas = () => {
                                             readOnly
                                             placeholder="Nominal Rp 0"
                                             className="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 font-mono font-bold text-emerald-700 outline-none"
-                                            value={`Rp ${Number(formData.nominal_um || 0).toLocaleString('id-ID')}`}
+                                            value={`Rp ${Number(formData.nominal_um || 0).toLocaleString('en-US')}`}
                                         />
                                     </div>
                                 </div>
@@ -1822,7 +1822,7 @@ const SuratTugas = () => {
                                                                                 <tr key={dIdx} className="border-b border-slate-100 last:border-0">
                                                                                     <td className="p-1.5 text-slate-600 font-medium">{d.nama_biaya}</td>
                                                                                     <td className="p-1.5 text-right font-mono text-slate-700 w-28">
-                                                                                        {Number(d.nominal).toLocaleString('id-ID')}
+                                                                                        {Number(d.nominal).toLocaleString('en-US')}
                                                                                     </td>
                                                                                 </tr>
                                                                             ))
@@ -1850,14 +1850,14 @@ const SuratTugas = () => {
                                                                         PILIH
                                                                     </button>
                                                                     <span className="font-mono font-bold text-slate-700 text-[11px]">
-                                                                        Total: {Number(item.total).toLocaleString('id-ID')}
+                                                                        Total: {Number(item.total).toLocaleString('en-US')}
                                                                     </span>
                                                                 </div>
                                                             </td>
 
                                                             {/* 4. TOTAL NOMINAL */}
                                                             <td className="p-2.5 text-right font-mono font-bold text-emerald-700 align-top w-32">
-                                                                Rp {Number(item.total).toLocaleString('id-ID')}
+                                                                Rp {Number(item.total).toLocaleString('en-US')}
                                                             </td>
                                                         </tr>
                                                     ))}
@@ -1955,7 +1955,7 @@ const SuratTugas = () => {
                                                                 <tr key={dIdx} className="border-b border-slate-100 last:border-0">
                                                                     <td className="p-2 text-slate-600 font-medium">{d.nama_biaya}</td>
                                                                     <td className="p-2 text-right font-mono text-slate-700 w-28">
-                                                                        {Number(d.nominal).toLocaleString('id-ID')}
+                                                                        {Number(d.nominal).toLocaleString('en-US')}
                                                                     </td>
                                                                 </tr>
                                                             ))}
@@ -1970,12 +1970,12 @@ const SuratTugas = () => {
                                                             PILIH
                                                         </button>
                                                         <span className="font-mono font-bold text-slate-700 text-xs">
-                                                            Total: {Number(item.total).toLocaleString('id-ID')}
+                                                            Total: {Number(item.total).toLocaleString('en-US')}
                                                         </span>
                                                     </div>
                                                 </td>
                                                 <td className="p-3 border border-slate-200 text-right font-mono font-bold text-emerald-700 align-top">
-                                                    Rp {Number(item.total).toLocaleString('id-ID')}
+                                                    Rp {Number(item.total).toLocaleString('en-US')}
                                                 </td>
                                             </tr>
                                         ))}
@@ -2140,7 +2140,7 @@ const SuratTugas = () => {
                                                                 <td className="py-2 px-3 font-mono text-slate-700 font-semibold">{b.kode}</td>
                                                                 <td className="py-2 px-3 uppercase text-slate-800 font-medium">{b.nama_biaya}</td>
                                                                 <td className="py-2 px-3 text-right font-mono text-slate-900 font-bold">
-                                                                    {Number(b.nominal).toLocaleString('id-ID')}
+                                                                    {Number(b.nominal).toLocaleString('en-US')}
                                                                 </td>
                                                             </tr>
                                                         ))}
@@ -2151,7 +2151,7 @@ const SuratTugas = () => {
                                                                 TOTAL BPLK
                                                             </td>
                                                             <td className="py-2 px-3 text-right font-mono text-sm text-[#004b84]">
-                                                                Rp {Number(printData.total_bplk || 0).toLocaleString('id-ID')}
+                                                                Rp {Number(printData.total_bplk || 0).toLocaleString('en-US')}
                                                             </td>
                                                         </tr>
                                                     </tfoot>

@@ -289,7 +289,7 @@ const InvoiceVendor = () => {
             accessor: 'total_dpp',
             render: (item) => (
                 <span className="font-mono font-bold text-xs">
-                    Rp {Number(item.total_dpp || 0).toLocaleString('id-ID')}
+                    Rp {Number(item.total_dpp || 0).toLocaleString('en-US')}
                 </span>
             )
         },
@@ -312,7 +312,7 @@ const InvoiceVendor = () => {
             accessor: 'total_tagihan',
             render: (item) => (
                 <span className="font-mono font-black text-emerald-600 dark:text-emerald-400 text-xs">
-                    Rp {Number(item.total_tagihan || 0).toLocaleString('id-ID')}
+                    Rp {Number(item.total_tagihan || 0).toLocaleString('en-US')}
                 </span>
             )
         },
@@ -321,7 +321,7 @@ const InvoiceVendor = () => {
             accessor: 'total_bayar',
             render: (item) => (
                 <span className="font-mono font-bold text-blue-600 dark:text-blue-400 text-xs">
-                    Rp {Number(item.total_bayar || 0).toLocaleString('id-ID')}
+                    Rp {Number(item.total_bayar || 0).toLocaleString('en-US')}
                 </span>
             )
         },

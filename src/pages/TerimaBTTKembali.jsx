@@ -172,7 +172,7 @@ const TerimaBTTKembali = () => {
         {
             header: 'TOTAL HARGA (RP)',
             accessor: 'total_harga',
-            render: (item) => <span className="font-mono font-bold text-rose-600">Rp {Number(item.total_harga || 0).toLocaleString('id-ID')}</span>
+            render: (item) => <span className="font-mono font-bold text-rose-600">Rp {Number(item.total_harga || 0).toLocaleString('en-US')}</span>
         },
         {
             header: 'NO. SURAT JALAN',

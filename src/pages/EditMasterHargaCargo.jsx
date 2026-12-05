@@ -452,10 +452,10 @@ const EditMasterHargaCargo = ({ customer, jenisHarga = '0', onBack }) => {
                     </div>
 
                     <div className="text-xs text-slate-600 font-bold">
-                        Total Rute Terdaftar: <span className="text-sky-600 font-extrabold">{tarifList.length.toLocaleString('id-ID')}</span>
+                        Total Rute Terdaftar: <span className="text-sky-600 font-extrabold">{tarifList.length.toLocaleString('en-US')}</span>
                         {searchTerm && (
                             <span className="text-slate-400 ml-1">
-                                (Ditemukan: {filteredTarif.length.toLocaleString('id-ID')})
+                                (Ditemukan: {filteredTarif.length.toLocaleString('en-US')})
                             </span>
                         )}
                     </div>

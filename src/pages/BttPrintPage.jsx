@@ -162,7 +162,7 @@ const BttPrintPage = () => {
   // 🌟 Helper format angka desimal rapi (contoh: 1.35 -> 1,35 | 2.00 -> 2)
   const formatDesimal = (val, maxDec = 2) => {
     const num = parseFloat(String(val ?? 0).replace(',', '.')) || 0;
-    return num.toLocaleString('id-ID', {
+    return num.toLocaleString('en-US', {
       minimumFractionDigits: 0,
       maximumFractionDigits: maxDec
     });
@@ -445,21 +445,21 @@ const BttPrintPage = () => {
                   <div className="col-span-5 bg-slate-50 p-2 rounded-lg border border-gray-200 text-[8px] font-bold space-y-0.5 text-slate-600">
                     <div className="flex justify-between">
                       <span>Biaya Kirim :</span>
-                      <span className="font-mono text-slate-900">Rp {Math.round(bttData.bttt_harga || 0).toLocaleString('id-ID')}</span>
+                      <span className="font-mono text-slate-900">Rp {Math.round(bttData.bttt_harga || 0).toLocaleString('en-US')}</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Biaya Penerus :</span>
-                      <span className="font-mono text-slate-900">Rp {Math.round(bttData.bttt_biayapenerus || 0).toLocaleString('id-ID')}</span>
+                      <span className="font-mono text-slate-900">Rp {Math.round(bttData.bttt_biayapenerus || 0).toLocaleString('en-US')}</span>
                     </div>
                     <div className="flex justify-between">
                       <span>Packing :</span>
-                      <span className="font-mono text-slate-900">Rp {Math.round(biayaPacking || 0).toLocaleString('id-ID')}</span>
+                      <span className="font-mono text-slate-900">Rp {Math.round(biayaPacking || 0).toLocaleString('en-US')}</span>
                     </div>
                     <div className="flex justify-between text-slate-950 font-black text-[9.5px] pt-1 border-t border-dashed border-slate-300">
                       <span>Total Biaya :</span>
                       <span className="font-mono text-indigo-700">
-                        {/* Rp {Math.round((parseFloat(bttData.bttt_harga) || 0) + (parseFloat(bttData.bttt_biayapenerus) || 0) + (parseFloat(bttData.bttt_biayapacking) || 0)).toLocaleString('id-ID')} */}
-                        Rp {Math.round((parseFloat(bttData.bttt_harga) || 0) + (parseFloat(bttData.bttt_biayapenerus) || 0) + (parseFloat(biayaPacking) || 0)).toLocaleString('id-ID')}
+                        {/* Rp {Math.round((parseFloat(bttData.bttt_harga) || 0) + (parseFloat(bttData.bttt_biayapenerus) || 0) + (parseFloat(bttData.bttt_biayapacking) || 0)).toLocaleString('en-US')} */}
+                        Rp {Math.round((parseFloat(bttData.bttt_harga) || 0) + (parseFloat(bttData.bttt_biayapenerus) || 0) + (parseFloat(biayaPacking) || 0)).toLocaleString('en-US')}
                       </span>
                     </div>
                   </div>

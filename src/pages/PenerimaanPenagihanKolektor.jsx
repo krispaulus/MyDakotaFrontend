@@ -190,7 +190,7 @@ const PenerimaanPenagihanKolektor = () => {
             accessor: 'total_tagihan',
             render: (item) => (
                 <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
-                    Rp {Number(item.total_tagihan || 0).toLocaleString('id-ID')}
+                    Rp {Number(item.total_tagihan || 0).toLocaleString('en-US')}
                 </span>
             )
         },
@@ -199,7 +199,7 @@ const PenerimaanPenagihanKolektor = () => {
             accessor: 'total_terbayar',
             render: (item) => (
                 <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                    Rp {Number(item.total_terbayar || 0).toLocaleString('id-ID')}
+                    Rp {Number(item.total_terbayar || 0).toLocaleString('en-US')}
                 </span>
             )
         },
@@ -354,7 +354,7 @@ const PenerimaanPenagihanKolektor = () => {
                                             {doc.jumlah_invoice} Invoice
                                         </div>
                                         <div className="text-xs text-emerald-600 font-bold">
-                                            Rp {Number(doc.total_tagihan || 0).toLocaleString('id-ID')}
+                                            Rp {Number(doc.total_tagihan || 0).toLocaleString('en-US')}
                                         </div>
                                     </div>
                                 </div>
@@ -431,7 +431,7 @@ const PenerimaanPenagihanKolektor = () => {
                                                     <td className="p-2.5 font-bold text-blue-600">{d.arttid_artihid}</td>
                                                     <td className="p-2.5 font-sans">{d.artih_custname}</td>
                                                     <td className="p-2.5 text-right">
-                                                        Rp {Number(d.artih_total || 0).toLocaleString('id-ID')}
+                                                        Rp {Number(d.artih_total || 0).toLocaleString('en-US')}
                                                     </td>
                                                     <td className="p-2.5 text-center">
                                                         <div className="inline-flex rounded-lg border border-slate-300 p-0.5 bg-slate-50">
@@ -479,7 +479,7 @@ const PenerimaanPenagihanKolektor = () => {
                                             <tr className="bg-slate-100 font-black border-t border-slate-300 text-black">
                                                 <td colSpan={4} className="p-2.5 text-right">TOTAL DITERIMA :</td>
                                                 <td className="p-2.5 text-right font-mono text-emerald-700 text-sm font-black">
-                                                    Rp {detailItems.reduce((acc, curr) => acc + (curr.arttid_bayaryn === 'Y' ? Number(curr.arttid_bayarnominal || 0) : 0), 0).toLocaleString('id-ID')}
+                                                    Rp {detailItems.reduce((acc, curr) => acc + (curr.arttid_bayaryn === 'Y' ? Number(curr.arttid_bayarnominal || 0) : 0), 0).toLocaleString('en-US')}
                                                 </td>
                                                 <td></td>
                                             </tr>

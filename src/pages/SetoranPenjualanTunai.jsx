@@ -231,7 +231,7 @@ export default function SetoranPenjualanTunai({ isDarkMode = false }) {
             accessor: 'st_jumlah',
             render: (item) => (
                 <span className="font-mono font-bold text-emerald-700 text-xs">
-                    Rp {Number(item.st_jumlah || 0).toLocaleString('id-ID')}
+                    Rp {Number(item.st_jumlah || 0).toLocaleString('en-US')}
                 </span>
             )
         },
@@ -240,8 +240,8 @@ export default function SetoranPenjualanTunai({ isDarkMode = false }) {
             accessor: 'st_approveyn',
             render: (item) => (
                 <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${item.st_approveyn === 'Y'
-                        ? 'bg-blue-100 text-blue-700 border border-blue-300'
-                        : 'bg-amber-100 text-amber-700 border border-amber-300'
+                    ? 'bg-blue-100 text-blue-700 border border-blue-300'
+                    : 'bg-amber-100 text-amber-700 border border-amber-300'
                     }`}>
                     {item.st_approveyn === 'Y' ? 'Ya' : 'Belum'}
                 </span>
@@ -252,8 +252,8 @@ export default function SetoranPenjualanTunai({ isDarkMode = false }) {
             accessor: 'st_aktifyn',
             render: (item) => (
                 <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${item.st_aktifyn === 'Y'
-                        ? 'bg-emerald-100 text-emerald-700 border border-emerald-300'
-                        : 'bg-rose-100 text-rose-700 border border-rose-300'
+                    ? 'bg-emerald-100 text-emerald-700 border border-emerald-300'
+                    : 'bg-rose-100 text-rose-700 border border-rose-300'
                     }`}>
                     {item.st_aktifyn === 'Y' ? 'Ya' : 'Tidak'}
                 </span>
@@ -389,7 +389,7 @@ export default function SetoranPenjualanTunai({ isDarkMode = false }) {
                                     </option>
                                     {lphOptions.map((lph, idx) => (
                                         <option key={idx} value={lph.no_lph}>
-                                            {lph.no_lph} - (Rp {Number(lph.total_tunai).toLocaleString('id-ID')} | {lph.jumlah_btt} BTT)
+                                            {lph.no_lph} - (Rp {Number(lph.total_tunai).toLocaleString('en-US')} | {lph.jumlah_btt} BTT)
                                         </option>
                                     ))}
                                 </select>
