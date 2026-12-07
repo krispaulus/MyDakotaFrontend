@@ -680,26 +680,31 @@ const Login = () => {
                 </div>
 
                 {/* Tombol Bagikan & Tutup */}
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const shareUrl = `${window.location.origin}/?resi=${encodeURIComponent(trackingResult.resi)}`;
-                      navigator.clipboard?.writeText(shareUrl);
-                      setCopiedShare(true);
-                      setTimeout(() => setCopiedShare(false), 2000);
-                    }}
-                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase transition cursor-pointer"
-                  >
-                    {copiedShare ? 'Link Tersalin!' : 'Bagikan'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsTrackingModalOpen(false)}
-                    className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-xs uppercase transition cursor-pointer"
-                  >
-                    Tutup
-                  </button>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                  <span className="text-[11px] text-slate-400 font-medium">
+                    Riwayat pelacakan resi tersedia hingga 180 hari sejak tanggal pengiriman.
+                  </span>
+                  <div className="flex gap-2 ml-auto">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const shareUrl = `${window.location.origin}/?resi=${encodeURIComponent(trackingResult.resi)}`;
+                        navigator.clipboard?.writeText(shareUrl);
+                        setCopiedShare(true);
+                        setTimeout(() => setCopiedShare(false), 2000);
+                      }}
+                      className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase transition cursor-pointer"
+                    >
+                      {copiedShare ? 'Link Tersalin!' : 'Bagikan'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsTrackingModalOpen(false)}
+                      className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-xs uppercase transition cursor-pointer"
+                    >
+                      Tutup
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
