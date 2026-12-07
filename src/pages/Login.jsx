@@ -48,6 +48,54 @@ const Login = () => {
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
 
+  //pelacakan start
+  // State Lacak Kiriman Publik
+  const [trackingResi, setTrackingResi] = useState('');
+  const [trackingLoading, setTrackingLoading] = useState(false);
+  const [isTrackingModalOpen, setIsTrackingModalOpen] = useState(false);
+  const [trackingResult, setTrackingResult] = useState(null);
+  const [trackingError, setTrackingError] = useState('');
+  const [copiedShare, setCopiedShare] = useState(false);
+
+  const handleTrackResi = async (e, overrideResi) => {
+    if (e) e.preventDefault();
+    const targetResi = (overrideResi !== undefined ? overrideResi : trackingResi).trim().toUpperCase();
+    if (!targetResi) {
+      setTrackingError('Silakan masukkan nomor resi kiriman Anda terlebih dahulu.');
+      setTrackingResult(null);
+      setIsTrackingModalOpen(true);
+      return;
+    }
+
+    setTrackingLoading(true);
+    setTrackingError('');
+    setTrackingResult(null);
+    setIsTrackingModalOpen(true);
+
+    try {
+      const res = await api.get(`/public/track-resi?resi=${encodeURIComponent(targetResi)}`);
+      setTrackingResult(res.data);
+    } catch (err) {
+      setTrackingError(
+        err.response?.data?.message || 'Nomor resi tidak ditemukan atau terjadi gangguan koneksi.'
+      );
+    } finally {
+      setTrackingLoading(false);
+    }
+  };
+
+  // Auto-buka pelacakan jika user membuka link share ?resi=...
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sharedResi = params.get('resi');
+    if (sharedResi) {
+      setTrackingResi(sharedResi.toUpperCase());
+      handleTrackResi(null, sharedResi);
+    }
+  }, []);
+
+  //pelacakan end
+
   // Bersihkan sisa sesi login saat masuk ke halaman ini
   useEffect(() => {
     const hardPurgeNow = () => {
@@ -327,13 +375,18 @@ const Login = () => {
                     {slide.desc}
                   </p>
 
-                  <div className={`pt-4 transition-all duration-700 delay-700 ${isActive ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
+                  <div className={`pt-4 flex flex-wrap items-center gap-3 transition-all duration-700 delay-700 ${isActive ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
                     }`}>
                     <button
-                      onClick={() => setIsLoginModalOpen(true)}
-                      className="px-8 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-sm tracking-wider uppercase shadow-xl transition-all duration-300 transform active:scale-95 cursor-pointer"
+                      type="button"
+                      onClick={() => {
+                        setTrackingError('');
+                        setIsTrackingModalOpen(true);
+                      }}
+                      className="px-8 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-sm tracking-wider uppercase shadow-xl hover:shadow-blue-500/40 transition-all duration-300 transform hover:-translate-y-0.5 active:scale-95 cursor-pointer flex items-center gap-2.5"
                     >
-                      Buka Form Login
+                      <Truck size={18} />
+                      <span>Lacak Kiriman Anda</span>
                     </button>
                   </div>
                 </div>
@@ -472,6 +525,184 @@ const Login = () => {
                 {!isLoading && <ArrowRight size={18} />}
               </button>
             </form>
+          </div>
+        </div>
+      </div>
+
+      {/* MODAL POP-UP LACAK KIRIMAN (GAYA ELEGAN SEPERTI FORM LOGIN) */}
+      <div
+        className={`fixed inset-0 z-50 flex items-center justify-center p-4 transition-all duration-500 ${isTrackingModalOpen
+          ? 'opacity-100 pointer-events-auto backdrop-blur-md bg-black/60'
+          : 'opacity-0 pointer-events-none backdrop-blur-none bg-transparent'
+          }`}
+      >
+        <div
+          className={`relative w-full ${trackingResult ? 'max-w-4xl' : 'max-w-md'} bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-100 transition-all duration-500 transform flex flex-col max-h-[90vh] ${isTrackingModalOpen ? 'scale-100 translate-y-0' : 'scale-95 translate-y-8'
+            }`}
+        >
+          {/* Header Popup (Persis Header Login Portal Dakota) */}
+          <div className="px-6 py-4 bg-[#004b84] text-white flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-2">
+              <Truck size={20} />
+              <span className="font-black text-sm uppercase tracking-wider">LACAK KIRIMAN DAKOTA</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsTrackingModalOpen(false)}
+              className="p-1 rounded-lg text-white hover:bg-white/20 transition cursor-pointer"
+            >
+              <X size={20} />
+            </button>
+          </div>
+
+          {/* Body Popup */}
+          <div className="p-7 overflow-y-auto space-y-4 text-xs text-slate-800 flex-1">
+            <div>
+              <h3 className="text-xl font-black text-slate-800">Lacak Kiriman Anda</h3>
+              <p className="text-xs text-slate-500 font-medium">
+                Masukkan nomor resi BTT atau nomor surat jalan untuk melihat posisi paket
+              </p>
+            </div>
+
+            {/* Form Input Nomor Resi */}
+            <form onSubmit={handleTrackResi} className="space-y-3">
+              <div className="space-y-1">
+                <label className="text-[11px] font-bold text-slate-600 uppercase">Nomor Resi / No. BTT :</label>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    autoFocus
+                    value={trackingResi}
+                    onChange={(e) => setTrackingResi(e.target.value.toUpperCase())}
+                    placeholder="Contoh: 001082026C002314"
+                    className="flex-1 px-4 py-2.5 border-2 border-slate-200 rounded-xl font-mono font-bold text-sm text-slate-800 uppercase outline-none focus:border-blue-500 transition bg-white"
+                  />
+                  <button
+                    type="submit"
+                    disabled={trackingLoading}
+                    className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider shadow-md transition-all transform active:scale-95 cursor-pointer disabled:opacity-60 flex items-center justify-center gap-2 shrink-0"
+                  >
+                    <span>{trackingLoading ? 'Melacak...' : 'Lacak Sekarang'}</span>
+                    {!trackingLoading && <ArrowRight size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-medium">
+                <ShieldCheck size={14} className="text-blue-600 shrink-0" />
+                <span>Pastikan nomor resi terdaftar dalam sistem kami untuk menghindari penipuan.</span>
+              </div>
+            </form>
+
+            {/* Hasil Pelacakan */}
+            {trackingLoading && (
+              <div className="py-8 text-center space-y-2 border-t border-slate-100">
+                <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
+                <p className="font-bold text-slate-500">Mencari riwayat perjalanan kiriman...</p>
+              </div>
+            )}
+
+            {!trackingLoading && trackingError && (
+              <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-center space-y-1">
+                <p className="font-bold text-rose-600 text-xs">{trackingError}</p>
+              </div>
+            )}
+
+            {!trackingLoading && trackingResult && (
+              <div className="space-y-4 pt-3 border-t border-slate-200">
+                {/* Peringatan jika BTT Dibatalkan (BTTT_AktifYN = 'N') */}
+                {!trackingResult.is_active && (
+                  <div className="p-4 bg-rose-50 border-2 border-rose-300 rounded-xl text-center text-rose-800 font-bold space-y-1">
+                    <div>MOHON MAAF, PENGIRIMAN DIBATALKAN.</div>
+                    <div className="text-[11px]">
+                      Mohon hubungi Marketing <b>{trackingResult.agen_asal}</b>
+                      {trackingResult.agen_phones?.length > 0 && ` (${trackingResult.agen_phones.join(' / ')})`} untuk informasi lebih lanjut.
+                    </div>
+                  </div>
+                )}
+
+                {/* Ringkasan Pengiriman */}
+                {trackingResult.summary && (
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-4 bg-slate-50 border border-slate-200 rounded-xl">
+                    <div>
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Pengirim / Asal</span>
+                      <span className="font-black text-slate-800 uppercase block">{trackingResult.summary.asal_name}</span>
+                      <span className="text-[11px] text-slate-500">{trackingResult.summary.asal_kota}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Penerima / Tujuan</span>
+                      <span className="font-black text-slate-800 uppercase block">{trackingResult.summary.tujuan_nama}</span>
+                      <span className="text-[11px] text-slate-500">{trackingResult.summary.tujuan_kota}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block">Muatan & Tgl Kirim</span>
+                      <span className="font-mono font-bold text-slate-800 block">
+                        {trackingResult.summary.jml_unit} Koli • {trackingResult.summary.berat} Kg
+                      </span>
+                      <span className="font-mono text-[11px] text-slate-500">{trackingResult.summary.bttt_tanggal}</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Tabel Riwayat Perjalanan */}
+                <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="bg-[#004b84] text-white uppercase text-[11px]">
+                      <tr>
+                        <th className="p-3 w-44">TANGGAL</th>
+                        <th className="p-3">KETERANGAN</th>
+                        <th className="p-3 w-48">POSISI BARANG</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 font-semibold">
+                      {(trackingResult.timeline || []).map((item, idx) => (
+                        <tr key={idx} className={idx === 0 ? 'bg-sky-50/70' : idx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'}>
+                          <td className="p-3 font-mono text-slate-700 whitespace-nowrap">
+                            {item.tanggal} {item.jam && <span className="text-slate-400">[{item.jam}]</span>}
+                          </td>
+                          <td className="p-3 text-slate-800 leading-relaxed">{item.keterangan}</td>
+                          <td className="p-3">
+                            <span
+                              className={`px-2.5 py-1 rounded-md text-[11px] font-black uppercase inline-block ${item.is_delivered
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : idx === 0
+                                  ? 'bg-sky-100 text-sky-800'
+                                  : 'bg-slate-100 text-slate-700'
+                                }`}
+                            >
+                              {item.posisi || '-'}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Tombol Bagikan & Tutup */}
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const shareUrl = `${window.location.origin}/?resi=${encodeURIComponent(trackingResult.resi)}`;
+                      navigator.clipboard?.writeText(shareUrl);
+                      setCopiedShare(true);
+                      setTimeout(() => setCopiedShare(false), 2000);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase transition cursor-pointer"
+                  >
+                    {copiedShare ? 'Link Tersalin!' : 'Bagikan'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsTrackingModalOpen(false)}
+                    className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-xs uppercase transition cursor-pointer"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
