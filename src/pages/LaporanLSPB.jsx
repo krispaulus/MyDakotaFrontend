@@ -205,6 +205,7 @@ const LaporanLSPB = () => {
     useEffect(() => {
         fetchReport();
         fetchCustomers();
+        fetchPenerimaHistory();
     }, []);
 
     // Autocomplete Customer di Filter Atas
@@ -495,8 +496,8 @@ const LaporanLSPB = () => {
                             type="date"
                             onClick={openDatePicker}
                             className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600 cursor-pointer"
-                            value={formData.tanggal_handover}
-                            onChange={e => setFormData({ ...formData, tanggal_handover: e.target.value })}
+                            value={filterTgla}
+                            onChange={e => setFilterTgla(e.target.value)}
                         />
                     </div>
                     <div className="col-span-3">
@@ -505,8 +506,8 @@ const LaporanLSPB = () => {
                             type="date"
                             onClick={openDatePicker}
                             className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600 cursor-pointer"
-                            value={formData.tanggal_handover}
-                            onChange={e => setFormData({ ...formData, tanggal_handover: e.target.value })}
+                            value={filterTgle}
+                            onChange={e => setFilterTgle(e.target.value)}
                         />
                     </div>
                     <div className="col-span-3 relative">
@@ -834,8 +835,8 @@ const LaporanLSPB = () => {
                                             type="date"
                                             onClick={openDatePicker}
                                             className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600 cursor-pointer"
-                                            value={formData.tanggal_handover}
-                                            onChange={e => setFormData({ ...formData, tanggal_handover: e.target.value })}
+                                            value={formData.tanggal_berangkat}
+                                            onChange={e => setFormData({ ...formData, tanggal_berangkat: e.target.value })}
                                         />
                                     </div>
                                     <div>
@@ -844,8 +845,8 @@ const LaporanLSPB = () => {
                                             type="date"
                                             onClick={openDatePicker}
                                             className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600 cursor-pointer"
-                                            value={formData.tanggal_handover}
-                                            onChange={e => setFormData({ ...formData, tanggal_handover: e.target.value })}
+                                            value={formData.tanggal_kendaraan_tiba}
+                                            onChange={e => setFormData({ ...formData, tanggal_kendaraan_tiba: e.target.value })}
                                         />
                                     </div>
                                     <div>
@@ -854,8 +855,8 @@ const LaporanLSPB = () => {
                                             type="date"
                                             onClick={openDatePicker}
                                             className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600 cursor-pointer"
-                                            value={formData.tanggal_handover}
-                                            onChange={e => setFormData({ ...formData, tanggal_handover: e.target.value })}
+                                            value={formData.tanggal_pi_disetujui}
+                                            onChange={e => setFormData({ ...formData, tanggal_pi_disetujui: e.target.value })}
                                         />
                                     </div>
                                 </div>
@@ -871,8 +872,8 @@ const LaporanLSPB = () => {
                                             type="date"
                                             onClick={openDatePicker}
                                             className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600 cursor-pointer"
-                                            value={formData.tanggal_handover}
-                                            onChange={e => setFormData({ ...formData, tanggal_handover: e.target.value })}
+                                            value={formData.tanggal_diterima}
+                                            onChange={e => setFormData({ ...formData, tanggal_diterima: e.target.value })}
                                         />
                                     </div>
                                     <div className="relative">
