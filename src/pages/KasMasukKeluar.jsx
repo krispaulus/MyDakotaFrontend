@@ -179,7 +179,15 @@ const KasMasukKeluar = () => {
     const handleFetchBPLKDetail = async (stNumber) => {
         const cleanST = (stNumber || noSuratTugas).trim();
         if (!cleanST) {
-            Swal.fire('Peringatan', 'Silakan masukkan nomor surat tugas!', 'warning');
+            Swal.fire({
+                title: 'Peringatan',
+                text: 'Silakan masukkan nomor surat tugas!',
+                icon: 'warning',
+                didOpen: () => {
+                    const c = document.querySelector('.swal2-container');
+                    if (c) c.style.zIndex = '9999999';
+                }
+            });
             return;
         }
 
@@ -192,9 +200,17 @@ const KasMasukKeluar = () => {
             });
 
             setBplkData(res.data?.data);
-            setBplkStep(2); // Pindah ke tampilan Gambar 3
+            setBplkStep(2);
         } catch (err) {
-            Swal.fire('Gagal!', err.response?.data?.message || 'Nomor Surat Tugas tidak ditemukan!', 'error');
+            Swal.fire({
+                title: 'Gagal!',
+                text: err.response?.data?.message || 'Nomor Surat Tugas tidak ditemukan!',
+                icon: 'error',
+                didOpen: () => {
+                    const c = document.querySelector('.swal2-container');
+                    if (c) c.style.zIndex = '9999999';
+                }
+            });
         } finally {
             setLoadingBPLK(false);
         }
@@ -254,7 +270,11 @@ const KasMasukKeluar = () => {
             Swal.fire({
                 title: 'SUKSES!',
                 text: res.data?.message || 'Pencairan Kas Keluar BPLK Berhasil!',
-                icon: 'success'
+                icon: 'success',
+                didOpen: () => {
+                    const c = document.querySelector('.swal2-container');
+                    if (c) c.style.zIndex = '9999999';
+                }
             });
 
             setIsPencairanOpen(false);
@@ -887,6 +907,7 @@ const KasMasukKeluar = () => {
         });
     };
 
+
     const handlePrint = async (item) => {
         try {
             const token = localStorage.getItem('token');
@@ -923,25 +944,8 @@ const KasMasukKeluar = () => {
                 }
             };
 
-            let noJurnal = (item.cb_nojurnal && item.cb_nojurnal !== '-') ? item.cb_nojurnal : '';
-
-            // Cek nomor jurnal dari detail kas jika belum terbawa di item
-            if (!noJurnal && item.cb_id) {
-                try {
-                    const checkRes = await api.get(`/gl/cashbank/detail?cb_id=${encodeURIComponent(item.cb_id)}`, {
-                        headers: { Authorization: `Bearer ${token}` }
-                    });
-                    const headerJurnal = checkRes.data?.header?.cb_nojurnal || checkRes.data?.cb_nojurnal || '';
-                    if (headerJurnal && headerJurnal !== '-') {
-                        noJurnal = headerJurnal;
-                    }
-                } catch {
-                    // lanjut ke fallback detail kas
-                }
-            }
-
-            if (noJurnal) {
-                const jRes = await api.get(`/gl/jurnal/detail/${encodeURIComponent(noJurnal)}${ptQuery}`, {
+            if (item.cb_nojurnal && item.cb_nojurnal !== '-' && item.cb_nojurnal !== '') {
+                const jRes = await api.get(`/gl/jurnal/detail/${encodeURIComponent(item.cb_nojurnal)}${ptQuery}`, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
 
@@ -953,7 +957,7 @@ const KasMasukKeluar = () => {
 
                 if (lawanRow) {
                     lawanCode = lawanRow.tjurd_acccode || '';
-                    lawanAgenId = lawanRow.tjurd_agenid || lawanAgenId || '1';
+                    lawanAgenId = lawanRow.tjurd_agenid || lawanAgenId;
                     lawanName = (lawanRow.ca_name && lawanRow.ca_name !== '-')
                         ? lawanRow.ca_name
                         : await fetchNamaAkunCOA(lawanCode);
@@ -971,7 +975,7 @@ const KasMasukKeluar = () => {
 
                     return {
                         code: accCode,
-                        agenId: d.tjurd_agenid || lawanAgenId || '1',
+                        agenId: d.tjurd_agenid || lawanAgenId,
                         nama: namaAkun,
                         keterangan: d.tjurd_keterangan || '',
                         nominal: Number(item.cb_tipe === 'K' ? d.tjurd_debet : d.tjurd_kredit) || 0
@@ -995,10 +999,9 @@ const KasMasukKeluar = () => {
                         nominal: Number(d.cbd_quantity * d.cbd_hargasatuan) || 0
                     }));
                     totalAmount = details.reduce((sum, d) => sum + Number(d.nominal), 0);
-
-                    // Isi Account & CC baris kredit agar tidak kosong
                     if (!lawanCode) lawanCode = 'A104010200';
                     if (!lawanAgenId) lawanAgenId = rawDetails[0]?.cbd_agenid || '1';
+                    if (!lawanName) lawanName = 'UANG MUKA PERJALANAN DINAS';
                 } else {
                     Swal.fire({
                         title: 'Data Belum Lengkap',
@@ -1014,7 +1017,7 @@ const KasMasukKeluar = () => {
             }
 
             setPrintData({
-                noTrans: noJurnal || item.cb_id,
+                noTrans: (item.cb_nojurnal && item.cb_nojurnal !== '-') ? item.cb_nojurnal : item.cb_id,
                 tanggal: formatDate(item.cb_tanggal),
                 keterangan: item.cb_ket || '',
                 tipe: item.cb_tipe,
@@ -1672,39 +1675,71 @@ const KasMasukKeluar = () => {
                             <th className="border border-slate-400 p-2 text-right w-28">Kredit</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        {/* BARIS ATAS: DEBET (RINCIAN BIAYA / ITEM) */}
-                        {printData.details.map((d, i) => (
-                            <tr key={i} className="border-b border-slate-300">
-                                <td className="p-2 border-r border-slate-400">{d.code}</td>
-                                <td className="p-2 text-center border-r border-slate-400">{d.agenId || '-'}</td>
-                                <td className="p-2 border-r border-slate-400 font-bold uppercase">
-                                    {d.keterangan || d.nama || '-'}
-                                </td>
-                                <td className="p-2 text-right border-r border-slate-400">
-                                    {printData.tipe === 'K' ? Number(d.nominal).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}
-                                </td>
-                                <td className="p-2 text-right">
-                                    {printData.tipe === 'T' ? Number(d.nominal).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}
-                                </td>
-                            </tr>
-                        ))}
 
-                        {/* BARIS BAWAH: KREDIT (AKUN BANK / SUMBER DANA) */}
-                        <tr className="border-b border-slate-300">
-                            <td className="p-2 border-r border-slate-400">{printData.lawanCode}</td>
-                            <td className="p-2 text-center border-r border-slate-400">{printData.lawanAgenId || '-'}</td>
-                            <td className="p-2 border-r border-slate-400 font-bold uppercase">
-                                {printData.lawanName || printData.keterangan || '-'}
-                            </td>
-                            <td className="p-2 text-right border-r border-slate-400">
-                                {printData.tipe === 'T' ? Number(printData.total).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}
-                            </td>
-                            <td className="p-2 text-right">
-                                {printData.tipe === 'K' ? Number(printData.total).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}
-                            </td>
-                        </tr>
+                    <tbody>
+                        {printData.tipe === 'T' ? (
+                            <>
+                                {/* TERIMA KAS: BARIS ATAS = DEBET (ITEM / DROP KAS OPERASIONAL) */}
+                                {printData.details.map((d, i) => (
+                                    <tr key={i} className="border-b border-slate-300">
+                                        <td className="p-2 border-r border-slate-400">{d.code}</td>
+                                        <td className="p-2 text-center border-r border-slate-400">{d.agenId || '-'}</td>
+                                        <td className="p-2 border-r border-slate-400 font-bold uppercase">
+                                            {d.keterangan || d.nama || '-'}
+                                        </td>
+                                        <td className="p-2 text-right border-r border-slate-400">
+                                            {Number(d.nominal).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                        </td>
+                                        <td className="p-2 text-right">0.00</td>
+                                    </tr>
+                                ))}
+
+                                {/* TERIMA KAS: BARIS BAWAH = KREDIT (SUMBER DANA / BANK LAWAN) */}
+                                <tr className="border-b border-slate-300">
+                                    <td className="p-2 border-r border-slate-400">{printData.lawanCode}</td>
+                                    <td className="p-2 text-center border-r border-slate-400">{printData.lawanAgenId || '-'}</td>
+                                    <td className="p-2 border-r border-slate-400 font-bold uppercase">
+                                        {printData.lawanName || printData.keterangan || '-'}
+                                    </td>
+                                    <td className="p-2 text-right border-r border-slate-400">0.00</td>
+                                    <td className="p-2 text-right">
+                                        {Number(printData.total).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                    </td>
+                                </tr>
+                            </>
+                        ) : (
+                            <>
+                                {/* KELUAR KAS: BARIS ATAS = DEBET (RINCIAN BIAYA / ITEM) */}
+                                {printData.details.map((d, i) => (
+                                    <tr key={i} className="border-b border-slate-300">
+                                        <td className="p-2 border-r border-slate-400">{d.code}</td>
+                                        <td className="p-2 text-center border-r border-slate-400">{d.agenId || '-'}</td>
+                                        <td className="p-2 border-r border-slate-400 font-bold uppercase">
+                                            {d.keterangan || d.nama || '-'}
+                                        </td>
+                                        <td className="p-2 text-right border-r border-slate-400">
+                                            {Number(d.nominal).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                        </td>
+                                        <td className="p-2 text-right">0.00</td>
+                                    </tr>
+                                ))}
+
+                                {/* KELUAR KAS: BARIS BAWAH = KREDIT (AKUN BANK / SUMBER DANA) */}
+                                <tr className="border-b border-slate-300">
+                                    <td className="p-2 border-r border-slate-400">{printData.lawanCode}</td>
+                                    <td className="p-2 text-center border-r border-slate-400">{printData.lawanAgenId || '-'}</td>
+                                    <td className="p-2 border-r border-slate-400 font-bold uppercase">
+                                        {printData.lawanName || printData.keterangan || '-'}
+                                    </td>
+                                    <td className="p-2 text-right border-r border-slate-400">0.00</td>
+                                    <td className="p-2 text-right">
+                                        {Number(printData.total).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                    </td>
+                                </tr>
+                            </>
+                        )}
                     </tbody>
+
                     <tfoot>
                         <tr className="bg-slate-100 font-bold border-t-2 border-slate-500">
                             <td colSpan={3} className="p-2 text-right border-r border-slate-400">TOTAL</td>
