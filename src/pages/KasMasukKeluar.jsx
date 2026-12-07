@@ -179,7 +179,15 @@ const KasMasukKeluar = () => {
     const handleFetchBPLKDetail = async (stNumber) => {
         const cleanST = (stNumber || noSuratTugas).trim();
         if (!cleanST) {
-            Swal.fire('Peringatan', 'Silakan masukkan nomor surat tugas!', 'warning');
+            Swal.fire({
+                title: 'Peringatan',
+                text: 'Silakan masukkan nomor surat tugas!',
+                icon: 'warning',
+                didOpen: () => {
+                    const c = document.querySelector('.swal2-container');
+                    if (c) c.style.zIndex = '9999999';
+                }
+            });
             return;
         }
 
@@ -192,9 +200,17 @@ const KasMasukKeluar = () => {
             });
 
             setBplkData(res.data?.data);
-            setBplkStep(2); // Pindah ke tampilan Gambar 3
+            setBplkStep(2);
         } catch (err) {
-            Swal.fire('Gagal!', err.response?.data?.message || 'Nomor Surat Tugas tidak ditemukan!', 'error');
+            Swal.fire({
+                title: 'Gagal!',
+                text: err.response?.data?.message || 'Nomor Surat Tugas tidak ditemukan!',
+                icon: 'error',
+                didOpen: () => {
+                    const c = document.querySelector('.swal2-container');
+                    if (c) c.style.zIndex = '9999999';
+                }
+            });
         } finally {
             setLoadingBPLK(false);
         }
