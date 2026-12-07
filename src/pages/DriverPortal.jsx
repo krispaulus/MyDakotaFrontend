@@ -40,6 +40,19 @@ const DriverPortal = () => {
     const [isCameraOpen, setIsCameraOpen] = useState(false);
     const [submittingPod, setSubmittingPod] = useState(false);
 
+    // State Foto Bukti POD (Mandatory + Preview + Ulangi Foto)
+    const [podPhoto, setPodPhoto] = useState('');
+    const [processingPhoto, setProcessingPhoto] = useState(false);
+    const [podGpsData, setPodGpsData] = useState({
+        coordsText: '',
+        rawLatLng: '',
+        kelurahan: '',
+        kecamatan: '',
+        kota: '',
+        provinsi: ''
+    });
+    const photoInputRef = useRef(null);
+
     const qrScannerRef = useRef(null);
     const scanInputRef = useRef(null);
 
@@ -114,6 +127,8 @@ const DriverPortal = () => {
         setPodPenerima(resi.penerima && resi.penerima !== '-' ? resi.penerima : '');
         setScanKoliInput('');
         setScannedKoliList([]);
+        setPodPhoto('');
+        if (photoInputRef.current) photoInputRef.current.value = '';
         setIsCameraOpen(false);
     };
 
@@ -181,6 +196,91 @@ const DriverPortal = () => {
         setScanKoliInput('');
     };
 
+    // Kompresi otomatis foto dari kamera HP ke JPEG tajam & ringan
+    const handleCapturePodPhoto = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        setProcessingPhoto(true);
+        try {
+            // Ambil lokasi terkini (atau pakai cache GPS jika sudah siap)
+            const loc = podGpsData.rawLatLng ? podGpsData : await getDeviceLocationDetails();
+            setPodGpsData(loc);
+
+            const dataUrl = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => resolve(ev.target.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+
+            const img = await new Promise((resolve, reject) => {
+                const image = new Image();
+                image.onload = () => resolve(image);
+                image.onerror = reject;
+                image.src = dataUrl;
+            });
+
+            const maxWidth = 1280;
+            const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            // Susun baris teks watermark persis seperti Image 2 (rata kanan bawah)
+            const lines = [
+                formatStampDateTime(new Date()),
+                loc.coordsText,
+                loc.kelurahan,
+                loc.kecamatan,
+                loc.kota,
+                loc.provinsi
+            ].filter((line) => line && line.trim() !== '');
+
+            // Ukuran font proporsional terhadap lebar foto
+            const fontSize = Math.max(16, Math.round(canvas.width * 0.025));
+            const lineHeight = Math.round(fontSize * 1.28);
+            const paddingX = Math.round(canvas.width * 0.025);
+            const paddingBottom = Math.round(canvas.height * 0.025);
+
+            ctx.font = `600 ${fontSize}px Arial, sans-serif`;
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'bottom';
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = Math.max(3, Math.round(fontSize * 0.16));
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+            ctx.fillStyle = '#FFFFFF';
+
+            // Gambar dari baris paling bawah ke atas
+            lines.slice().reverse().forEach((text, idx) => {
+                const x = canvas.width - paddingX;
+                const y = canvas.height - paddingBottom - (idx * lineHeight);
+                ctx.strokeText(text, x, y); // Outline hitam agar terbaca di background terang/gelap
+                ctx.fillText(text, x, y);   // Teks putih bersih
+            });
+
+            const compressedBase64 = canvas.toDataURL('image/jpeg', 0.82);
+            setPodPhoto(compressedBase64);
+        } catch {
+            Swal.fire('Gagal', 'File foto tidak dapat diproses, silakan ulangi foto.', 'error');
+        } finally {
+            setProcessingPhoto(false);
+        }
+    };
+
+
+    // Reset foto dan langsung buka kamera ulang jika foto kurang bagus
+    const handleRetakePodPhoto = () => {
+        setPodPhoto('');
+        if (photoInputRef.current) {
+            photoInputRef.current.value = '';
+            photoInputRef.current.click();
+        }
+    };
+
     // Kamera QR / Barcode Scanner di HP
     const startCameraScanner = async () => {
         setIsCameraOpen(true);
@@ -227,6 +327,93 @@ const DriverPortal = () => {
         setIsCameraOpen(false);
     };
 
+    // Format Date & Time persis seperti contoh: "28 Jul 2025 11.03.20"
+    const formatStampDateTime = (dateObj) => {
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const dd = String(dateObj.getDate()).padStart(2, '0');
+        const mmm = months[dateObj.getMonth()];
+        const yyyy = dateObj.getFullYear();
+        const hh = String(dateObj.getHours()).padStart(2, '0');
+        const mm = String(dateObj.getMinutes()).padStart(2, '0');
+        const ss = String(dateObj.getSeconds()).padStart(2, '0');
+        return `${dd} ${mmm} ${yyyy} ${hh}.${mm}.${ss}`;
+    };
+
+    // Format Koordinat persis seperti contoh: "6,3164S 106,8401E"
+    const formatStampCoords = (lat, lon) => {
+        const latDir = lat < 0 ? 'S' : 'N';
+        const lonDir = lon < 0 ? 'W' : 'E';
+        const latStr = Math.abs(lat).toFixed(4).replace('.', ',') + latDir;
+        const lonStr = Math.abs(lon).toFixed(4).replace('.', ',') + lonDir;
+        return `${latStr} ${lonStr}`;
+    };
+
+    // Ambil GPS + Reverse Geocoding (Kelurahan, Kecamatan, Kota, Provinsi)
+    const getDeviceLocationDetails = () => {
+        return new Promise((resolve) => {
+            if (!navigator.geolocation) {
+                resolve({
+                    coordsText: 'GPS Tidak Didukung',
+                    rawLatLng: '',
+                    kelurahan: 'Lokasi Tidak Tersedia',
+                    kecamatan: '',
+                    kota: '',
+                    provinsi: ''
+                });
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                async (pos) => {
+                    const { latitude, longitude } = pos.coords;
+                    const coordsText = formatStampCoords(latitude, longitude);
+                    const rawLatLng = `${latitude.toFixed(6)},${longitude.toFixed(6)}`;
+
+                    try {
+                        const controller = new AbortController();
+                        const timeoutId = setTimeout(() => controller.abort(), 4000);
+                        const resp = await fetch(
+                            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&accept-language=id`,
+                            { signal: controller.signal }
+                        );
+                        clearTimeout(timeoutId);
+                        const geo = await resp.json();
+                        const addr = geo.address || {};
+
+                        resolve({
+                            coordsText,
+                            rawLatLng,
+                            kelurahan: addr.village || addr.suburb || addr.neighbourhood || addr.hamlet || '',
+                            kecamatan: addr.city_district || addr.district || addr.subdistrict || '',
+                            kota: addr.city || addr.town || addr.county || addr.municipality || '',
+                            provinsi: addr.state || addr.region || ''
+                        });
+                    } catch {
+                        resolve({
+                            coordsText,
+                            rawLatLng,
+                            kelurahan: '',
+                            kecamatan: '',
+                            kota: '',
+                            provinsi: ''
+                        });
+                    }
+                },
+                () => {
+                    resolve({
+                        coordsText: 'GPS Nonaktif / Izin Ditolak',
+                        rawLatLng: '',
+                        kelurahan: '',
+                        kecamatan: '',
+                        kota: '',
+                        provinsi: ''
+                    });
+                },
+                { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
+            );
+        });
+    };
+
     // Simpan POD ke Backend
     const handleSubmitPod = async (e) => {
         e.preventDefault();
@@ -234,6 +421,16 @@ const DriverPortal = () => {
 
         if (!podPenerima.trim()) {
             Swal.fire('Wajib Diisi', 'Nama penerima di lokasi wajib diisi!', 'warning');
+            return;
+        }
+
+        // MANDATORY: Wajib ambil foto bukti barang sampai lokasi
+        if (!podPhoto) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Foto Bukti Wajib Diambil!',
+                text: 'Silakan ambil foto bukti barang sudah sampai di lokasi sebelum menyimpan.'
+            });
             return;
         }
 
@@ -251,7 +448,8 @@ const DriverPortal = () => {
                 no_loper: podModalResi.no_loper,
                 nama_penerima: podPenerima.trim(),
                 status_antar: podStatus,
-                scanned_koli: scannedKoliList
+                scanned_koli: scannedKoliList,
+                photo_base64: podPhoto
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
@@ -259,7 +457,7 @@ const DriverPortal = () => {
             Swal.fire({
                 icon: 'success',
                 title: 'Berhasil Disimpan!',
-                text: `Resi ${podModalResi.no_btt} (${scannedKoliList.length}/${podModalResi.koli} Koli) diperbarui.`,
+                text: `Resi ${podModalResi.no_btt} (${scannedKoliList.length}/${podModalResi.koli} Koli) beserta foto bukti tersimpan.`,
                 timer: 1600,
                 showConfirmButton: false
             });
@@ -270,6 +468,18 @@ const DriverPortal = () => {
         } finally {
             setSubmittingPod(false);
         }
+
+        await api.post('/driver/loper-resi/deliver', {
+            no_btt: podModalResi.no_btt,
+            no_loper: podModalResi.no_loper,
+            nama_penerima: podPenerima.trim(),
+            status_antar: podStatus,
+            scanned_koli: scannedKoliList,
+            gps: podGpsData.rawLatLng,
+            photo_base64: podPhoto
+        }, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
     };
 
     const filteredResi = loperResiList.filter((item) => {
@@ -660,6 +870,63 @@ const DriverPortal = () => {
                                     )}
                                 </div>
 
+
+                                {/* BLOK WAJIB: FOTO BUKTI SAMPAI LOKASI + PREVIEW + ULANGI FOTO */}
+                                <div className={`p-3.5 rounded-2xl border-2 space-y-2.5 ${podPhoto ? 'bg-sky-50/60 border-sky-300' : 'bg-amber-50/70 border-amber-300'}`}>
+                                    <div className="flex items-center justify-between">
+                                        <label className="font-black text-slate-800 uppercase flex items-center gap-1.5">
+                                            <Camera size={15} className="text-[#004b84]" /> FOTO BUKTI SAMPAI LOKASI <span className="text-rose-600">*</span>
+                                        </label>
+                                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${podPhoto ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                                            {podPhoto ? 'SUDAH DIFOTO' : 'WAJIB'}
+                                        </span>
+                                    </div>
+
+                                    <input
+                                        ref={photoInputRef}
+                                        type="file"
+                                        accept="image/*"
+                                        capture="environment"
+                                        onChange={handleCapturePodPhoto}
+                                        className="hidden"
+                                    />
+
+                                    {!podPhoto ? (
+                                        <button
+                                            type="button"
+                                            disabled={processingPhoto}
+                                            onClick={() => photoInputRef.current?.click()}
+                                            className="w-full py-6 border-2 border-dashed border-amber-400 bg-white hover:bg-amber-50/60 rounded-xl flex flex-col items-center justify-center gap-1.5 text-slate-700 cursor-pointer transition"
+                                        >
+                                            <Camera size={26} className="text-[#004b84]" />
+                                            <span className="font-black text-xs uppercase text-[#004b84]">
+                                                {processingPhoto ? 'Memproses Foto...' : 'Ambil Foto Bukti Pengiriman'}
+                                            </span>
+                                            <span className="text-[10px] text-slate-400">
+                                                Foto barang bersama penerima / lokasi tujuan
+                                            </span>
+                                        </button>
+                                    ) : (
+                                        <div className="space-y-2.5">
+                                            <div className="relative rounded-xl overflow-hidden border border-slate-300 bg-black">
+                                                <img
+                                                    src={podPhoto}
+                                                    alt="Preview Bukti POD"
+                                                    className="w-full max-h-56 object-contain mx-auto"
+                                                />
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                onClick={handleRetakePodPhoto}
+                                                className="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-black rounded-xl text-xs uppercase flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs transition"
+                                            >
+                                                <RefreshCw size={14} /> Ulangi Foto (Foto Kurang Bagus)
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+
                                 {/* Area Kamera QR Scanner */}
                                 {isCameraOpen && (
                                     <div id="pod-qr-reader" className="w-full rounded-xl overflow-hidden border border-emerald-400 bg-black" />
@@ -730,6 +997,8 @@ const DriverPortal = () => {
                     </div>
                 </div>
             )}
+
+
         </div>
     );
 };

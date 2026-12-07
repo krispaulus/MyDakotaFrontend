@@ -1652,39 +1652,71 @@ const KasMasukKeluar = () => {
                             <th className="border border-slate-400 p-2 text-right w-28">Kredit</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        {/* BARIS ATAS: DEBET (RINCIAN BIAYA / ITEM) */}
-                        {printData.details.map((d, i) => (
-                            <tr key={i} className="border-b border-slate-300">
-                                <td className="p-2 border-r border-slate-400">{d.code}</td>
-                                <td className="p-2 text-center border-r border-slate-400">{d.agenId || '-'}</td>
-                                <td className="p-2 border-r border-slate-400 font-bold uppercase">
-                                    {d.keterangan || d.nama || '-'}
-                                </td>
-                                <td className="p-2 text-right border-r border-slate-400">
-                                    {printData.tipe === 'K' ? Number(d.nominal).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}
-                                </td>
-                                <td className="p-2 text-right">
-                                    {printData.tipe === 'T' ? Number(d.nominal).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}
-                                </td>
-                            </tr>
-                        ))}
 
-                        {/* BARIS BAWAH: KREDIT (AKUN BANK / SUMBER DANA) */}
-                        <tr className="border-b border-slate-300">
-                            <td className="p-2 border-r border-slate-400">{printData.lawanCode}</td>
-                            <td className="p-2 text-center border-r border-slate-400">{printData.lawanAgenId || '-'}</td>
-                            <td className="p-2 border-r border-slate-400 font-bold uppercase">
-                                {printData.lawanName || printData.keterangan || '-'}
-                            </td>
-                            <td className="p-2 text-right border-r border-slate-400">
-                                {printData.tipe === 'T' ? Number(printData.total).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}
-                            </td>
-                            <td className="p-2 text-right">
-                                {printData.tipe === 'K' ? Number(printData.total).toLocaleString('en-US', { minimumFractionDigits: 2 }) : '0.00'}
-                            </td>
-                        </tr>
+                    <tbody>
+                        {printData.tipe === 'T' ? (
+                            <>
+                                {/* TERIMA KAS: BARIS ATAS = DEBET (AKUN KAS / BANK PENERIMA) */}
+                                <tr className="border-b border-slate-300">
+                                    <td className="p-2 border-r border-slate-400">{printData.lawanCode}</td>
+                                    <td className="p-2 text-center border-r border-slate-400">{printData.lawanAgenId || '-'}</td>
+                                    <td className="p-2 border-r border-slate-400 font-bold uppercase">
+                                        {printData.lawanName || printData.keterangan || '-'}
+                                    </td>
+                                    <td className="p-2 text-right border-r border-slate-400">
+                                        {Number(printData.total).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                    </td>
+                                    <td className="p-2 text-right">0.00</td>
+                                </tr>
+
+                                {/* TERIMA KAS: BARIS BAWAH = KREDIT (RINCIAN / AKUN LAWAN) */}
+                                {printData.details.map((d, i) => (
+                                    <tr key={i} className="border-b border-slate-300">
+                                        <td className="p-2 border-r border-slate-400">{d.code}</td>
+                                        <td className="p-2 text-center border-r border-slate-400">{d.agenId || '-'}</td>
+                                        <td className="p-2 border-r border-slate-400 font-bold uppercase">
+                                            {d.keterangan || d.nama || '-'}
+                                        </td>
+                                        <td className="p-2 text-right border-r border-slate-400">0.00</td>
+                                        <td className="p-2 text-right">
+                                            {Number(d.nominal).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </>
+                        ) : (
+                            <>
+                                {/* KELUAR KAS: BARIS ATAS = DEBET (RINCIAN BIAYA / ITEM) */}
+                                {printData.details.map((d, i) => (
+                                    <tr key={i} className="border-b border-slate-300">
+                                        <td className="p-2 border-r border-slate-400">{d.code}</td>
+                                        <td className="p-2 text-center border-r border-slate-400">{d.agenId || '-'}</td>
+                                        <td className="p-2 border-r border-slate-400 font-bold uppercase">
+                                            {d.keterangan || d.nama || '-'}
+                                        </td>
+                                        <td className="p-2 text-right border-r border-slate-400">
+                                            {Number(d.nominal).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                        </td>
+                                        <td className="p-2 text-right">0.00</td>
+                                    </tr>
+                                ))}
+
+                                {/* KELUAR KAS: BARIS BAWAH = KREDIT (AKUN BANK / SUMBER DANA) */}
+                                <tr className="border-b border-slate-300">
+                                    <td className="p-2 border-r border-slate-400">{printData.lawanCode}</td>
+                                    <td className="p-2 text-center border-r border-slate-400">{printData.lawanAgenId || '-'}</td>
+                                    <td className="p-2 border-r border-slate-400 font-bold uppercase">
+                                        {printData.lawanName || printData.keterangan || '-'}
+                                    </td>
+                                    <td className="p-2 text-right border-r border-slate-400">0.00</td>
+                                    <td className="p-2 text-right">
+                                        {Number(printData.total).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                    </td>
+                                </tr>
+                            </>
+                        )}
                     </tbody>
+
                     <tfoot>
                         <tr className="bg-slate-100 font-bold border-t-2 border-slate-500">
                             <td colSpan={3} className="p-2 text-right border-r border-slate-400">TOTAL</td>
