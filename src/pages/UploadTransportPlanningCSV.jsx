@@ -37,6 +37,69 @@ export default function UploadTransportPlanningCSV({ isDarkMode = false }) {
         grandTotalPacking: 0
     });
 
+    const [createdBttList, setCreatedBttList] = useState([]);
+
+    const handlePrintSingleBTT = (item) => {
+        const targetResiID = item.id || item.bttt_id || "";
+        const payloadFormatPrint = {
+            pt_nama: localStorage.getItem('active_pt_nama') || "DAKOTA LOGISTIK INDONESIA (DLI)",
+            bttt_tanggal: item.tanggal || item.bttt_tanggal,
+            customer_nama: item.customer_nama || "",
+            pengirim_cetak: item.customer_nama || "",
+            bttt_nosuratjalan: item.no_surat_jalan || "",
+            bttt_ket: item.keterangan || "",
+            bttt_isikiriman: item.isi_kiriman || "",
+            bttt_namabarang: item.nama_barang || "",
+            bttt_jmlkoli: parseInt(item.jumlah_koli, 10) || 1,
+            bttt_berat: parseFloat(item.berat) || 1,
+            bttt_beratvol: parseFloat(item.berat_volume) || 0,
+            bttt_ukuran: parseFloat(item.kubikasi) || 0,
+            bttt_harga: parseFloat(item.harga) || 0,
+            bttt_biayapenerus: parseFloat(item.biaya_penerus) || 0,
+            bttt_biayapacking: parseFloat(item.biaya_packing) || 0,
+            bttt_paketyn: item.bttt_paketyn || 'Y',
+            bttt_layanan_nama: item.jenis_layanan || 'REGULER',
+            bttt_pembayaran: '2',
+            bttt_jenisharga: '2',
+            bttt_jeniskiriman: 'BERAT',
+            bttt_asalname: item.asal_name || "",
+            bttt_asaltelp: item.asal_telp || "",
+            bttt_asalalamat: item.asal_alamat || "",
+            bttt_asalkota: item.asal_kota || "",
+            bttt_asalagenid: item.asal_agen_id || "",
+            agen_nama: item.agen_nama || "",
+            agen_alamat: item.agen_alamat || "",
+            agen_kota: item.agen_kota || "",
+            agen_telp: item.agen_telp || "",
+            bttt_inisial_asal: item.agen_nama || "",
+            bttt_servid: item.bttt_servid || "",
+            bttt_via: item.bttt_servid === '3' ? 'UDARA' : item.bttt_servid === '2' ? 'LAUT' : 'DARAT',
+            bttt_tujuannama: item.tujuan_nama || "",
+            bttt_up_penerima: item.up || "",
+            bttt_tujuantelp: item.tujuan_telp || "",
+            bttt_tujuanalamat: item.tujuan_alamat || "",
+            bttt_tujuankelurahan: item.tujuan_kelurahan || "",
+            bttt_tujuankecamatan: item.tujuan_kecamatan || "",
+            bttt_tujuankota: item.tujuan_kota || "",
+            bttt_tujuankodepos: item.tujuan_kodepos || "",
+            bttt_tujuanpropinsi: item.tujuan_propinsi || "",
+            ket_do_kembali: item.ket_do_kembali || "",
+            lampiran_keterangan: item.ket_do_kembali || "",
+            estimasihari: 2
+        };
+
+        localStorage.setItem('print_btt_payload', JSON.stringify(payloadFormatPrint));
+        localStorage.setItem('print_btt_number', targetResiID);
+        window.open(`/marketing/btt/print?id=${encodeURIComponent(targetResiID)}`, '_blank');
+    };
+
+    const handlePrintSingleBarcode = (item) => {
+        const targetBttID = item.id || item.bttt_id || "";
+        localStorage.setItem('print_barcode_btt_id', targetBttID);
+        localStorage.setItem('print_barcode_payload', JSON.stringify(item));
+        window.open(`/marketing/btt/barcode?id=${encodeURIComponent(targetBttID)}`, '_blank');
+    };
+
     // Inline Editing di Preview 1
     const [editIdx, setEditIdx] = useState(null);
     const [editRow, setEditRow] = useState({});
@@ -325,6 +388,7 @@ export default function UploadTransportPlanningCSV({ isDarkMode = false }) {
     };
 
     // Simpan Final ke Database (dari Preview 2)
+    // Simpan Final ke Database (dari Preview 2)
     const handleFinalSave = async () => {
         if (summaryPreview2.totalAkanProses === 0) {
             Swal.fire("Perhatian", "Tidak ada data baru yang akan diproses (semua duplikat/dilewati).", "warning");
@@ -337,18 +401,19 @@ export default function UploadTransportPlanningCSV({ isDarkMode = false }) {
 
         if (barisHargaNol.length > 0) {
             pesanHtml = `
-                <div class="text-left text-xs space-y-2 p-2 font-sans">
-                    <p class="text-slate-600 leading-relaxed">
-                        Anda akan memproses <b>${summaryPreview2.totalAkanProses} BTT</b> ke database.
-                    </p>
-                    <div class="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800">
-                        <b class="text-rose-700 block mb-1">⚠️ Peringatan Sumber Harga:</b>
-                        Terdapat <b>${barisHargaNol.length} BTT</b> dengan harga <b>Rp 0 (Sumber Harga Tidak Ada)</b>. 
-                        Apakah Anda yakin ingin tetap memprosesnya ke database?
-                    </div>
-                </div>
-            `;
+             <div class="text-left text-xs space-y-2 p-2 font-sans">
+                 <p class="text-slate-600 leading-relaxed">
+                     Anda akan memproses <b>${summaryPreview2.totalAkanProses} BTT</b> ke database.
+                 </p>
+                 <div class="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800">
+                     <b class="text-rose-700 block mb-1">⚠️ Peringatan Sumber Harga:</b>
+                     Terdapat <b>${barisHargaNol.length} BTT</b> dengan harga <b>Rp 0 (Sumber Harga Tidak Ada)</b>. 
+                     Apakah Anda yakin ingin tetap memprosesnya ke database?
+                 </div>
+             </div>
+         `;
         }
+
         const confirm = await Swal.fire({
             title: barisHargaNol.length > 0 ? "Lanjutkan dengan Harga Rp 0?" : "Konfirmasi Simpan ke Database?",
             html: pesanHtml,
@@ -377,20 +442,17 @@ export default function UploadTransportPlanningCSV({ isDarkMode = false }) {
                 headers: { Authorization: `Bearer ${token}` },
             });
 
+            const newlyCreated = res.data?.created_btts || [];
+            setCreatedBttList(newlyCreated);
+            setCurrentStep(3);
+
             Swal.fire({
                 icon: "success",
                 title: "Berhasil Disimpan!",
-                text: res.data?.message || "Data Transport Planning siap dibuatkan BTT.",
+                text: res.data?.message || `${newlyCreated.length} BTT berhasil diterbitkan dan siap dicetak!`,
                 confirmButtonColor: "#004b84",
+                customClass: { container: 'z-[999999]' }
             });
-
-            setShowReviewModal(false);
-            setDataValid([]);
-            setDataRejected([]);
-            setFileCSV(null);
-            setQueryCust("");
-            setSelectedCust(null);
-            setCurrentStep(1);
         } catch (err) {
             Swal.fire("Gagal", err.response?.data?.message || "Gagal menyimpan batch", "error");
         } finally {
@@ -775,10 +837,19 @@ export default function UploadTransportPlanningCSV({ isDarkMode = false }) {
                                 <div>
                                     <div className="flex items-center gap-2">
                                         <h2 className="text-sm font-black uppercase tracking-wider">
-                                            {currentStep === 1 ? "PREVIEW 1 — REVIEW DATA TRANSPORT PLANNING" : "PREVIEW 2 — KONFIRMASI DATA & HARGA FINAL"}
+                                            {currentStep === 1
+                                                ? "PREVIEW 1 — REVIEW DATA TRANSPORT PLANNING"
+                                                : currentStep === 2
+                                                    ? "PREVIEW 2 — KONFIRMASI DATA & HARGA FINAL"
+                                                    : "STEP 3 — HASIL PENERBITAN BTT & CETAK RESI"}
                                         </h2>
-                                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${currentStep === 1 ? 'bg-amber-400 text-slate-900' : 'bg-emerald-400 text-slate-900'}`}>
-                                            {currentStep === 1 ? "EDIT DATA" : "BELUM DISIMPAN KE DB"}
+                                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${currentStep === 1
+                                            ? 'bg-amber-400 text-slate-900'
+                                            : currentStep === 2
+                                                ? 'bg-sky-300 text-slate-900'
+                                                : 'bg-emerald-400 text-slate-900'
+                                            }`}>
+                                            {currentStep === 1 ? "EDIT DATA" : currentStep === 2 ? "BELUM DISIMPAN KE DB" : "TERSIMPAN DI DB"}
                                         </span>
                                     </div>
                                     <p className="text-[11px] text-sky-200 font-medium">
@@ -860,7 +931,7 @@ export default function UploadTransportPlanningCSV({ isDarkMode = false }) {
                             })()}
 
                             {/* TAB 1: DATA VALID (PREVIEW 1 & PREVIEW 2) */}
-                            {activeTab === "valid" && (
+                            {currentStep !== 3 && activeTab === "valid" && (
                                 <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-xs min-w-max">
                                     <table className="w-full text-xs text-left border-collapse">
                                         <thead className="bg-[#004b84] text-white text-[11px] font-bold uppercase sticky top-0 z-20">
@@ -1181,6 +1252,84 @@ export default function UploadTransportPlanningCSV({ isDarkMode = false }) {
                                 </div>
                             )}
 
+                            {/* 🌟 STEP 3: DAFTAR BTT TERBIT & TOMBOL CETAK LANGSUNG 🌟 */}
+                            {currentStep === 3 && (
+                                <div className="space-y-4">
+                                    <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex flex-wrap items-center justify-between gap-3">
+                                        <div className="flex items-center gap-3">
+                                            <CheckCircle2 size={24} className="text-emerald-600 shrink-0" />
+                                            <div>
+                                                <div className="font-black text-emerald-900 text-sm uppercase">
+                                                    {createdBttList.length} Nomor Resi BTT Berhasil Diterbitkan!
+                                                </div>
+                                                <p className="text-xs text-emerald-700">
+                                                    Klik tombol <b>Cetak Resi</b> atau <b>Barcode Koli</b> pada masing-masing baris di bawah ini tanpa perlu mencari lagi di List BTT.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+                                        <table className="w-full text-xs text-left border-collapse">
+                                            <thead className="bg-[#004b84] text-white text-[11px] font-bold uppercase sticky top-0">
+                                                <tr>
+                                                    <th className="p-3 text-center w-12">NO</th>
+                                                    <th className="p-3 text-center w-44">AKSI CETAK</th>
+                                                    <th className="p-3">NO. RESI BTT</th>
+                                                    <th className="p-3">NO. DN / SJ</th>
+                                                    <th className="p-3">PENERIMA (CONSIGNEE)</th>
+                                                    <th className="p-3">KOTA TUJUAN</th>
+                                                    <th className="p-3 text-center">KOLI</th>
+                                                    <th className="p-3 text-right">BERAT</th>
+                                                    <th className="p-3">ISI KIRIMAN</th>
+                                                    <th className="p-3">KETERANGAN</th>
+                                                    <th className="p-3 text-right">TOTAL HARGA</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-slate-100 font-semibold">
+                                                {createdBttList.map((btt, idx) => (
+                                                    <tr key={idx} className="hover:bg-sky-50/60 transition">
+                                                        <td className="p-3 text-center text-slate-500">{idx + 1}</td>
+                                                        <td className="p-3 text-center whitespace-nowrap">
+                                                            <div className="flex items-center justify-center gap-1.5">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handlePrintSingleBTT(btt)}
+                                                                    className="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-lg text-[11px] flex items-center gap-1 shadow-2xs cursor-pointer"
+                                                                >
+                                                                    <span>🖨️ Cetak Resi</span>
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handlePrintSingleBarcode(btt)}
+                                                                    className="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-[11px] flex items-center gap-1 shadow-2xs cursor-pointer"
+                                                                    title="Cetak Barcode Koli"
+                                                                >
+                                                                    <span>🏷️ Barcode</span>
+                                                                </button>
+                                                            </div>
+                                                        </td>
+                                                        <td className="p-3 font-mono font-black text-indigo-800">{btt.id}</td>
+                                                        <td className="p-3 font-mono text-slate-600 max-w-[180px] truncate" title={btt.no_surat_jalan}>
+                                                            {btt.no_surat_jalan || '-'}
+                                                        </td>
+                                                        <td className="p-3 font-bold text-slate-900 uppercase">{btt.tujuan_nama}</td>
+                                                        <td className="p-3 uppercase text-slate-700">{btt.tujuan_kota}</td>
+                                                        <td className="p-3 text-center font-mono">{btt.jumlah_koli}</td>
+                                                        <td className="p-3 text-right font-mono">{btt.berat} kg</td>
+                                                        <td className="p-3 uppercase text-slate-800">{btt.isi_kiriman}</td>
+                                                        <td className="p-3 text-slate-600">{btt.keterangan || '-'}</td>
+                                                        <td className="p-3 text-right font-mono font-black text-emerald-700">
+                                                            Rp {Number(btt.harga || 0).toLocaleString('id-ID')}
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            )}
+
                         </div>
 
                         {/* Footer Modal: Tombol Aksi Preview 1 & Preview 2 */}
@@ -1223,14 +1372,7 @@ export default function UploadTransportPlanningCSV({ isDarkMode = false }) {
                                     </div>
                                 )}
 
-                                <button
-                                    type="button"
-                                    onClick={() => setShowReviewModal(false)}
-                                    disabled={savingBatch || loadingPreview2}
-                                    className="px-5 h-10 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold rounded-xl text-xs uppercase tracking-wider transition cursor-pointer disabled:opacity-50"
-                                >
-                                    BATAL
-                                </button>
+
 
                                 {/* Di Preview 1: Tombol Lanjut ke Preview 2 */}
                                 {currentStep === 1 && (
@@ -1257,6 +1399,34 @@ export default function UploadTransportPlanningCSV({ isDarkMode = false }) {
                                         {savingBatch ? "MENYIMPAN KE DATABASE..." : `KONFIRMASI & PROSES KE DATABASE (${summaryPreview2.totalAkanProses} BTT)`}
                                     </button>
                                 )}
+
+                                {currentStep === 3 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setShowReviewModal(false);
+                                            setDataValid([]);
+                                            setDataRejected([]);
+                                            setCreatedBttList([]);
+                                            setFileCSV(null);
+                                            setQueryCust("");
+                                            setSelectedCust(null);
+                                            setCurrentStep(1);
+                                        }}
+                                        className="px-6 h-10 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-xs uppercase tracking-wider shadow-md transition flex items-center gap-2 cursor-pointer"
+                                    >
+                                        <CheckCircle2 size={15} /> SELESAI & TUTUP
+                                    </button>
+                                )}
+
+                                <button
+                                    type="button"
+                                    onClick={() => setShowReviewModal(false)}
+                                    disabled={savingBatch || loadingPreview2}
+                                    className="px-5 h-10 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold rounded-xl text-xs uppercase tracking-wider transition cursor-pointer disabled:opacity-50"
+                                >
+                                    BATAL
+                                </button>
                             </div>
                         </div>
 
