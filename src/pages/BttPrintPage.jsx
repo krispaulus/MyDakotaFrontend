@@ -168,6 +168,42 @@ const BttPrintPage = () => {
     });
   };
 
+  // 🌟 RESOLVE HEADER PT & CABANG / AGEN PENGIRIM DINAMIS
+  const kodePtResi = bttNum && bttNum.length >= 10 ? bttNum[9].toUpperCase() : 'C';
+  const namaPerusahaanHeader =
+    bttData.pt_nama ||
+    (kodePtResi === 'A'
+      ? 'DAKOTA BUANA SEMESTA (DBS)'
+      : kodePtResi === 'B'
+        ? 'DAKOTA LINTAS BUANA (DLB)'
+        : 'DAKOTA LOGISTIK INDONESIA (DLI)');
+
+  const namaAgenPengirim = (
+    bttData.agen_nama ||
+    bttData.bttt_inisial_asal ||
+    localStorage.getItem('active_agen_nama') ||
+    'DLI PUSAT'
+  ).trim().toUpperCase();
+
+  const isPusatAgen =
+    namaAgenPengirim === 'DLI PUSAT' ||
+    namaAgenPengirim === 'PUSAT DAKOTA' ||
+    String(bttData.bttt_asalagenid || '').replace(/^0+/, '') === '1';
+
+  const alamatAgenPengirim = (
+    bttData.agen_alamat ||
+    (isPusatAgen ? 'Jl. Wibawa Mukti II No. 8 Jatiasih, Bekasi' : '')
+  ).trim();
+
+  const kotaTelpAgenPengirim = (() => {
+    const kota = (bttData.agen_kota || (isPusatAgen ? 'BEKASI KOTA' : '')).trim().toUpperCase();
+    const telp = (bttData.agen_telp || (isPusatAgen ? '(021) 8603278 / (021) 86608589' : '')).trim();
+    if (kota && telp) return `${kota} - Telp: ${telp}`;
+    if (kota) return kota;
+    if (telp) return `Telp: ${telp}`;
+    return '';
+  })();
+
   const tipeLembaran = [
     { label: "Untuk Pengirim", kasta: "Lembar 1 dari 3", isHarga: true, isStempel: false },
     { label: "Kembali Ke Cab. Pengirim", kasta: "Lembar 2 dari 3", isHarga: false, isStempel: true },
@@ -279,17 +315,21 @@ const BttPrintPage = () => {
                   />
                   <div className="text-left">
                     <span className="text-[11.5px] font-black block text-slate-900 tracking-tight uppercase leading-none mb-0.5">
-                      DAKOTA LOGISTIK INDONESIA (DLI)
+                      {namaPerusahaanHeader}
                     </span>
                     <span className="font-extrabold block text-slate-800 text-[9.5px] uppercase leading-tight">
-                      DLI PUSAT
+                      {namaAgenPengirim}
                     </span>
-                    <span className="text-[8px] text-slate-600 block leading-tight font-medium">
-                      Jl. Wibawa Mukti II No. 8 Jatiasih, Bekasi
-                    </span>
-                    <span className="text-[8px] text-slate-600 block leading-tight">
-                      BEKASI KOTA - Telp: (021) 8603278 / (021) 86608589
-                    </span>
+                    {alamatAgenPengirim && (
+                      <span className="text-[8px] text-slate-600 block leading-tight font-medium">
+                        {alamatAgenPengirim}
+                      </span>
+                    )}
+                    {kotaTelpAgenPengirim && (
+                      <span className="text-[8px] text-slate-600 block leading-tight">
+                        {kotaTelpAgenPengirim}
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -313,7 +353,7 @@ const BttPrintPage = () => {
                 </div>
                 <div>
                   <span className="text-gray-400 block font-normal uppercase text-[7px]">CAB. PENGIRIM :</span>
-                  <span className="text-slate-900 font-extrabold uppercase">DLI PUSAT</span>
+                  <span className="text-slate-900 font-extrabold uppercase">{namaAgenPengirim}</span>
                 </div>
                 <div>
                   <span className="text-gray-400 block font-normal uppercase text-[7px]">CAB. PENERIMA :</span>

@@ -87,10 +87,18 @@ const MarketingBTT = () => {
             bttt_jenisharga: item.bttt_jenisharga ? String(item.bttt_jenisharga).trim() : '0',
             bttt_jeniskiriman: item.jenis_kiriman || item.bttt_jeniskiriman || 'BERAT',
             bttt_asalname: item.asal_name || item.bttt_asalname || "",
+
             bttt_asaltelp: item.asal_telp || item.bttt_asaltelp || "",
             bttt_asalalamat: item.asal_alamat || item.bttt_asalalamat || "",
             bttt_asalkota: item.asal_kota || item.bttt_asalkota || "",
-            bttt_inisial_asal: "DLI PUSAT",
+
+            bttt_asalagenid: item.asal_agen_id || item.bttt_asalagenid || "",
+            agen_nama: item.agen_nama || "",
+            agen_alamat: item.agen_alamat || "",
+            agen_kota: item.agen_kota || "",
+            agen_telp: item.agen_telp || "",
+            bttt_inisial_asal: item.agen_nama || "",
+
             bttt_servid: item.bttt_servid || "",
             bttt_via: item.bttt_via || "",
             bttt_tujuannama: item.tujuan_nama || item.bttt_tujuannama || "",
