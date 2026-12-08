@@ -94,10 +94,8 @@ const BttPrintPage = () => {
   const teksKiriman = (bttData.bttt_isikiriman || '').toUpperCase();
   // const isDangerousGoods = teksKiriman.includes('CHEMICAL');
 
-
-
-  // 🌟 2. Lampiran Keterangan Bawah: Hasil mapping DO kembali (misal: "DO Asli Kembali Jatiasih")
-  const keteranganBawah = hasilMappingDO;
+  // 🌟 2. Lampiran Keterangan Bawah: Ambil dari ket_do_kembali, atau fallback dari keterangan jika berisi instruksi DO/SJ Kembali
+  const keteranganBawah = hasilMappingDO || (isTeksMappingDO ? cleanKet : '');
 
   // 🌟 3. Biaya Packing: Dari kolom packing file CSV
   const biayaPacking = parseFloat(bttData.bttt_biayapacking || bttData.biaya_packing || 0) || packingFromKet;
