@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import ReactDOM from 'react-dom';
 import api from '../api/axios';
 import DataTableTemplate from '../components/organisms/DataTableTemplate';
 import { useDarkMode } from '../context/DarkModeContext';
-import { Fuel, RefreshCw, X as XIcon, Plus, Trash2, Fuel as FuelIcon } from 'lucide-react';
+import { Fuel, RefreshCw, X as XIcon, Plus, Trash2, Fuel as FuelIcon, Printer, Edit3, Truck, Gauge, MapPin, Ticket } from 'lucide-react';
 import Swal from 'sweetalert2';
+import logoDakota from '../assets/new_logo 2.png';
 
 const PengisianBBM = () => {
     const { isDarkMode } = useDarkMode();
@@ -17,7 +19,7 @@ const PengisianBBM = () => {
     const [filterAgen, setFilterAgen] = useState('');
     const [filterNoMobil, setFilterNoMobil] = useState('');
     const [chkTgl, setChkTgl] = useState(false);
-
+    const [printItem, setPrintItem] = useState(null);
     const [globalSearch, setGlobalSearch] = useState('');
 
     // Modal States
@@ -46,7 +48,7 @@ const PengisianBBM = () => {
         setLoading(true);
         try {
             const token = localStorage.getItem('token');
-            const res = await api.get('/operasional/isibbm-list', {
+            const res = await api.get('/operasional/pengisian-bbm/list', {
                 params: {
                     tgla: filterTgla,
                     tgle: filterTgle,
@@ -104,7 +106,7 @@ const PengisianBBM = () => {
             if (res.isConfirmed) {
                 try {
                     const token = localStorage.getItem('token');
-                    await api.delete('/operasional/isibbm-delete', {
+                    await api.delete('/operasional/pengisian-bbm/delete', {
                         params: { bbm_id: item.bbm_id },
                         headers: { Authorization: `Bearer ${token}` }
                     });
@@ -120,18 +122,20 @@ const PengisianBBM = () => {
 
     const handleSubmitForm = async (e) => {
         e.preventDefault();
-        if (!formData.bbm_id || !formData.bbm_kendid) {
-            Swal.fire('Peringatan', 'No. Isi dan No. Kendaraan Wajib Diisi!', 'warning');
+        if (!formData.bbm_kendid.trim()) {
+            Swal.fire('Peringatan', 'No. Kendaraan / Plat Mobil Wajib Diisi!', 'warning');
             return;
         }
 
         try {
             const token = localStorage.getItem('token');
-            const endpoint = isEditMode ? '/operasional/isibbm-update' : '/operasional/isibbm-create';
+            const endpoint = isEditMode ? '/operasional/pengisian-bbm/update' : '/operasional/pengisian-bbm/create';
             const method = isEditMode ? api.put : api.post;
+            const activeAgenId = (localStorage.getItem('active_agen_id') || localStorage.getItem('agen_id') || '1').trim();
 
             await method(endpoint, {
                 ...formData,
+                bbm_agenid: formData.bbm_agenid && formData.bbm_agenid !== '1' ? formData.bbm_agenid : activeAgenId,
                 bbm_km: parseFloat(formData.bbm_km) || 0,
                 bbm_isi: parseFloat(formData.bbm_isi) || 0,
                 bbm_harga: parseFloat(formData.bbm_harga) || 0
@@ -190,6 +194,38 @@ const PengisianBBM = () => {
                 <span className={`px-2 py-0.5 rounded text-xs font-bold ${i.bbm_aktifyn === 'Y' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
                     {i.bbm_aktifyn === 'Y' ? 'YA' : 'TIDAK'}
                 </span>
+            )
+        },
+        {
+            header: 'ACTION',
+            accessor: 'bbm_id',
+            render: (i) => (
+                <div className="flex items-center justify-center gap-1.5">
+                    <button
+                        type="button"
+                        onClick={() => setPrintItem(i)}
+                        className="p-1.5 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-lg transition cursor-pointer"
+                        title="Print Bukti / Voucher Pengisian BBM"
+                    >
+                        <Printer size={14} />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => handleEdit(i)}
+                        className="p-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-lg transition cursor-pointer"
+                        title="Edit Data BBM"
+                    >
+                        <Edit3 size={14} />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => handleDelete(i)}
+                        className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg transition cursor-pointer"
+                        title="Hapus Data BBM"
+                    >
+                        <Trash2 size={14} />
+                    </button>
+                </div>
             )
         }
     ];
@@ -280,144 +316,340 @@ const PengisianBBM = () => {
                 searchValue={globalSearch}
                 onSearchChange={(e) => setGlobalSearch(e.target.value)}
                 onAdd={handleAdd}
-                onEdit={handleEdit}
-                onDelete={handleDelete}
             />
 
-            {isModalOpen && (
-                <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-                    <div className="w-full max-w-4xl bg-white rounded-3xl shadow-2xl flex flex-col overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-200">
-                        <div className="px-8 pt-8 pb-4 flex justify-between items-center border-b border-slate-100">
-                            <h2 className="text-xl font-bold font-['Inter'] text-slate-900 tracking-wide uppercase flex items-center gap-2">
-                                <FuelIcon size={20} className="text-indigo-600" />
-                                {isEditMode ? `EDIT PENGISIAN BBM: ${formData.bbm_id}` : 'ADD PENGISIAN BBM INFO'}
-                            </h2>
-                            <button onClick={() => setIsModalOpen(false)} className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center hover:bg-slate-200 text-slate-500 transition-colors cursor-pointer">
-                                <XIcon size={16} strokeWidth={2.5} />
+            {/* MODAL MODERN ENTRY & EDIT PENGISIAN BBM */}
+            {isModalOpen && ReactDOM.createPortal(
+                <div className="fixed inset-0 z-[99999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+                    <div className="w-full max-w-3xl bg-white rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-slate-200 max-h-[92vh]">
+                        {/* Header Modern Gradient */}
+                        <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-indigo-900 px-6 py-4 flex items-center justify-between text-white">
+                            <div className="flex items-center gap-3">
+                                <div className="p-2.5 bg-amber-400/20 border border-amber-400/30 rounded-xl">
+                                    <FuelIcon size={20} className="text-amber-300" />
+                                </div>
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        <h2 className="text-sm font-black tracking-wide uppercase">
+                                            {isEditMode ? 'EDIT TRANSAKSI PENGISIAN BBM' : 'FORM PENGISIAN BBM ARMADA'}
+                                        </h2>
+                                        <span className="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-white/15 text-amber-200">
+                                            {isEditMode ? formData.bbm_id : 'AUTO-ID'}
+                                        </span>
+                                    </div>
+                                    <p className="text-[11px] text-slate-300 mt-0.5">
+                                        Pencatatan Odometer, Volume Liter, dan Biaya Bahan Bakar Kendaraan
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setIsModalOpen(false)}
+                                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+                            >
+                                <XIcon size={18} />
                             </button>
                         </div>
 
-                        <form onSubmit={handleSubmitForm} className="p-8 space-y-6 text-sm font-medium text-slate-700">
-                            <div className="grid grid-cols-2 gap-x-8 gap-y-5">
-                                <div className="flex flex-col gap-1.5">
-                                    <label className="text-slate-600 font-semibold">NO. TRANSAKSI PENGISIAN BBM</label>
-                                    <input
-                                        type="text"
-                                        disabled={isEditMode}
-                                        className="w-full p-3 border border-slate-200 rounded-xl outline-none focus:border-indigo-600 transition-all font-mono uppercase bg-white disabled:bg-slate-100"
-                                        placeholder="Contoh: BBM/2026/07/001"
-                                        value={formData.bbm_id}
-                                        onChange={e => setFormData({ ...formData, bbm_id: e.target.value.toUpperCase() })}
-                                        required
-                                    />
+                        {/* Form Body */}
+                        <form onSubmit={handleSubmitForm} className="p-6 overflow-y-auto space-y-5 text-xs bg-slate-50/70">
+                            {/* CARD 1: IDENTITAS ARMADA & VOUCHER */}
+                            <div className="bg-white p-5 rounded-xl border border-slate-200/90 shadow-xs space-y-4">
+                                <div className="flex items-center gap-2 text-indigo-800 font-black uppercase tracking-wider text-[11px] border-b border-slate-100 pb-2.5">
+                                    <Truck size={15} />
+                                    <span>1. Identitas Armada &amp; Lokasi Pengisian</span>
                                 </div>
 
-                                <div className="flex flex-col gap-1.5">
-                                    <label className="text-slate-600 font-semibold">NO. KENDARAAN / PLAT MOBIL</label>
-                                    <input
-                                        type="text"
-                                        className="w-full p-3 border border-slate-200 rounded-xl outline-none focus:border-indigo-600 transition-all uppercase bg-white font-mono"
-                                        placeholder="Contoh: B 9123 UXT"
-                                        value={formData.bbm_kendid}
-                                        onChange={e => setFormData({ ...formData, bbm_kendid: e.target.value.toUpperCase() })}
-                                        required
-                                    />
-                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block font-bold text-slate-700 text-[11px] mb-1.5">
+                                            No. Transaksi Pengisian BBM
+                                        </label>
+                                        <input
+                                            type="text"
+                                            disabled={isEditMode}
+                                            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/15 transition font-mono font-bold uppercase bg-white disabled:bg-slate-100 disabled:text-slate-500"
+                                            placeholder="Kosongkan untuk auto-generate..."
+                                            value={formData.bbm_id}
+                                            onChange={e => setFormData({ ...formData, bbm_id: e.target.value.toUpperCase() })}
+                                        />
+                                    </div>
 
-                                <div className="flex flex-col gap-1.5">
-                                    <label className="text-slate-600 font-semibold">ODOMETER KILOMETER (KM)</label>
-                                    <input
-                                        type="number"
-                                        step="any"
-                                        className="w-full p-3 border border-slate-200 rounded-xl outline-none focus:border-indigo-600 bg-white font-mono"
-                                        placeholder="KM Odometer..."
-                                        value={formData.bbm_km}
-                                        onChange={e => setFormData({ ...formData, bbm_km: e.target.value })}
-                                        required
-                                    />
-                                </div>
+                                    <div>
+                                        <label className="block font-bold text-slate-700 text-[11px] mb-1.5">
+                                            No. Kendaraan / Plat Mobil <span className="text-rose-500">*</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            required
+                                            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/15 transition uppercase bg-white font-mono font-black text-slate-900"
+                                            placeholder="Contoh: B 9123 UXT"
+                                            value={formData.bbm_kendid}
+                                            onChange={e => setFormData({ ...formData, bbm_kendid: e.target.value.toUpperCase() })}
+                                        />
+                                    </div>
 
-                                <div className="flex flex-col gap-1.5">
-                                    <label className="text-slate-600 font-semibold">JUMLAH ISI (LITER)</label>
-                                    <input
-                                        type="number"
-                                        step="any"
-                                        className="w-full p-3 border border-slate-200 rounded-xl outline-none focus:border-indigo-600 bg-white font-mono"
-                                        placeholder="Jumlah Liter..."
-                                        value={formData.bbm_isi}
-                                        onChange={e => setFormData({ ...formData, bbm_isi: e.target.value })}
-                                        required
-                                    />
-                                </div>
+                                    <div>
+                                        <label className="block font-bold text-slate-700 text-[11px] mb-1.5 flex items-center gap-1">
+                                            <Ticket size={13} className="text-amber-600" /> No. Voucher BBM (Opsional)
+                                        </label>
+                                        <input
+                                            type="text"
+                                            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/15 transition bg-white font-mono font-bold uppercase text-amber-800"
+                                            placeholder="Contoh: VB00626..."
+                                            value={formData.bbm_voucherid}
+                                            onChange={e => setFormData({ ...formData, bbm_voucherid: e.target.value.toUpperCase() })}
+                                        />
+                                    </div>
 
-                                <div className="flex flex-col gap-1.5">
-                                    <label className="text-slate-600 font-semibold">TOTAL HARGA (RP)</label>
-                                    <input
-                                        type="number"
-                                        step="any"
-                                        className="w-full p-3 border border-slate-200 rounded-xl outline-none focus:border-indigo-600 bg-white font-mono"
-                                        placeholder="Total Biaya..."
-                                        value={formData.bbm_harga}
-                                        onChange={e => setFormData({ ...formData, bbm_harga: e.target.value })}
-                                        required
-                                    />
-                                </div>
-
-                                <div className="flex flex-col gap-1.5">
-                                    <label className="text-slate-600 font-semibold">JENIS BBM</label>
-                                    <select
-                                        className="w-full p-3 border border-slate-200 rounded-xl outline-none focus:border-indigo-600 bg-white cursor-pointer"
-                                        value={formData.bbm_jenis}
-                                        onChange={e => setFormData({ ...formData, bbm_jenis: e.target.value })}
-                                    >
-                                        <option value="SOLAR">SOLAR</option>
-                                        <option value="DEXLITE">DEXLITE</option>
-                                        <option value="PERTAMINA DEX">PERTAMINA DEX</option>
-                                        <option value="PERTALITE">PERTALITE</option>
-                                    </select>
-                                </div>
-
-                                <div className="flex flex-col gap-1.5">
-                                    <label className="text-slate-600 font-semibold">NO. VOUCHER BBM (OPSIONAL)</label>
-                                    <input
-                                        type="text"
-                                        className="w-full p-3 border border-slate-200 rounded-xl outline-none focus:border-indigo-600 bg-white font-mono uppercase"
-                                        placeholder="VCH-00129..."
-                                        value={formData.bbm_voucherid}
-                                        onChange={e => setFormData({ ...formData, bbm_voucherid: e.target.value.toUpperCase() })}
-                                    />
-                                </div>
-
-                                <div className="flex flex-col gap-1.5">
-                                    <label className="text-slate-600 font-semibold">LOKASI SPBU / PENGISIAN</label>
-                                    <input
-                                        type="text"
-                                        className="w-full p-3 border border-slate-200 rounded-xl outline-none focus:border-indigo-600 bg-white"
-                                        placeholder="Lokasi SPBU..."
-                                        value={formData.bbm_lokasipengisian}
-                                        onChange={e => setFormData({ ...formData, bbm_lokasipengisian: e.target.value })}
-                                    />
+                                    <div>
+                                        <label className="block font-bold text-slate-700 text-[11px] mb-1.5 flex items-center gap-1">
+                                            <MapPin size={13} className="text-rose-500" /> Lokasi SPBU / Pengisian
+                                        </label>
+                                        <input
+                                            type="text"
+                                            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/15 transition bg-white font-semibold uppercase"
+                                            placeholder="Contoh: SPBU PERTAMINA KALIGAWE"
+                                            value={formData.bbm_lokasipengisian}
+                                            onChange={e => setFormData({ ...formData, bbm_lokasipengisian: e.target.value })}
+                                        />
+                                    </div>
                                 </div>
                             </div>
 
-                            <div className="flex justify-center items-center gap-4 pt-6 border-t border-slate-100 mt-6">
+                            {/* CARD 2: ODOMETER, VOLUME & BIAYA */}
+                            <div className="bg-white p-5 rounded-xl border border-slate-200/90 shadow-xs space-y-4">
+                                <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                                    <div className="flex items-center gap-2 text-emerald-700 font-black uppercase tracking-wider text-[11px]">
+                                        <Gauge size={15} />
+                                        <span>2. Odometer, Volume &amp; Rincian Biaya</span>
+                                    </div>
+                                    {Number(formData.bbm_isi) > 0 && Number(formData.bbm_harga) > 0 && (
+                                        <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono font-bold text-[11px]">
+                                            Estimasi: Rp {Math.round(Number(formData.bbm_harga) / Number(formData.bbm_isi)).toLocaleString('id-ID')} / Liter
+                                        </span>
+                                    )}
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block font-bold text-slate-700 text-[11px] mb-1.5">
+                                            Jenis Bahan Bakar (BBM) <span className="text-rose-500">*</span>
+                                        </label>
+                                        <select
+                                            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl outline-none focus:border-emerald-600 bg-white font-bold text-slate-800 cursor-pointer"
+                                            value={formData.bbm_jenis}
+                                            onChange={e => setFormData({ ...formData, bbm_jenis: e.target.value })}
+                                        >
+                                            <option value="SOLAR">SOLAR / BIOSOLAR</option>
+                                            <option value="DEXLITE">DEXLITE</option>
+                                            <option value="PERTAMINA DEX">PERTAMINA DEX</option>
+                                            <option value="PERTALITE">PERTALITE</option>
+                                            <option value="PERTAMAX">PERTAMAX</option>
+                                        </select>
+                                    </div>
+
+                                    <div>
+                                        <label className="block font-bold text-slate-700 text-[11px] mb-1.5">
+                                            Odometer Kilometer (KM) <span className="text-rose-500">*</span>
+                                        </label>
+                                        <div className="relative">
+                                            <input
+                                                type="number"
+                                                step="any"
+                                                required
+                                                className="w-full pl-3.5 pr-12 py-2.5 border border-slate-300 rounded-xl outline-none focus:border-emerald-600 bg-white font-mono font-bold text-slate-900"
+                                                placeholder="0"
+                                                value={formData.bbm_km}
+                                                onChange={e => setFormData({ ...formData, bbm_km: e.target.value })}
+                                            />
+                                            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 font-mono font-bold text-slate-400 text-[11px]">KM</span>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="block font-bold text-slate-700 text-[11px] mb-1.5">
+                                            Jumlah Isi (Liter) <span className="text-rose-500">*</span>
+                                        </label>
+                                        <div className="relative">
+                                            <input
+                                                type="number"
+                                                step="any"
+                                                required
+                                                className="w-full pl-3.5 pr-14 py-2.5 border border-slate-300 rounded-xl outline-none focus:border-emerald-600 bg-white font-mono font-bold text-emerald-700"
+                                                placeholder="0.00"
+                                                value={formData.bbm_isi}
+                                                onChange={e => setFormData({ ...formData, bbm_isi: e.target.value })}
+                                            />
+                                            <span className="absolute right-3.5 top-1/2 -translate-y-1/2 font-mono font-bold text-slate-400 text-[11px]">LITER</span>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="block font-bold text-slate-700 text-[11px] mb-1.5">
+                                            Total Harga Pembelian (Rp) <span className="text-rose-500">*</span>
+                                        </label>
+                                        <div className="relative">
+                                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono font-bold text-slate-400 text-[11px]">Rp</span>
+                                            <input
+                                                type="number"
+                                                step="any"
+                                                required
+                                                className="w-full pl-10 pr-3.5 py-2.5 border border-slate-300 rounded-xl outline-none focus:border-emerald-600 bg-white font-mono font-black text-slate-900"
+                                                placeholder="0"
+                                                value={formData.bbm_harga}
+                                                onChange={e => setFormData({ ...formData, bbm_harga: e.target.value })}
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Footer Tombol Aksi */}
+                            <div className="flex items-center justify-end gap-3 pt-2">
                                 <button
                                     type="button"
                                     onClick={() => setIsModalOpen(false)}
-                                    className="w-[160px] py-3 border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold rounded-xl transition-all uppercase tracking-wide cursor-pointer text-center text-xs"
+                                    className="px-6 py-2.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold rounded-xl transition uppercase tracking-wider text-xs cursor-pointer"
                                 >
-                                    CANCEL
+                                    Batal
                                 </button>
                                 <button
                                     type="submit"
-                                    className="w-[160px] py-3 bg-[#1e1b4b] hover:opacity-90 active:scale-98 text-white font-bold rounded-xl transition-all uppercase tracking-wide cursor-pointer text-center text-xs shadow-md"
+                                    className="px-8 py-2.5 bg-gradient-to-r from-indigo-900 to-indigo-700 hover:from-indigo-950 hover:to-indigo-800 text-white font-black rounded-xl shadow-lg shadow-indigo-900/20 transition uppercase tracking-wider text-xs cursor-pointer"
                                 >
-                                    {isEditMode ? 'UPDATE BBM' : 'ADD BBM'}
+                                    {isEditMode ? 'Simpan Perubahan BBM' : 'Simpan Pengisian BBM'}
                                 </button>
                             </div>
                         </form>
                     </div>
-                </div>
+                </div>,
+                document.body
+            )}
+
+            {/* MODAL PRINT BUKTI & VOUCHER PENGISIAN BBM */}
+            {printItem && ReactDOM.createPortal(
+                <div className="fixed inset-0 z-[999999] bg-slate-900/75 overflow-y-auto p-6 print:p-0 print:bg-white">
+                    {/* Toolbar Aksi (Sembunyi saat print) */}
+                    <div className="max-w-2xl mx-auto bg-white rounded-xl p-3 mb-4 flex items-center justify-between shadow-lg print:hidden">
+                        <button
+                            type="button"
+                            onClick={() => setPrintItem(null)}
+                            className="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-lg text-xs cursor-pointer"
+                        >
+                            ← Tutup
+                        </button>
+                        <span className="font-mono font-black text-xs text-indigo-700">
+                            BUKTI PENGISIAN BBM : {printItem.bbm_id}
+                        </span>
+                        <button
+                            type="button"
+                            onClick={() => window.print()}
+                            className="px-5 py-1.5 bg-indigo-900 hover:bg-indigo-800 text-white font-bold rounded-lg text-xs flex items-center gap-1.5 shadow cursor-pointer"
+                        >
+                            <Printer size={14} /> Print Bukti BBM
+                        </button>
+                    </div>
+
+                    {/* Dokumen Cetak */}
+                    <div className="max-w-2xl mx-auto bg-white text-black border border-slate-400 p-7 rounded-xl shadow-xl print:border-none print:shadow-none print:p-0 font-sans text-xs">
+                        {/* Kop Perusahaan */}
+                        <div className="flex justify-between items-start border-b-2 border-black pb-3 mb-4">
+                            <div>
+                                <h2 className="font-black text-sm tracking-wider">DAKOTA LOGISTIK INDONESIA</h2>
+                                <p>Jl. Wibawa Mukti II No. 8 Jatiasih, Bekasi</p>
+                                <p>BEKASI KOTA</p>
+                                <p>(021) 8603278 / (021) 86608589</p>
+                            </div>
+                            <img src={logoDakota} alt="Dakota Cargo" className="h-10 w-auto object-contain" />
+                        </div>
+
+                        {/* Judul */}
+                        <div className="text-center my-4">
+                            <h3 className="font-black text-base uppercase underline tracking-wider">
+                                BUKTI PENGISIAN BBM ARMADA
+                            </h3>
+                            <p className="font-mono font-bold text-xs mt-1">
+                                NO. TRANSAKSI : {printItem.bbm_id || '-'}
+                            </p>
+                        </div>
+
+                        {/* Informasi Kendaraan & Pengisian */}
+                        <div className="grid grid-cols-2 gap-4 border border-slate-400 p-3.5 rounded mb-4">
+                            <div className="space-y-1.5">
+                                <div className="flex"><span className="w-28 font-bold">Cabang / Agen</span><span>: {printItem.agen_nama || '-'}</span></div>
+                                <div className="flex"><span className="w-28 font-bold">Tgl. Pengisian</span><span>: {printItem.bbm_date || '-'}</span></div>
+                                <div className="flex"><span className="w-28 font-bold">No. Voucher</span><span className="font-mono font-bold">: {printItem.bbm_voucherid && printItem.bbm_voucherid !== '-' ? printItem.bbm_voucherid : '-'}</span></div>
+                            </div>
+                            <div className="space-y-1.5">
+                                <div className="flex"><span className="w-28 font-bold">No. Kendaraan</span><span className="font-mono font-bold">: {printItem.bbm_kendid || '-'}</span></div>
+                                <div className="flex"><span className="w-28 font-bold">KM Odometer</span><span className="font-mono">: {Number(printItem.bbm_km || 0).toLocaleString('en-US')} KM</span></div>
+                                <div className="flex"><span className="w-28 font-bold">Lokasi SPBU</span><span>: {printItem.bbm_lokasipengisian || '-'}</span></div>
+                            </div>
+                        </div>
+
+                        {/* Tabel Rincian BBM */}
+                        <table className="w-full border-collapse border border-slate-400 mb-6">
+                            <thead>
+                                <tr className="bg-slate-100 font-bold">
+                                    <th className="border border-slate-400 p-2 text-left">Jenis BBM</th>
+                                    <th className="border border-slate-400 p-2 text-right">Volume Isi (Liter)</th>
+                                    <th className="border border-slate-400 p-2 text-right">Harga Satuan</th>
+                                    <th className="border border-slate-400 p-2 text-right">Total Biaya (Rp)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {(() => {
+                                    const jenisMap = { P: 'PREMIUM', U: 'PERTALITE', L: 'PERTAMAX', T: 'PERTAMAX TURBO', D: 'SOLAR', X: 'DEXLITE', S: 'PERTAMINA DEX' };
+                                    const liter = Number(printItem.bbm_isi) || 0;
+                                    const harga = Number(printItem.bbm_harga) || 0;
+                                    const satuan = liter > 0 ? Math.round(harga / liter) : 0;
+                                    return (
+                                        <tr>
+                                            <td className="border border-slate-400 p-2.5 font-bold uppercase">
+                                                {jenisMap[printItem.bbm_jenis] || printItem.bbm_jenis || 'SOLAR'}
+                                            </td>
+                                            <td className="border border-slate-400 p-2.5 text-right font-mono font-bold">
+                                                {liter.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L
+                                            </td>
+                                            <td className="border border-slate-400 p-2.5 text-right font-mono">
+                                                Rp {satuan.toLocaleString('en-US')}
+                                            </td>
+                                            <td className="border border-slate-400 p-2.5 text-right font-mono font-black">
+                                                Rp {harga.toLocaleString('en-US')}
+                                            </td>
+                                        </tr>
+                                    );
+                                })()}
+                            </tbody>
+                            <tfoot>
+                                <tr className="bg-slate-50 font-black">
+                                    <td colSpan={3} className="border border-slate-400 p-2 text-right uppercase">TOTAL PENGISIAN BBM</td>
+                                    <td className="border border-slate-400 p-2 text-right font-mono">
+                                        Rp {Number(printItem.bbm_harga || 0).toLocaleString('en-US')}
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+
+                        {/* Kolom Tanda Tangan */}
+                        <div className="grid grid-cols-3 gap-6 text-center pt-6 font-bold">
+                            <div>
+                                <p className="mb-14">Pengemudi / Sopir,</p>
+                                <p className="underline">( ........................ )</p>
+                            </div>
+                            <div>
+                                <p className="mb-14">Operasional / Admin,</p>
+                                <p className="underline">( {(localStorage.getItem('realname') || localStorage.getItem('username') || 'ADMIN').toUpperCase()} )</p>
+                            </div>
+                            <div>
+                                <p className="mb-14">Kasir / Keuangan,</p>
+                                <p className="underline">( ........................ )</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>,
+                document.body
             )}
         </div>
     );

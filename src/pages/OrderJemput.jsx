@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import ReactDOM from 'react-dom';
 import api from '../api/axios';
 import DataTableTemplate from '../components/organisms/DataTableTemplate';
 import { useDarkMode } from '../context/DarkModeContext';
@@ -6,6 +7,7 @@ import {
     Filter, RefreshCw, Printer, Plus, Truck,
     X, CheckCircle2, Edit3, Trash2, Calendar, MapPin
 } from 'lucide-react';
+import logoDakota from '../assets/new_logo 2.png';
 
 const OrderJemput = () => {
     const { isDarkMode } = useDarkMode();
@@ -47,6 +49,13 @@ const OrderJemput = () => {
         order_nopol: '',
         order_paidyn: 'N'
     });
+
+    // Print Modal State
+    const [printItem, setPrintItem] = useState(null);
+
+    const handleOpenPrint = (item) => {
+        setPrintItem(item);
+    };
 
     // Load Dropdown Options
     useEffect(() => {
@@ -247,8 +256,8 @@ const OrderJemput = () => {
             accessor: 'order_activeyn',
             render: (item) => (
                 <span className={`inline-block px-2 py-0.5 rounded font-black text-xs border ${item.order_activeyn === 'Y'
-                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                        : 'bg-rose-100 text-rose-800 border-rose-300'
+                    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                    : 'bg-rose-100 text-rose-800 border-rose-300'
                     }`}>
                     {item.order_activeyn === 'Y' ? 'Aktif' : 'Nonaktif'}
                 </span>
@@ -259,6 +268,14 @@ const OrderJemput = () => {
             accessor: 'order_id',
             render: (item) => (
                 <div className="flex items-center gap-1.5 justify-center">
+                    <button
+                        type="button"
+                        onClick={() => handleOpenPrint(item)}
+                        className="p-1 bg-sky-100 hover:bg-sky-200 text-sky-800 rounded transition cursor-pointer"
+                        title="Print Instruksi Order Jemput"
+                    >
+                        <Printer size={13} />
+                    </button>
                     <button
                         type="button"
                         onClick={() => handleOpenEdit(item)}
@@ -563,6 +580,112 @@ const OrderJemput = () => {
                         </form>
                     </div>
                 </div>
+            )}
+
+            {/* MODAL PRINT INSTRUKSI ORDER JEMPUT */}
+            {printItem && ReactDOM.createPortal(
+                <div className="fixed inset-0 z-[999999] bg-white overflow-y-auto p-6 print:p-0">
+                    <div className="max-w-3xl mx-auto flex justify-between items-center mb-6 pb-3 border-b border-slate-200 print:hidden">
+                        <button
+                            type="button"
+                            onClick={() => setPrintItem(null)}
+                            className="px-4 py-2 text-xs bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg font-bold cursor-pointer"
+                        >
+                            ← Tutup
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => window.print()}
+                            className="px-5 py-2 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold flex items-center gap-2 shadow cursor-pointer"
+                        >
+                            <Printer size={15} /> Print Instruksi Jemput
+                        </button>
+                    </div>
+
+                    <div className="max-w-3xl mx-auto border border-slate-400 p-8 rounded-lg shadow-sm print:border-none print:shadow-none print:p-0 text-black font-sans text-xs">
+                        {/* Kop Surat */}
+                        <div className="flex justify-between items-start border-b-2 border-black pb-4 mb-4">
+                            <div>
+                                <h2 className="font-bold text-sm tracking-wider">DAKOTA LOGISTIK INDONESIA</h2>
+                                <p>Jl. Wibawa Mukti II No. 8 Jatiasih, Bekasi</p>
+                                <p>BEKASI KOTA</p>
+                                <p>(021) 8603278 / (021) 86608589</p>
+                            </div>
+                            <img src={logoDakota} alt="Dakota Cargo" className="h-10 w-auto object-contain" />
+                        </div>
+
+                        {/* Judul Dokumen */}
+                        <div className="text-center my-4">
+                            <h2 className="font-bold text-base uppercase underline tracking-wider">
+                                SURAT INSTRUKSI ORDER JEMPUT BARANG
+                            </h2>
+                            <p className="font-mono font-bold text-sm mt-1">NO. ORDER : {printItem.order_id}</p>
+                        </div>
+
+                        {/* Informasi Order & Customer */}
+                        <div className="grid grid-cols-2 gap-4 mb-4 border border-slate-400 p-3 rounded">
+                            <div className="space-y-1">
+                                <div className="flex"><span className="w-28 font-bold">Tanggal Order</span><span>: {printItem.order_date}</span></div>
+                                <div className="flex"><span className="w-28 font-bold">Cabang / Agen</span><span>: {printItem.agen_nama || '-'}</span></div>
+                                <div className="flex"><span className="w-28 font-bold">No. Receipt</span><span>: {printItem.no_receipt || '-'}</span></div>
+                                <div className="flex"><span className="w-28 font-bold">No. Jurnal</span><span>: {printItem.order_tjurhno || '-'}</span></div>
+                            </div>
+                            <div className="space-y-1">
+                                <div className="flex"><span className="w-28 font-bold">Supir / Kurir</span><span>: {printItem.order_supir || '-'}</span></div>
+                                <div className="flex"><span className="w-28 font-bold">No. Polisi</span><span>: {printItem.order_nopol || '-'}</span></div>
+                                <div className="flex"><span className="w-28 font-bold">Status</span><span>: {printItem.order_activeyn === 'Y' ? 'AKTIF' : 'NONAKTIF'}</span></div>
+                            </div>
+                        </div>
+
+                        {/* Data Pemohon / Lokasi Jemput */}
+                        <div className="border border-slate-400 p-3 rounded mb-4 space-y-1">
+                            <div className="font-bold uppercase border-b border-slate-300 pb-1 mb-1">DATA CUSTOMER / LOKASI PENJEMPUTAN</div>
+                            <div className="flex"><span className="w-32 font-bold">Nama Pemohon</span><span>: {printItem.cust_name || '-'}</span></div>
+                            <div className="flex"><span className="w-32 font-bold">No. Telepon</span><span>: {printItem.cust_telp || '-'}</span></div>
+                            <div className="flex"><span className="w-32 font-bold">Alamat Customer</span><span>: {printItem.cust_alamat || '-'}</span></div>
+                            <div className="flex"><span className="w-32 font-bold">Catatan / Lokasi</span><span>: {printItem.order_note || '-'}</span></div>
+                        </div>
+
+                        {/* Tabel Rincian Muatan & Biaya */}
+                        <table className="w-full border-collapse border border-slate-400 mb-8">
+                            <thead>
+                                <tr className="bg-slate-200 font-bold">
+                                    <th className="border border-slate-400 p-2 text-center">Estimasi Koli</th>
+                                    <th className="border border-slate-400 p-2 text-center">Estimasi Berat</th>
+                                    <th className="border border-slate-400 p-2 text-center">Volume</th>
+                                    <th className="border border-slate-400 p-2 text-right">Biaya Jemput</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td className="border border-slate-400 p-2.5 text-center font-mono font-bold">{printItem.order_koli || 0} Pcs</td>
+                                    <td className="border border-slate-400 p-2.5 text-center font-mono font-bold">{printItem.order_berat || 0} Kg</td>
+                                    <td className="border border-slate-400 p-2.5 text-center font-mono font-bold">{printItem.order_volume || 0}</td>
+                                    <td className="border border-slate-400 p-2.5 text-right font-mono font-bold">
+                                        Rp {Math.round(printItem.order_amount || 0).toLocaleString('id-ID')}
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        {/* Kolom Tanda Tangan */}
+                        <div className="grid grid-cols-3 gap-6 text-center mt-10 pt-2">
+                            <div>
+                                <p className="mb-16 font-semibold">Dibuat Oleh,</p>
+                                <p className="font-bold underline">( Operasional / Marketing )</p>
+                            </div>
+                            <div>
+                                <p className="mb-16 font-semibold">Driver / Kurir,</p>
+                                <p className="font-bold underline">( {printItem.order_supir && printItem.order_supir !== '-' ? printItem.order_supir : '........................'} )</p>
+                            </div>
+                            <div>
+                                <p className="mb-16 font-semibold">Customer / Pengirim,</p>
+                                <p className="font-bold underline">( ........................ )</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>,
+                document.body
             )}
         </div>
     );

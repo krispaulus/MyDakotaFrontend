@@ -13,6 +13,23 @@ const Jurnal = () => {
     const [cabangList, setCabangList] = useState([]);
     const [loading, setLoading] = useState(false);
 
+    // Helper cabang aktif dari session/localStorage
+    const getActivePtId = () => localStorage.getItem('pt_id') || localStorage.getItem('selected_pt') || 'C';
+    const getActiveAgenId = () => (localStorage.getItem('active_agen_id') || localStorage.getItem('agen_id') || '').trim();
+    const getActiveAgenNama = () => (localStorage.getItem('active_agen_nama') || '').trim();
+
+    const isPusatOrHolding = () => {
+        const id = getActiveAgenId();
+        const nama = getActiveAgenNama().toUpperCase();
+        const isPusatFlag = (localStorage.getItem('active_agen_pusatyn') || '').toUpperCase() === 'Y';
+        return !id || isPusatFlag || nama.includes('PUSAT') || nama.includes('HOLDING');
+    };
+
+    const [activeAgenId, setActiveAgenId] = useState(getActiveAgenId);
+    const [activeAgenNama, setActiveAgenNama] = useState(getActiveAgenNama);
+    const isCabangLocked = !isPusatOrHolding();
+    const getDefaultAgenId = () => activeAgenId || '1';
+
     // 🌟 STATE TOGGLE FILTER (BUKA / TUTUP)
     const [showFilter, setShowFilter] = useState(true);
 
@@ -23,7 +40,7 @@ const Jurnal = () => {
 
     const [startDate, setStartDate] = useState(firstDay);
     const [endDate, setEndDate] = useState(today);
-    const [selectedCabang, setSelectedCabang] = useState('');
+    const [selectedCabang, setSelectedCabang] = useState(() => (!isPusatOrHolding() ? getActiveAgenNama() : ''));
     const [selectedType, setSelectedType] = useState('');
     const [searchNoJurnal, setSearchNoJurnal] = useState('');
     const [isFilterActive, setIsFilterActive] = useState(false);
@@ -75,17 +92,22 @@ const Jurnal = () => {
         }
     };
 
-    const fetchJurnalData = async () => {
+    const fetchJurnalData = async (forceFilter = isFilterActive) => {
         setLoading(true);
         try {
             const token = localStorage.getItem('token');
-            let queryParams = `/gl/jurnal?limit=500`;
+            const ptId = getActivePtId();
+            const effectiveAgenId = getActiveAgenId();
+            const effectiveCabang = isCabangLocked ? (getActiveAgenNama() || selectedCabang) : selectedCabang;
 
-            if (isFilterActive) {
+            let queryParams = `/gl/jurnal?limit=500&pt_id=${encodeURIComponent(ptId)}`;
+            if (effectiveAgenId) queryParams += `&agen_id=${encodeURIComponent(effectiveAgenId)}`;
+            if (effectiveCabang) queryParams += `&cabang_nama=${encodeURIComponent(effectiveCabang)}`;
+
+            if (forceFilter) {
                 if (startDate && endDate) queryParams += `&start_date=${startDate}&end_date=${endDate}`;
-                if (selectedCabang) queryParams += `&cabang_nama=${selectedCabang}`;
-                if (selectedType) queryParams += `&tipe_jurnal=${selectedType}`;
-                if (searchNoJurnal) queryParams += `&no_jurnal=${searchNoJurnal}`;
+                if (selectedType) queryParams += `&tipe_jurnal=${encodeURIComponent(selectedType)}`;
+                if (searchNoJurnal) queryParams += `&no_jurnal=${encodeURIComponent(searchNoJurnal)}`;
             }
 
             const res = await api.get(queryParams, {
@@ -101,22 +123,43 @@ const Jurnal = () => {
 
     useEffect(() => {
         fetchCabangList();
+
+        const syncActiveCabang = () => {
+            const latestId = getActiveAgenId();
+            const latestNama = getActiveAgenNama();
+            const isPusatFlag = (localStorage.getItem('active_agen_pusatyn') || '').toUpperCase() === 'Y';
+            setActiveAgenId(latestId);
+            setActiveAgenNama(latestNama);
+
+            const locked = !(
+                !latestId || isPusatFlag ||
+                latestNama.toUpperCase().includes('PUSAT') || latestNama.toUpperCase().includes('HOLDING')
+            );
+            setSelectedCabang(locked ? latestNama : '');
+        };
+
+        window.addEventListener('storage', syncActiveCabang);
+        window.addEventListener('agen_changed', syncActiveCabang);
+        return () => {
+            window.removeEventListener('storage', syncActiveCabang);
+            window.removeEventListener('agen_changed', syncActiveCabang);
+        };
     }, []);
 
     useEffect(() => {
         fetchJurnalData();
-    }, [isFilterActive]);
+    }, [isFilterActive, activeAgenId]);
 
     const handleApplyFilter = (e) => {
         e.preventDefault();
         setIsFilterActive(true);
-        fetchJurnalData();
+        fetchJurnalData(true);
     };
 
     const handleResetFilter = () => {
         setStartDate(firstDay);
         setEndDate(today);
-        setSelectedCabang('');
+        setSelectedCabang(isCabangLocked ? getActiveAgenNama() : '');
         setSelectedType('');
         setSearchNoJurnal('');
         setIsFilterActive(false);
@@ -910,10 +953,11 @@ const Jurnal = () => {
                             <label className="font-bold text-slate-500 block mb-1">CABANG / AGEN</label>
                             <select
                                 value={selectedCabang}
+                                disabled={isCabangLocked}
                                 onChange={(e) => setSelectedCabang(e.target.value)}
-                                className="w-full p-2 border border-slate-300 rounded-lg font-bold text-slate-800 outline-none focus:border-sky-500"
+                                className={`w-full p-2 border border-slate-300 rounded-lg font-bold outline-none ${isCabangLocked ? 'bg-slate-100 text-slate-600 cursor-not-allowed' : 'text-slate-800 focus:border-sky-500'}`}
                             >
-                                <option value="">-- SEMUA CABANG --</option>
+                                {!isCabangLocked && <option value="">-- SEMUA CABANG --</option>}
                                 {cabangList.map((cabang, idx) => (
                                     <option key={idx} value={cabang.agen_nama || cabang.AgenNama}>
                                         {cabang.agen_nama || cabang.AgenNama}
