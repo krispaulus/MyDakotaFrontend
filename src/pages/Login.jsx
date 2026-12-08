@@ -635,35 +635,6 @@ const Login = () => {
                         <span className="font-black text-slate-800 uppercase block">{trackingResult.summary.tujuan_nama}</span>
                         <span className="text-[11px] text-slate-500">{trackingResult.summary.tujuan_kota}</span>
                       </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">Muatan & Tgl Kirim</span>
-                        <span className="font-mono font-bold text-slate-800 block">
-                          {trackingResult.summary.jml_unit} Koli • {trackingResult.summary.berat} Kg
-                        </span>
-                        <span className="font-mono text-[11px] text-slate-500">{trackingResult.summary.bttt_tanggal}</span>
-                      </div>
-                    </div>
-
-                    {/* Bar No. Surat Jalan & Jadwal */}
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 p-3.5 bg-blue-50/60 border border-blue-200/80 rounded-xl">
-                      <div className="md:col-span-2">
-                        <span className="text-[10px] font-bold text-slate-500 uppercase block">No. Surat Jalan (DN / SJ)</span>
-                        <span className="font-mono font-black text-indigo-800 text-xs break-all">
-                          {trackingResult.summary.no_surat_jalan || '-'}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-blue-700 uppercase block">Estimasi Sampai</span>
-                        <span className="font-mono font-black text-blue-700 text-xs">
-                          {trackingResult.summary.estimasi_tiba || '-'}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-emerald-700 uppercase block">Tanggal Diterima</span>
-                        <span className="font-mono font-black text-emerald-700 text-xs">
-                          {trackingResult.summary.tgl_diterima || 'Belum Diterima'}
-                        </span>
-                      </div>
                     </div>
                   </div>
                 )}
