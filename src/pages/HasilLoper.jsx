@@ -315,7 +315,7 @@ const HasilLoper = () => {
                 headers: { Authorization: `Bearer ${token}` }
             });
 
-            Swal.fire('Sukses!', isEditMode ? 'Hasil Loper berhasil diperbarui.' : 'Hasil Loper berhasil direkam.', 'success');
+            Swal.fire('Sukses!', isEditMode ? 'Hasil Loper berhasil diperbarui.' : 'Hasil Loper berhasil disimpan.', 'success');
 
             // Jika sedang input via No. Loper, tetap buka modal & refresh daftar resi loper yang tersisa
             if (!isEditMode && inputTab === 'loper' && loperManifestHeader) {
@@ -567,9 +567,11 @@ const HasilLoper = () => {
                                 onChange={e => setFilterKota(e.target.value)}
                             >
                                 <option value="">-- SEMUA KOTA --</option>
-                                {kotaList.map((k, i) => (
-                                    <option key={i} value={k.kota_name || k.Kota_Name}>{k.kota_name || k.Kota_Name}</option>
-                                ))}
+                                {[...new Set(loperList.map(item => item.bttt_asalkota).filter(k => k && k !== '-'))]
+                                    .sort()
+                                    .map((kota, i) => (
+                                        <option key={i} value={kota}>{kota}</option>
+                                    ))}
                             </select>
                         </div>
 
@@ -984,13 +986,13 @@ const HasilLoper = () => {
                                         onClick={() => setIsModalOpen(false)}
                                         className="px-6 py-2.5 border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold rounded-xl uppercase text-xs cursor-pointer"
                                     >
-                                        {inputTab === 'loper' && !isEditMode ? 'SELESAI / TUTUP' : 'BATAL'}
+                                        {inputTab === 'loper' && !isEditMode ? 'BACK / TUTUP' : 'BATAL'}
                                     </button>
                                     <button
                                         type="submit"
                                         className="px-7 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-xl uppercase text-xs shadow-md cursor-pointer"
                                     >
-                                        {isEditMode ? 'SIMPAN PERUBAHAN' : 'SIMPAN BBL'}
+                                        {isEditMode ? 'SIMPAN PERUBAHAN' : 'SIMPAN'}
                                     </button>
                                 </div>
                             </form>
