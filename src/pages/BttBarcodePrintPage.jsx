@@ -22,6 +22,24 @@ const BttBarcodePrintPage = () => {
     const fetchKoliData = async (f = 1, t = 0) => {
         if (!bttId) return;
         setLoading(true);
+
+        const activeSessionAgen = (
+            localStorage.getItem('active_agen_nama') ||
+            sessionStorage.getItem('active_agen_nama') ||
+            localStorage.getItem('active_cabang_nama') ||
+            ''
+        ).trim().toUpperCase();
+
+        const activeSessionAgenId = (
+            localStorage.getItem('active_agen_id') ||
+            sessionStorage.getItem('active_agen_id') ||
+            localStorage.getItem('active_cabang_id') ||
+            ''
+        ).trim();
+
+        const cached = JSON.parse(localStorage.getItem('print_barcode_payload') || 'null');
+        const cachedAgenAsal = (cached?.agen_nama || '').trim().toUpperCase();
+
         try {
             const token = localStorage.getItem('token');
             const res = await api.get(`/marketing/btt/${encodeURIComponent(bttId)}/barcode-koli`, {
@@ -29,7 +47,11 @@ const BttBarcodePrintPage = () => {
                 headers: { Authorization: `Bearer ${token}` }
             });
 
-            const list = res.data?.items || [];
+            const rawList = res.data?.items || [];
+            const list = rawList.map((item) => ({
+                ...item,
+                agen_asal: activeSessionAgen || (item.agen_asal || '').trim().toUpperCase() || cachedAgenAsal || '-'
+            }));
             const info = res.data?.btt || null;
             setItems(list);
             setBttInfo(info);
@@ -37,8 +59,6 @@ const BttBarcodePrintPage = () => {
                 setToKoli(info.bttt_jmlunit);
             }
         } catch (err) {
-            // Fallback jika API belum dipanggil / offline dari payload localStorage
-            const cached = JSON.parse(localStorage.getItem('print_barcode_payload') || 'null');
             if (cached) {
                 const jml = parseInt(cached.jumlah_koli || cached.bttt_jmlkoli || 1, 10);
                 const maxT = t > 0 && t <= jml ? t : jml;
@@ -49,11 +69,11 @@ const BttBarcodePrintPage = () => {
                         urutan: i,
                         total_koli: jml,
                         bttt_id: bttId,
-                        agen_asal: cached.agen_nama || 'DLI PUSAT',
-                        agen_tujuan: cached.tujuan_kota || 'DLI PUSAT',
+                        agen_asal: activeSessionAgen || cachedAgenAsal || '-',
+                        agen_tujuan: (cached.tujuan_kota || '').trim().toUpperCase() || '-',
                         tujuan_nama: cached.tujuan_nama || cached.bttt_tujuannama || '',
                         tujuan_kota: cached.tujuan_kota || cached.bttt_tujuankota || '',
-                        server_id: cached.asal_agen_id || '1'
+                        server_id: activeSessionAgenId || cached.asal_agen_id || ''
                     });
                 }
                 setItems(generated);
