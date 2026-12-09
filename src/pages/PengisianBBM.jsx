@@ -33,6 +33,7 @@ const PengisianBBM = () => {
     const { isDarkMode } = useDarkMode();
     const [bbmList, setBbmList] = useState([]);
     const [sopirList, setSopirList] = useState([]);
+    const [kendaraanList, setKendaraanList] = useState([]);
     const [loading, setLoading] = useState(false);
 
     // Filter States
@@ -57,10 +58,15 @@ const PengisianBBM = () => {
     const [isPostingModalOpen, setIsPostingModalOpen] = useState(false);
     const [postingLoading, setPostingLoading] = useState(false);
 
+    const getActiveAgen = () => ({
+        id: (localStorage.getItem('active_agen_id') || localStorage.getItem('agen_id') || '').trim(),
+        nama: (localStorage.getItem('active_agen_nama') || '').trim()
+    });
+
     const defaultForm = {
         bbm_id: '',
-        bbm_agenid: '001',
-        agen_nama: 'DLI PUSAT',
+        bbm_agenid: '',
+        agen_nama: '',
         bbm_date: today,
         bbm_kendid: '',
         bbm_km: 0,
@@ -74,11 +80,13 @@ const PengisianBBM = () => {
         cb_id: '',
         cb_nojurnal: ''
     };
+
     const [formData, setFormData] = useState(defaultForm);
 
     useEffect(() => {
         fetchIsiBbmData();
         fetchSopirList();
+        fetchKendaraanList();
     }, []);
 
     const fetchSopirList = async () => {
@@ -93,19 +101,45 @@ const PengisianBBM = () => {
         }
     };
 
+    const fetchKendaraanList = async () => {
+        try {
+            const token = localStorage.getItem('token');
+            const res = await api.get('/operasional/pengisian-bbm/kendaraan-list', {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setKendaraanList(res.data?.data || []);
+        } catch {
+            setKendaraanList([]);
+        }
+    };
+
+    const fetchNextVoucher = async (tgl) => {
+        try {
+            const token = localStorage.getItem('token');
+            const res = await api.get('/operasional/pengisian-bbm/next-voucher', {
+                params: { tanggal: tgl },
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (res.data?.voucher_id) {
+                setFormData(prev => ({ ...prev, bbm_voucherid: res.data.voucher_id }));
+            }
+        } catch {
+            // Abaikan jika gagal preview, backend tetap generate otomatis saat Simpan
+        }
+    };
+
     const fetchIsiBbmData = async () => {
         setLoading(true);
         try {
             const token = localStorage.getItem('token');
-            const activeAgenId = (localStorage.getItem('active_agen_id') || localStorage.getItem('agen_id') || '').trim();
-            const activeAgenNama = (localStorage.getItem('active_agen_nama') || '').trim();
+            const agen = getActiveAgen();
 
             const res = await api.get('/operasional/pengisian-bbm/list', {
                 params: {
                     tgla: filterTgla,
                     tgle: filterTgle,
-                    agen_id: activeAgenId,
-                    agen_nama: filterAgen || activeAgenNama,
+                    agen_id: agen.id,
+                    agen_nama: filterAgen || agen.nama,
                     no_mobil: filterNoMobil,
                     chktgl: chkTgl
                 },
@@ -124,22 +158,27 @@ const PengisianBBM = () => {
     };
 
     const handleAdd = () => {
+        const tglNow = new Date().toISOString().split('T')[0];
+        const agen = getActiveAgen();
         setIsEditMode(false);
         setFormData({
             ...defaultForm,
-            bbm_agenid: localStorage.getItem('active_agen_id') || '001',
-            agen_nama: localStorage.getItem('active_agen_nama') || 'DLI PUSAT',
-            bbm_date: new Date().toISOString().split('T')[0]
+            bbm_agenid: agen.id,
+            agen_nama: agen.nama,
+            bbm_date: tglNow,
+            bbm_voucherid: 'MEMUAT...'
         });
         setIsModalOpen(true);
+        fetchNextVoucher(tglNow);
     };
 
     const handleEdit = (item) => {
+        const agen = getActiveAgen();
         setIsEditMode(true);
         setFormData({
             bbm_id: item.bbm_id || '',
-            bbm_agenid: item.bbm_agenid || '001',
-            agen_nama: item.agen_nama || 'DLI PUSAT',
+            bbm_agenid: item.bbm_agenid || agen.id,
+            agen_nama: item.agen_nama || agen.nama,
             bbm_date: item.bbm_date ? item.bbm_date.slice(0, 10) : today,
             bbm_kendid: item.bbm_kendid || '',
             bbm_km: item.bbm_km || 0,
@@ -194,11 +233,11 @@ const PengisianBBM = () => {
             const token = localStorage.getItem('token');
             const endpoint = isEditMode ? '/operasional/pengisian-bbm/update' : '/operasional/pengisian-bbm/create';
             const method = isEditMode ? api.put : api.post;
-            const activeAgenId = (localStorage.getItem('active_agen_id') || localStorage.getItem('agen_id') || '001').trim();
+            const agen = getActiveAgen();
 
             await method(endpoint, {
                 ...formData,
-                bbm_agenid: formData.bbm_agenid || activeAgenId,
+                bbm_agenid: formData.bbm_agenid || agen.id,
                 bbm_km: parseFloat(formData.bbm_km) || 0,
                 bbm_isi: parseFloat(formData.bbm_isi) || 0,
                 bbm_harga: parseFloat(formData.bbm_harga) || 0
@@ -221,15 +260,13 @@ const PengisianBBM = () => {
         setPostingLoading(true);
         try {
             const token = localStorage.getItem('token');
+            const agen = getActiveAgen();
             const res = await api.post('/operasional/pengisian-bbm/posting', {
                 bbm_id: formData.bbm_id,
                 bbm_kendid: formData.bbm_kendid,
                 bbm_km: parseFloat(formData.bbm_km) || 0,
                 bbm_harga: parseFloat(formData.bbm_harga) || 0,
-                bbm_agenid: formData.bbm_agenid || '001',
-                kode_biaya: 'E101050050',
-                nama_biaya: 'BIAYA BBM',
-                sumber_dana: 'kas operasional dk'
+                bbm_agenid: formData.bbm_agenid || agen.id
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
@@ -581,7 +618,11 @@ const PengisianBBM = () => {
                                             readOnly={isEditMode}
                                             className="w-full px-3 py-2.5 border border-slate-300 rounded-xl font-mono font-bold bg-sky-50/50 text-slate-800"
                                             value={formData.bbm_date}
-                                            onChange={e => setFormData({ ...formData, bbm_date: e.target.value })}
+                                            onChange={e => {
+                                                const newDate = e.target.value;
+                                                setFormData({ ...formData, bbm_date: newDate });
+                                                if (!isEditMode && newDate) fetchNextVoucher(newDate);
+                                            }}
                                         />
                                     </div>
 
@@ -592,11 +633,20 @@ const PengisianBBM = () => {
                                         <input
                                             type="text"
                                             required
+                                            list="kendaraan-bbm-options"
+                                            autoComplete="off"
                                             className="w-full px-3 py-2.5 border border-slate-300 rounded-xl outline-none focus:border-indigo-600 uppercase bg-white font-mono font-black text-slate-900"
-                                            placeholder="Contoh: B9518KXY"
+                                            placeholder="Ketik / pilih plat..."
                                             value={formData.bbm_kendid}
                                             onChange={e => setFormData({ ...formData, bbm_kendid: e.target.value.toUpperCase() })}
                                         />
+                                        <datalist id="kendaraan-bbm-options">
+                                            {kendaraanList.map((k, idx) => (
+                                                <option key={idx} value={k.no_pol}>
+                                                    {k.ket ? `${k.no_pol} — ${k.ket}` : k.no_pol}
+                                                </option>
+                                            ))}
+                                        </datalist>
                                     </div>
                                 </div>
 
@@ -607,11 +657,11 @@ const PengisianBBM = () => {
                                         </label>
                                         <input
                                             type="text"
-                                            readOnly={isEditMode}
-                                            className={`w-full px-3 py-2.5 border border-slate-300 rounded-xl outline-none font-mono font-bold uppercase ${isEditMode ? 'bg-slate-100 text-slate-500' : 'bg-white text-amber-800 focus:border-indigo-600'}`}
-                                            placeholder="Opsional..."
+                                            disabled
+                                            readOnly
+                                            className="w-full px-3 py-2.5 border border-slate-300 rounded-xl font-mono font-black uppercase bg-amber-50/70 text-amber-900 cursor-not-allowed"
+                                            placeholder="AUTO-GENERATE (VB...)"
                                             value={formData.bbm_voucherid}
-                                            onChange={e => setFormData({ ...formData, bbm_voucherid: e.target.value.toUpperCase() })}
                                         />
                                     </div>
 
@@ -919,7 +969,7 @@ const PengisianBBM = () => {
                                         <div className="flex justify-between items-start border-b-2 border-slate-200 pb-3">
                                             <div className="space-y-0.5">
                                                 <div className="font-black text-sm text-indigo-950 uppercase">
-                                                    {cb.pt_nama || printItem.pt_nama || 'DAKOTA LOGISTIK INDONESIA'}
+                                                    {cb.pt_nama || printItem.pt_nama || ''}
                                                 </div>
                                                 {(cb.agen_nama || printItem.agen_nama) && (
                                                     <div className="font-bold text-xs text-slate-800 uppercase">{cb.agen_nama || printItem.agen_nama}</div>
@@ -1026,7 +1076,7 @@ const PengisianBBM = () => {
                                             <div className="w-1/2 space-y-0.5">
                                                 <img src={logoDakota} alt="Dakota" className="h-8 object-contain mb-1" />
                                                 <div className="font-black text-[13px] text-indigo-950 uppercase">
-                                                    {cb.pt_nama || printItem.pt_nama || 'DAKOTA LOGISTIK INDONESIA'}
+                                                    {cb.pt_nama || printItem.pt_nama || ''}
                                                 </div>
                                                 {(cb.agen_nama || printItem.agen_nama) && (
                                                     <div className="font-bold text-xs text-slate-800 uppercase">{cb.agen_nama || printItem.agen_nama}</div>
@@ -1176,7 +1226,7 @@ const PengisianBBM = () => {
                                     <div className="flex justify-between items-start border-b-2 border-slate-200 pb-3">
                                         <div className="space-y-0.5">
                                             <h2 className="font-black text-sm text-indigo-950 uppercase">
-                                                {printItem.pt_nama || 'DAKOTA LOGISTIK INDONESIA'}
+                                                {printItem.pt_nama || ''}
                                             </h2>
                                             {printItem.agen_nama && <p className="font-bold text-xs text-slate-800 uppercase">{printItem.agen_nama}</p>}
                                             {printItem.agen_alamat && <p className="text-[11px] text-slate-600">{printItem.agen_alamat}</p>}
