@@ -843,391 +843,365 @@ const PengisianBBM = () => {
                 document.body
             )}
 
-            {/* MODAL CETAK MODERN: 1. VOUCHER PENGELUARAN KAS (JURNAL) | 2. TANDA BUKTI KAS KELUAR | 3. BUKTI BBM */}
+            {/* MODAL CETAK MODERN UKURAN A5 PORTRAIT */}
             {printItem && ReactDOM.createPortal(
-                <div className="fixed inset-0 z-[999999] bg-slate-950/75 backdrop-blur-xs overflow-y-auto p-4 md:p-8 print:p-0 print:bg-white">
-                    {/* Floating Action Toolbar */}
-                    <div className="max-w-3xl mx-auto bg-white/95 backdrop-blur-md rounded-2xl px-5 py-3 mb-5 flex items-center justify-between shadow-xl border border-slate-200 print:hidden">
+                <div className="fixed inset-0 z-[999999] bg-slate-950/75 backdrop-blur-xs overflow-y-auto p-4 print:p-0 print:bg-white">
+                    {/* CSS Khusus Paksa Ukuran A5 Portrait saat Print */}
+                    <style>{`
+                        @media print {
+                            @page {
+                                size: A5 portrait;
+                                margin: 5mm;
+                            }
+                            body * {
+                                visibility: hidden !important;
+                            }
+                            #bbm-print-area, #bbm-print-area * {
+                                visibility: visible !important;
+                            }
+                            #bbm-print-area {
+                                position: fixed !important;
+                                left: 0 !important;
+                                top: 0 !important;
+                                width: 100% !important;
+                                max-width: 100% !important;
+                                margin: 0 !important;
+                                padding: 0 !important;
+                                box-shadow: none !important;
+                                border: none !important;
+                                background: #ffffff !important;
+                            }
+                        }
+                    `}</style>
+
+                    {/* Toolbar Preview (Sembunyi saat Print) */}
+                    <div className="w-full max-w-[148mm] mx-auto bg-white/95 rounded-xl px-4 py-2.5 mb-3 flex items-center justify-between shadow-lg border border-slate-200 print:hidden">
                         <button
                             type="button"
                             onClick={() => { setPrintItem(null); setVoucherPrintData(null); }}
-                            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs transition cursor-pointer"
+                            className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-[11px] cursor-pointer"
                         >
-                            ← Tutup Preview
+                            ← Tutup
                         </button>
                         <div className="text-center">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase block">Document Preview</span>
-                            <span className="font-mono font-black text-xs text-indigo-900 uppercase">
-                                {printType === 'jurnal'
-                                    ? 'Voucher Pengeluaran Kas (Jurnal)'
-                                    : printType === 'kaskeluar'
-                                        ? 'Tanda Bukti Kas / Bank Keluar'
-                                        : `Bukti Pengisian BBM • ${printItem.bbm_id}`}
+                            <span className="text-[9px] font-bold text-slate-400 uppercase block">Format Kertas A5 Portrait</span>
+                            <span className="font-mono font-black text-[11px] text-indigo-900 uppercase">
+                                {printType === 'jurnal' ? 'Voucher Pengeluaran Kas' : printType === 'kaskeluar' ? 'Tanda Bukti Kas Keluar' : 'Bukti Pengisian BBM'}
                             </span>
                         </div>
                         <button
                             type="button"
                             onClick={() => window.print()}
-                            className="px-5 py-2 bg-gradient-to-r from-indigo-900 to-indigo-700 hover:from-indigo-950 hover:to-indigo-800 text-white font-bold rounded-xl text-xs flex items-center gap-2 shadow-md transition cursor-pointer"
+                            className="px-4 py-1.5 bg-indigo-900 hover:bg-indigo-800 text-white font-bold rounded-lg text-[11px] flex items-center gap-1.5 shadow cursor-pointer"
                         >
-                            <Printer size={15} /> Cetak / PDF
+                            <Printer size={13} /> Cetak A5
                         </button>
                     </div>
 
-                    {/* FORMAT CETAK 1: VOUCHER PENGELUARAN KAS / JURNAL (MODERN) */}
-                    {printType === 'jurnal' && voucherPrintData && (() => {
-                        const cb = voucherPrintData.cashbank || {};
-                        const jDetails = voucherPrintData.jurnal_details || [];
-                        const totalDebet = jDetails.reduce((acc, r) => acc + (Number(r.debet) || 0), 0);
-                        const totalKredit = jDetails.reduce((acc, r) => acc + (Number(r.kredit) || 0), 0);
-                        const totalNominal = Number(cb.cb_total) || totalDebet || Number(printItem.bbm_harga) || 0;
+                    {/* KONTAINER UTAMA A5 PORTRAIT (148mm) */}
+                    <div id="bbm-print-area" className="w-full max-w-[148mm] mx-auto">
+                        {/* FORMAT 1: VOUCHER PENGELUARAN KAS / JURNAL (A5 PORTRAIT) */}
+                        {printType === 'jurnal' && voucherPrintData && (() => {
+                            const cb = voucherPrintData.cashbank || {};
+                            const jDetails = voucherPrintData.jurnal_details || [];
+                            const totalDebet = jDetails.reduce((acc, r) => acc + (Number(r.debet) || 0), 0);
+                            const totalKredit = jDetails.reduce((acc, r) => acc + (Number(r.kredit) || 0), 0);
+                            const totalNominal = Number(cb.cb_total) || totalDebet || Number(printItem.bbm_harga) || 0;
 
-                        return (
-                            <div className="max-w-3xl mx-auto bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 overflow-hidden print:rounded-none print:shadow-none print:border-none font-sans text-xs">
-                                {/* Top Accent Bar */}
-                                <div className="h-2 bg-gradient-to-r from-indigo-900 via-blue-700 to-amber-500"></div>
-
-                                <div className="p-8 space-y-6">
-                                    {/* Kop Perusahaan & Cabang Dinamis */}
-                                    <div className="flex justify-between items-start border-b border-slate-200 pb-5">
-                                        <div className="space-y-0.5">
-                                            <div className="font-black text-sm text-indigo-950 tracking-wide uppercase">
-                                                {cb.pt_nama || printItem.pt_nama || 'DAKOTA LOGISTIK INDONESIA'}
-                                            </div>
-                                            {(cb.agen_nama || printItem.agen_nama) && (
-                                                <div className="font-bold text-xs text-slate-700 uppercase">
-                                                    {cb.agen_nama || printItem.agen_nama}
+                            return (
+                                <div className="bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 overflow-hidden print:rounded-none print:shadow-none print:border-none font-sans text-[10px] leading-snug">
+                                    <div className="h-1.5 bg-gradient-to-r from-indigo-900 via-blue-700 to-amber-500"></div>
+                                    <div className="p-4 space-y-3">
+                                        {/* Kop */}
+                                        <div className="flex justify-between items-start border-b border-slate-200 pb-2.5">
+                                            <div>
+                                                <div className="font-black text-xs text-indigo-950 uppercase">
+                                                    {cb.pt_nama || printItem.pt_nama || 'DAKOTA LOGISTIK INDONESIA'}
                                                 </div>
-                                            )}
-                                            {(cb.agen_alamat || printItem.agen_alamat) && (
-                                                <div className="text-[11px] text-slate-500">{cb.agen_alamat || printItem.agen_alamat}</div>
-                                            )}
-                                            {(cb.agen_kota || printItem.agen_kota) && (
-                                                <div className="text-[11px] text-slate-500">{cb.agen_kota || printItem.agen_kota}</div>
-                                            )}
-                                            {(cb.agen_phone || printItem.agen_phone) && (
-                                                <div className="text-[11px] text-slate-500">{cb.agen_phone || printItem.agen_phone}</div>
-                                            )}
+                                                {(cb.agen_nama || printItem.agen_nama) && (
+                                                    <div className="font-bold text-[10px] text-slate-700 uppercase">{cb.agen_nama || printItem.agen_nama}</div>
+                                                )}
+                                                {(cb.agen_alamat || printItem.agen_alamat) && (
+                                                    <div className="text-[9px] text-slate-500">{cb.agen_alamat || printItem.agen_alamat}</div>
+                                                )}
+                                                {(cb.agen_kota || printItem.agen_kota) && (
+                                                    <div className="text-[9px] text-slate-500">{cb.agen_kota || printItem.agen_kota}</div>
+                                                )}
+                                            </div>
+                                            <div className="text-right">
+                                                <img src={logoDakota} alt="Dakota" className="h-7 object-contain ml-auto mb-1" />
+                                                <span className="px-2 py-0.5 bg-indigo-50 text-indigo-900 border border-indigo-200 rounded font-mono font-black text-[9px]">
+                                                    {cb.cb_nojurnal || printItem.cb_nojurnal || '-'}
+                                                </span>
+                                            </div>
                                         </div>
-                                        <div className="text-right flex flex-col items-end">
-                                            <img src={logoDakota} alt="Dakota" className="h-10 object-contain mb-2" />
-                                            <span className="px-3 py-1 bg-indigo-50 text-indigo-900 border border-indigo-200 rounded-lg font-mono font-black text-[11px]">
-                                                {cb.cb_nojurnal || printItem.cb_nojurnal || '-'}
-                                            </span>
-                                        </div>
-                                    </div>
 
-                                    {/* Judul Dokumen */}
-                                    <div className="text-center">
-                                        <h2 className="text-base font-black text-slate-900 tracking-wider uppercase">
-                                            VOUCHER PENGELUARAN KAS
-                                        </h2>
-                                        <p className="text-[11px] text-slate-400 font-medium mt-0.5">Jurnal Akuntansi Pengeluaran Operasional BBM</p>
-                                    </div>
+                                        {/* Judul */}
+                                        <div className="text-center">
+                                            <h2 className="text-xs font-black text-slate-900 tracking-wider uppercase">VOUCHER PENGELUARAN KAS</h2>
+                                        </div>
 
-                                    {/* Info Ringkas Transaksi */}
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
-                                        <div>
-                                            <span className="text-[10px] font-bold text-slate-400 uppercase block">No. Transaksi Jurnal</span>
-                                            <span className="font-mono font-black text-slate-900">{cb.cb_nojurnal || printItem.cb_nojurnal || '-'}</span>
+                                        {/* Info Transaksi */}
+                                        <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200 space-y-1 text-[10px]">
+                                            <div className="flex justify-between">
+                                                <span className="text-slate-500">No. Transaksi : <b className="font-mono text-slate-900">{cb.cb_nojurnal || printItem.cb_nojurnal || '-'}</b></span>
+                                                <span className="text-slate-500">Tanggal : <b className="font-mono text-slate-900">{cb.cb_tanggal || (printItem.bbm_date ? printItem.bbm_date.slice(0, 10) : '-')}</b></span>
+                                            </div>
+                                            <div>
+                                                <span className="text-slate-500">Keterangan : </span>
+                                                <b className="text-slate-800">{cb.cb_ket || `${printItem.bbm_id} - ${printItem.bbm_kendid} - ${printItem.bbm_km} - BBM`}</b>
+                                            </div>
                                         </div>
-                                        <div>
-                                            <span className="text-[10px] font-bold text-slate-400 uppercase block">Tanggal Transaksi</span>
-                                            <span className="font-mono font-bold text-slate-800">
-                                                {cb.cb_tanggal || (printItem.bbm_date ? printItem.bbm_date.slice(0, 10) : '-')}
-                                            </span>
-                                        </div>
-                                        <div>
-                                            <span className="text-[10px] font-bold text-slate-400 uppercase block">Keterangan</span>
-                                            <span className="font-bold text-slate-800">
-                                                {cb.cb_ket || `${printItem.bbm_id} - ${printItem.bbm_kendid} - ${printItem.bbm_km} - BBM`}
-                                            </span>
-                                        </div>
-                                    </div>
 
-                                    {/* Tabel Jurnal Modern */}
-                                    <div className="overflow-hidden rounded-xl border border-slate-200">
-                                        <table className="w-full border-collapse text-xs">
+                                        {/* Tabel Jurnal */}
+                                        <table className="w-full border-collapse border border-slate-300 text-[9.5px]">
                                             <thead>
-                                                <tr className="bg-slate-900 text-white uppercase text-[11px] tracking-wider">
-                                                    <th className="py-2.5 px-3 text-left">Account</th>
-                                                    <th className="py-2.5 px-2 text-center">CC</th>
-                                                    <th className="py-2.5 px-3 text-left">Keterangan</th>
-                                                    <th className="py-2.5 px-3 text-right">Debet (Rp)</th>
-                                                    <th className="py-2.5 px-3 text-right">Kredit (Rp)</th>
+                                                <tr className="bg-slate-900 text-white uppercase">
+                                                    <th className="py-1.5 px-2 text-left">Account</th>
+                                                    <th className="py-1.5 px-1 text-center">CC</th>
+                                                    <th className="py-1.5 px-2 text-left">Keterangan</th>
+                                                    <th className="py-1.5 px-2 text-right">Debet</th>
+                                                    <th className="py-1.5 px-2 text-right">Kredit</th>
                                                 </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-slate-100">
+                                            <tbody className="divide-y divide-slate-200">
                                                 {jDetails.map((jd, idx) => (
-                                                    <tr key={idx} className={idx % 2 === 1 ? 'bg-slate-50/60' : 'bg-white'}>
-                                                        <td className="py-2.5 px-3 font-mono font-bold text-indigo-900">{jd.acc_code}</td>
-                                                        <td className="py-2.5 px-2 text-center font-mono text-slate-600">{jd.cc}</td>
-                                                        <td className="py-2.5 px-3">
-                                                            <span className="font-bold text-slate-900">{jd.acc_name}</span>
-                                                            {jd.keterangan && <span className="text-slate-600"> : {jd.keterangan}</span>}
-                                                        </td>
-                                                        <td className="py-2.5 px-3 text-right font-mono font-semibold text-slate-800">
-                                                            {Number(jd.debet || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                                                        </td>
-                                                        <td className="py-2.5 px-3 text-right font-mono font-semibold text-slate-800">
-                                                            {Number(jd.kredit || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                                                        </td>
+                                                    <tr key={idx}>
+                                                        <td className="py-1.5 px-2 font-mono font-bold text-indigo-900">{jd.acc_code}</td>
+                                                        <td className="py-1.5 px-1 text-center font-mono">{jd.cc}</td>
+                                                        <td className="py-1.5 px-2"><b>{jd.acc_name}</b> : {jd.keterangan}</td>
+                                                        <td className="py-1.5 px-2 text-right font-mono">{Number(jd.debet || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                                        <td className="py-1.5 px-2 text-right font-mono">{Number(jd.kredit || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                                                     </tr>
                                                 ))}
                                             </tbody>
                                             <tfoot>
-                                                <tr className="bg-indigo-50/80 font-black text-slate-900 border-t-2 border-slate-300">
-                                                    <td colSpan={3} className="py-2.5 px-3 uppercase tracking-wider">TOTAL</td>
-                                                    <td className="py-2.5 px-3 text-right font-mono text-indigo-950">
-                                                        {(totalDebet || totalNominal).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                                                    </td>
-                                                    <td className="py-2.5 px-3 text-right font-mono text-indigo-950">
-                                                        {(totalKredit || totalNominal).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                                                    </td>
+                                                <tr className="bg-indigo-50 font-black border-t border-slate-400">
+                                                    <td colSpan={3} className="py-1.5 px-2">TOTAL</td>
+                                                    <td className="py-1.5 px-2 text-right font-mono">{(totalDebet || totalNominal).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                                    <td className="py-1.5 px-2 text-right font-mono">{(totalKredit || totalNominal).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                                                 </tr>
                                             </tfoot>
                                         </table>
-                                    </div>
 
-                                    {/* Tanda Tangan */}
-                                    <div className="grid grid-cols-3 gap-6 text-center pt-4">
-                                        <div className="p-3 rounded-xl border border-dashed border-slate-200">
-                                            <p className="text-[11px] font-bold text-slate-500 mb-14">Diterima</p>
-                                            <p className="font-bold text-slate-800">( Keuangan )</p>
-                                        </div>
-                                        <div className="p-3 rounded-xl border border-dashed border-slate-200">
-                                            <p className="text-[11px] font-bold text-slate-500 mb-14">Disetujui</p>
-                                            <p className="font-bold text-slate-800">( Direksi )</p>
-                                        </div>
-                                        <div className="p-3 rounded-xl border border-dashed border-slate-200">
-                                            <p className="text-[11px] font-bold text-slate-500 mb-14">Diketahui</p>
-                                            <p className="font-bold text-slate-800">( Akunting )</p>
+                                        {/* Tanda Tangan */}
+                                        <div className="grid grid-cols-3 gap-2 text-center pt-1 text-[9.5px]">
+                                            <div className="p-2 rounded border border-dashed border-slate-300">
+                                                <p className="text-slate-500 font-bold mb-9">Diterima</p>
+                                                <p className="font-bold">( Keuangan )</p>
+                                            </div>
+                                            <div className="p-2 rounded border border-dashed border-slate-300">
+                                                <p className="text-slate-500 font-bold mb-9">Disetujui</p>
+                                                <p className="font-bold">( Direksi )</p>
+                                            </div>
+                                            <div className="p-2 rounded border border-dashed border-slate-300">
+                                                <p className="text-slate-500 font-bold mb-9">Diketahui</p>
+                                                <p className="font-bold">( Akunting )</p>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
-                        );
-                    })()}
+                            );
+                        })()}
 
-                    {/* FORMAT CETAK 2: TANDA BUKTI KAS / BANK KELUAR (MODERN) */}
-                    {printType === 'kaskeluar' && voucherPrintData && (() => {
-                        const cb = voucherPrintData.cashbank || {};
-                        const cbDetails = voucherPrintData.cb_details || [];
-                        const jDetails = voucherPrintData.jurnal_details || [];
-                        const totalBiaya = Number(cb.cb_total) || cbDetails.reduce((s, d) => s + (Number(d.cbd_hargasatuan) || 0), 0) || Number(printItem.bbm_harga) || 0;
+                        {/* FORMAT 2: TANDA BUKTI KAS / BANK KELUAR (A5 PORTRAIT) */}
+                        {printType === 'kaskeluar' && voucherPrintData && (() => {
+                            const cb = voucherPrintData.cashbank || {};
+                            const cbDetails = voucherPrintData.cb_details || [];
+                            const jDetails = voucherPrintData.jurnal_details || [];
+                            const totalBiaya = Number(cb.cb_total) || cbDetails.reduce((s, d) => s + (Number(d.cbd_hargasatuan) || 0), 0) || Number(printItem.bbm_harga) || 0;
 
-                        return (
-                            <div className="max-w-3xl mx-auto bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 overflow-hidden print:rounded-none print:shadow-none print:border-none font-sans text-xs">
-                                <div className="h-2 bg-gradient-to-r from-slate-900 via-indigo-800 to-emerald-600"></div>
-
-                                <div className="p-8 space-y-5">
-                                    {/* Header Kop & Info Nomor */}
-                                    <div className="flex flex-col md:flex-row justify-between items-start gap-4 border-b border-slate-200 pb-5">
-                                        <div className="space-y-0.5">
-                                            <img src={logoDakota} alt="Dakota" className="h-9 object-contain mb-2" />
-                                            <div className="font-black text-sm text-indigo-950 uppercase">
-                                                {cb.pt_nama || printItem.pt_nama || 'DAKOTA LOGISTIK INDONESIA'}
-                                            </div>
-                                            {(cb.agen_nama || printItem.agen_nama) && (
-                                                <div className="font-bold text-slate-700 uppercase">{cb.agen_nama || printItem.agen_nama}</div>
-                                            )}
-                                            {(cb.agen_alamat || printItem.agen_alamat) && (
-                                                <div className="text-[11px] text-slate-500">{cb.agen_alamat || printItem.agen_alamat}</div>
-                                            )}
-                                            {(cb.agen_kota || printItem.agen_kota) && (
-                                                <div className="text-[11px] text-slate-500">{cb.agen_kota || printItem.agen_kota}</div>
-                                            )}
-                                            {(cb.agen_phone || printItem.agen_phone) && (
-                                                <div className="text-[11px] text-slate-500">{cb.agen_phone || printItem.agen_phone}</div>
-                                            )}
-                                        </div>
-
-                                        <div className="w-full md:w-auto md:min-w-[300px] space-y-2.5">
-                                            <div className="bg-slate-900 text-white font-black text-center py-2.5 px-4 rounded-xl text-xs tracking-widest uppercase">
-                                                TANDA BUKTI KAS / BANK KELUAR
-                                            </div>
-                                            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1 text-[11px]">
-                                                <div className="flex justify-between gap-4">
-                                                    <span className="text-slate-500 font-semibold">No. Jurnal :</span>
-                                                    <span className="font-mono font-black text-indigo-900">{cb.cb_nojurnal || printItem.cb_nojurnal || '-'}</span>
+                            return (
+                                <div className="bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 overflow-hidden print:rounded-none print:shadow-none print:border-none font-sans text-[10px] leading-snug">
+                                    <div className="h-1.5 bg-gradient-to-r from-slate-900 via-indigo-800 to-emerald-600"></div>
+                                    <div className="p-4 space-y-2.5">
+                                        {/* Kop */}
+                                        <div className="flex justify-between items-start gap-2 border-b border-slate-200 pb-2.5">
+                                            <div className="w-1/2">
+                                                <img src={logoDakota} alt="Dakota" className="h-7 object-contain mb-1" />
+                                                <div className="font-black text-[11px] text-indigo-950 uppercase">
+                                                    {cb.pt_nama || printItem.pt_nama || 'DAKOTA LOGISTIK INDONESIA'}
                                                 </div>
-                                                <div className="flex justify-between gap-4">
-                                                    <span className="text-slate-500 font-semibold">No. Kas/Bank :</span>
-                                                    <span className="font-mono font-black text-slate-900">{cb.cb_id || printItem.cb_id || '-'}</span>
+                                                {(cb.agen_nama || printItem.agen_nama) && (
+                                                    <div className="font-bold text-[10px] text-slate-700 uppercase">{cb.agen_nama || printItem.agen_nama}</div>
+                                                )}
+                                                {(cb.agen_alamat || printItem.agen_alamat) && (
+                                                    <div className="text-[8.5px] text-slate-500">{cb.agen_alamat || printItem.agen_alamat}</div>
+                                                )}
+                                                {(cb.agen_kota || printItem.agen_kota) && (
+                                                    <div className="text-[8.5px] text-slate-500">{cb.agen_kota || printItem.agen_kota}</div>
+                                                )}
+                                            </div>
+
+                                            <div className="w-1/2 space-y-1.5">
+                                                <div className="bg-slate-900 text-white font-black text-center py-1.5 px-2 rounded text-[10px] tracking-wider uppercase">
+                                                    TANDA BUKTI KAS / BANK KELUAR
                                                 </div>
-                                                <div className="flex justify-between gap-4">
-                                                    <span className="text-slate-500 font-semibold">Tanggal Pembuatan :</span>
-                                                    <span className="font-mono font-bold text-slate-800">
-                                                        {cb.cb_tanggal || (printItem.bbm_date ? printItem.bbm_date.slice(0, 10) : '-')}
-                                                    </span>
+                                                <div className="bg-slate-50 p-2 rounded border border-slate-200 space-y-0.5 text-[9px]">
+                                                    <div className="flex justify-between"><span className="text-slate-500">No Jurnal :</span><b className="font-mono text-indigo-900">{cb.cb_nojurnal || printItem.cb_nojurnal || '-'}</b></div>
+                                                    <div className="flex justify-between"><span className="text-slate-500">No Kas/Bank :</span><b className="font-mono">{cb.cb_id || printItem.cb_id || '-'}</b></div>
+                                                    <div className="flex justify-between"><span className="text-slate-500">Tanggal :</span><b className="font-mono">{cb.cb_tanggal || (printItem.bbm_date ? printItem.bbm_date.slice(0, 10) : '-')}</b></div>
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
 
-                                    {/* Dibayar Kepada */}
-                                    <div className="bg-indigo-50/60 border border-indigo-100 px-4 py-2.5 rounded-xl">
-                                        <span className="font-bold text-indigo-950">Dibayar Kepada : </span>
-                                        <span className="font-semibold text-slate-800">
-                                            {cb.cb_ket || `${printItem.bbm_id} - ${printItem.bbm_kendid} - ${printItem.bbm_km} - BBM`}
-                                        </span>
-                                    </div>
+                                        {/* Dibayar Kepada */}
+                                        <div className="bg-indigo-50/70 border border-indigo-100 px-2.5 py-1.5 rounded text-[9.5px]">
+                                            <span className="font-bold text-indigo-950">Dibayar Kepada : </span>
+                                            <span className="font-semibold">{cb.cb_ket || `${printItem.bbm_id} - ${printItem.bbm_kendid} - ${printItem.bbm_km} - BBM`}</span>
+                                        </div>
 
-                                    {/* Tabel Rincian Kas Keluar */}
-                                    <div className="overflow-hidden rounded-xl border border-slate-200">
-                                        <table className="w-full border-collapse text-xs">
+                                        {/* Tabel Rincian */}
+                                        <table className="w-full border-collapse border border-slate-300 text-[9.5px]">
                                             <thead>
-                                                <tr className="bg-slate-800 text-white uppercase text-[11px]">
-                                                    <th className="py-2 px-3 text-center w-12">No.</th>
-                                                    <th className="py-2 px-3 text-left">Keterangan Singkat</th>
-                                                    <th className="py-2 px-3 text-center w-36">Kode Perkiraan</th>
-                                                    <th className="py-2 px-3 text-right w-36">Jumlah (Rp)</th>
+                                                <tr className="bg-slate-800 text-white uppercase">
+                                                    <th className="py-1 px-1.5 text-center w-8">No</th>
+                                                    <th className="py-1 px-2 text-left">Keterangan Singkat</th>
+                                                    <th className="py-1 px-2 text-center w-24">Perkiraan</th>
+                                                    <th className="py-1 px-2 text-right w-24">Jumlah</th>
                                                 </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-slate-100">
+                                            <tbody>
                                                 {cbDetails.length > 0 ? cbDetails.map((d, idx) => (
-                                                    <tr key={idx}>
-                                                        <td className="py-2.5 px-3 text-center font-bold">{idx + 1}</td>
-                                                        <td className="py-2.5 px-3 font-medium">{d.cbd_ket}</td>
-                                                        <td className="py-2.5 px-3 text-center font-mono font-bold text-indigo-800">{d.cbd_itemid}</td>
-                                                        <td className="py-2.5 px-3 text-right font-mono font-bold">{Number(d.cbd_hargasatuan || 0).toLocaleString('en-US')}</td>
+                                                    <tr key={idx} className="border-b border-slate-200">
+                                                        <td className="py-1.5 px-1.5 text-center font-bold">{idx + 1}</td>
+                                                        <td className="py-1.5 px-2">{d.cbd_ket}</td>
+                                                        <td className="py-1.5 px-2 text-center font-mono font-bold text-indigo-800">{d.cbd_itemid}</td>
+                                                        <td className="py-1.5 px-2 text-right font-mono font-bold">{Number(d.cbd_hargasatuan || 0).toLocaleString('en-US')}</td>
                                                     </tr>
                                                 )) : (
-                                                    <tr>
-                                                        <td className="py-2.5 px-3 text-center font-bold">1</td>
-                                                        <td className="py-2.5 px-3 font-medium">{cb.cb_ket || `${printItem.bbm_id} - ${printItem.bbm_kendid} - ${printItem.bbm_km} - BBM`}</td>
-                                                        <td className="py-2.5 px-3 text-center font-mono font-bold text-indigo-800">E101050050</td>
-                                                        <td className="py-2.5 px-3 text-right font-mono font-bold">{totalBiaya.toLocaleString('en-US')}</td>
+                                                    <tr className="border-b border-slate-200">
+                                                        <td className="py-1.5 px-1.5 text-center font-bold">1</td>
+                                                        <td className="py-1.5 px-2">{cb.cb_ket || `${printItem.bbm_id} - ${printItem.bbm_kendid} - ${printItem.bbm_km} - BBM`}</td>
+                                                        <td className="py-1.5 px-2 text-center font-mono font-bold text-indigo-800">E101050050</td>
+                                                        <td className="py-1.5 px-2 text-right font-mono font-bold">{totalBiaya.toLocaleString('en-US')}</td>
                                                     </tr>
                                                 )}
                                             </tbody>
                                             <tfoot>
-                                                <tr className="bg-slate-100 font-black text-slate-900 border-t border-slate-300">
-                                                    <td colSpan={3} className="py-2.5 px-3 text-right uppercase">Total Biaya</td>
-                                                    <td className="py-2.5 px-3 text-right font-mono text-sm text-emerald-700">
-                                                        Rp {totalBiaya.toLocaleString('en-US')}
-                                                    </td>
+                                                <tr className="bg-slate-100 font-black">
+                                                    <td colSpan={3} className="py-1.5 px-2 text-right uppercase">Total Biaya</td>
+                                                    <td className="py-1.5 px-2 text-right font-mono text-emerald-700">Rp {totalBiaya.toLocaleString('en-US')}</td>
                                                 </tr>
                                             </tfoot>
                                         </table>
-                                    </div>
 
-                                    {/* Terbilang */}
-                                    <div className="px-4 py-2.5 bg-amber-50/70 border border-amber-200/80 rounded-xl">
-                                        <span className="font-bold text-slate-700">Terbilang : </span>
-                                        <span className="italic font-bold text-amber-900">{angkaTerbilang(totalBiaya)}</span>
-                                    </div>
+                                        {/* Terbilang */}
+                                        <div className="px-2.5 py-1.5 bg-amber-50/80 border border-amber-200 rounded text-[9px]">
+                                            <span className="font-bold">Terbilang : </span>
+                                            <span className="italic font-bold text-amber-900">{angkaTerbilang(totalBiaya)}</span>
+                                        </div>
 
-                                    {/* Detail Jurnal */}
-                                    <div className="space-y-1.5">
-                                        <div className="text-[11px] font-black text-slate-500 uppercase tracking-wider">Detail Jurnal</div>
-                                        <div className="overflow-x-auto bg-slate-50 p-3 rounded-xl border border-slate-200">
-                                            <table className="w-full text-[11px] font-mono">
-                                                <tbody className="divide-y divide-slate-200/60">
-                                                    {jDetails.map((jd, idx) => (
-                                                        <tr key={idx}>
-                                                            <td className="py-1 pr-2 font-bold text-indigo-900">{jd.acc_code}</td>
-                                                            <td className="py-1 px-2 text-center">{jd.cc}</td>
-                                                            <td className="py-1 px-2 font-sans font-semibold">{jd.acc_name}</td>
-                                                            <td className="py-1 px-2 text-right">{Number(jd.debet || 0).toLocaleString('en-US')}</td>
-                                                            <td className="py-1 px-2 text-right">{Number(jd.kredit || 0).toLocaleString('en-US')}</td>
-                                                            <td className="py-1 pl-2 font-sans text-slate-600">{jd.keterangan}</td>
+                                        {/* Detail Jurnal */}
+                                        <div>
+                                            <div className="text-[8.5px] font-black text-slate-500 uppercase mb-0.5">Detail Jurnal :</div>
+                                            <div className="bg-slate-50 p-2 rounded border border-slate-200">
+                                                <table className="w-full text-[8.5px] font-mono">
+                                                    <tbody>
+                                                        {jDetails.map((jd, idx) => (
+                                                            <tr key={idx}>
+                                                                <td className="py-0.5 pr-1 font-bold text-indigo-900">{jd.acc_code}</td>
+                                                                <td className="py-0.5 px-1">{jd.cc}</td>
+                                                                <td className="py-0.5 px-1 font-sans">{jd.acc_name}</td>
+                                                                <td className="py-0.5 px-1 text-right">{Number(jd.debet || 0).toLocaleString('en-US')}</td>
+                                                                <td className="py-0.5 px-1 text-right">{Number(jd.kredit || 0).toLocaleString('en-US')}</td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+
+                                        {/* Tanda Tangan */}
+                                        <div className="grid grid-cols-12 gap-2 pt-1 items-stretch text-[8.5px]">
+                                            <div className="col-span-6">
+                                                <table className="w-full border-collapse border border-slate-300 text-center">
+                                                    <thead>
+                                                        <tr className="bg-slate-200 font-bold">
+                                                            <th className="border border-slate-300 py-1">DIREKSI</th>
+                                                            <th className="border border-slate-300 py-1">Fiat Byr</th>
+                                                            <th className="border border-slate-300 py-1">Pembk</th>
+                                                            <th className="border border-slate-300 py-1">Kabag</th>
                                                         </tr>
-                                                    ))}
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                    </div>
-
-                                    {/* Kolom Otorisasi & Tanda Tangan */}
-                                    <div className="grid grid-cols-12 gap-4 pt-2 items-stretch">
-                                        <div className="col-span-12 md:col-span-6">
-                                            <table className="w-full border-collapse border border-slate-300 text-center rounded-lg overflow-hidden">
-                                                <thead>
-                                                    <tr className="bg-slate-200 font-bold text-[11px]">
-                                                        <th className="border border-slate-300 py-1.5">DIREKSI</th>
-                                                        <th className="border border-slate-300 py-1.5">Fiat Byr.</th>
-                                                        <th className="border border-slate-300 py-1.5">Pembk.</th>
-                                                        <th className="border border-slate-300 py-1.5">Kabag.</th>
-                                                    </tr>
-                                                </thead>
-                                                <tbody>
-                                                    <tr>
-                                                        <td className="border border-slate-300 h-16"></td>
-                                                        <td className="border border-slate-300 h-16"></td>
-                                                        <td className="border border-slate-300 h-16"></td>
-                                                        <td className="border border-slate-300 h-16"></td>
-                                                    </tr>
-                                                </tbody>
-                                            </table>
-                                        </div>
-                                        <div className="col-span-6 md:col-span-3 p-3 rounded-xl border border-dashed border-slate-300 text-center flex flex-col justify-between">
-                                            <div>
-                                                <p className="font-bold text-slate-800">Kasir / Keuangan</p>
-                                                <p className="text-[10px] text-slate-400">Paraf &amp; Nama Pembuat Bukti</p>
+                                                    </thead>
+                                                    <tbody>
+                                                        <tr>
+                                                            <td className="border border-slate-300 h-11"></td>
+                                                            <td className="border border-slate-300 h-11"></td>
+                                                            <td className="border border-slate-300 h-11"></td>
+                                                            <td className="border border-slate-300 h-11"></td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
                                             </div>
-                                            <p className="font-mono font-bold text-slate-800 mt-8">[ {cb.cb_pembuat || 'ADMIN'} ]</p>
-                                        </div>
-                                        <div className="col-span-6 md:col-span-3 p-3 rounded-xl border border-dashed border-slate-300 text-center flex flex-col justify-between">
-                                            <div>
-                                                <p className="text-[10px] font-mono text-slate-500">[ {cb.cb_tanggal || '-'} ]</p>
-                                                <p className="font-bold text-slate-800">Penerima</p>
-                                                <p className="text-[10px] text-slate-400">Paraf &amp; Nama Jelas Penerima</p>
+                                            <div className="col-span-3 p-1.5 rounded border border-dashed border-slate-300 text-center flex flex-col justify-between">
+                                                <div>
+                                                    <p className="font-bold">Kasir / Keu.</p>
+                                                    <p className="text-[7.5px] text-slate-400">Pembuat Bukti</p>
+                                                </div>
+                                                <p className="font-mono font-bold mt-5">[ {cb.cb_pembuat || 'ADMIN'} ]</p>
                                             </div>
-                                            <p className="font-mono text-slate-600 mt-6">[ ______________ ]</p>
+                                            <div className="col-span-3 p-1.5 rounded border border-dashed border-slate-300 text-center flex flex-col justify-between">
+                                                <div>
+                                                    <p className="text-[7.5px] font-mono text-slate-500">[{cb.cb_tanggal || '-'}]</p>
+                                                    <p className="font-bold">Penerima</p>
+                                                </div>
+                                                <p className="font-mono mt-5">[ _________ ]</p>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
-                        );
-                    })()}
+                            );
+                        })()}
 
-                    {/* FORMAT CETAK 3: BUKTI PENGISIAN BBM ARMADA (MODERN) */}
-                    {printType === 'bukti' && (
-                        <div className="max-w-2xl mx-auto bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 overflow-hidden print:rounded-none print:shadow-none print:border-none font-sans text-xs">
-                            <div className="h-2 bg-gradient-to-r from-amber-500 via-indigo-800 to-slate-900"></div>
-                            <div className="p-7 space-y-5">
-                                <div className="flex justify-between items-start border-b border-slate-200 pb-4">
-                                    <div className="space-y-0.5">
-                                        <h2 className="font-black text-sm text-indigo-950 tracking-wide uppercase">
-                                            {printItem.pt_nama || 'DAKOTA LOGISTIK INDONESIA'}
-                                        </h2>
-                                        {printItem.agen_nama && <p className="font-bold text-slate-700 uppercase">{printItem.agen_nama}</p>}
-                                        {printItem.agen_alamat && <p className="text-[11px] text-slate-500">{printItem.agen_alamat}</p>}
-                                        {printItem.agen_kota && <p className="text-[11px] text-slate-500">{printItem.agen_kota}</p>}
-                                        {printItem.agen_phone && <p className="text-[11px] text-slate-500">{printItem.agen_phone}</p>}
+                        {/* FORMAT 3: BUKTI PENGISIAN BBM ARMADA (A5 PORTRAIT) */}
+                        {printType === 'bukti' && (
+                            <div className="bg-white text-slate-800 rounded-xl shadow-xl border border-slate-200 overflow-hidden print:rounded-none print:shadow-none print:border-none font-sans text-[10px] leading-snug">
+                                <div className="h-1.5 bg-gradient-to-r from-amber-500 via-indigo-800 to-slate-900"></div>
+                                <div className="p-4 space-y-3">
+                                    {/* Kop */}
+                                    <div className="flex justify-between items-start border-b border-slate-200 pb-2.5">
+                                        <div>
+                                            <h2 className="font-black text-xs text-indigo-950 uppercase">
+                                                {printItem.pt_nama || 'DAKOTA LOGISTIK INDONESIA'}
+                                            </h2>
+                                            {printItem.agen_nama && <p className="font-bold text-[10px] text-slate-700 uppercase">{printItem.agen_nama}</p>}
+                                            {printItem.agen_alamat && <p className="text-[9px] text-slate-500">{printItem.agen_alamat}</p>}
+                                            {printItem.agen_kota && <p className="text-[9px] text-slate-500">{printItem.agen_kota}</p>}
+                                        </div>
+                                        <img src={logoDakota} alt="Dakota Cargo" className="h-8 w-auto object-contain" />
                                     </div>
-                                    <img src={logoDakota} alt="Dakota Cargo" className="h-10 w-auto object-contain" />
-                                </div>
 
-                                <div className="text-center">
-                                    <h3 className="font-black text-base uppercase tracking-wider text-slate-900">BUKTI PENGISIAN BBM ARMADA</h3>
-                                    <span className="inline-block mt-1 px-3 py-0.5 bg-slate-100 border border-slate-200 rounded-full font-mono font-bold text-[11px] text-indigo-900">
-                                        NO. TRANSAKSI : {printItem.bbm_id || '-'}
-                                    </span>
-                                </div>
-
-                                <div className="grid grid-cols-2 gap-4 bg-slate-50 border border-slate-200 p-4 rounded-xl">
-                                    <div className="space-y-1.5">
-                                        <div className="flex"><span className="w-28 text-slate-500 font-semibold">Cabang / Agen</span><span className="font-bold">: {printItem.agen_nama || '-'}</span></div>
-                                        <div className="flex"><span className="w-28 text-slate-500 font-semibold">Tgl. Pengisian</span><span className="font-mono font-bold">: {printItem.bbm_date || '-'}</span></div>
-                                        <div className="flex"><span className="w-28 text-slate-500 font-semibold">No. Voucher</span><span className="font-mono font-bold">: {printItem.bbm_voucherid && printItem.bbm_voucherid !== '-' ? printItem.bbm_voucherid : '-'}</span></div>
+                                    {/* Judul */}
+                                    <div className="text-center">
+                                        <h3 className="font-black text-xs uppercase tracking-wider text-slate-900">BUKTI PENGISIAN BBM ARMADA</h3>
+                                        <span className="inline-block mt-0.5 px-2.5 py-0.5 bg-slate-100 border border-slate-200 rounded-full font-mono font-bold text-[9.5px] text-indigo-900">
+                                            NO. TRANSAKSI : {printItem.bbm_id || '-'}
+                                        </span>
                                     </div>
-                                    <div className="space-y-1.5">
-                                        <div className="flex"><span className="w-28 text-slate-500 font-semibold">No. Kendaraan</span><span className="font-mono font-black">: {printItem.bbm_kendid || '-'}</span></div>
-                                        <div className="flex"><span className="w-28 text-slate-500 font-semibold">KM Odometer</span><span className="font-mono font-bold">: {Number(printItem.bbm_km || 0).toLocaleString('en-US')} KM</span></div>
-                                        <div className="flex"><span className="w-28 text-slate-500 font-semibold">Lokasi SPBU</span><span className="font-bold">: {printItem.bbm_lokasipengisian || '-'}</span></div>
-                                    </div>
-                                </div>
 
-                                <div className="overflow-hidden rounded-xl border border-slate-200">
-                                    <table className="w-full border-collapse">
+                                    {/* Info Kendaraan */}
+                                    <div className="grid grid-cols-2 gap-2 bg-slate-50 border border-slate-200 p-2.5 rounded-lg text-[9.5px]">
+                                        <div className="space-y-1">
+                                            <div className="flex"><span className="w-20 text-slate-500">Cabang</span><span className="font-bold">: {printItem.agen_nama || '-'}</span></div>
+                                            <div className="flex"><span className="w-20 text-slate-500">Tgl. Isi</span><span className="font-mono font-bold">: {printItem.bbm_date || '-'}</span></div>
+                                            <div className="flex"><span className="w-20 text-slate-500">Voucher</span><span className="font-mono font-bold">: {printItem.bbm_voucherid && printItem.bbm_voucherid !== '-' ? printItem.bbm_voucherid : '-'}</span></div>
+                                        </div>
+                                        <div className="space-y-1">
+                                            <div className="flex"><span className="w-20 text-slate-500">No. Mobil</span><span className="font-mono font-black">: {printItem.bbm_kendid || '-'}</span></div>
+                                            <div className="flex"><span className="w-20 text-slate-500">KM</span><span className="font-mono font-bold">: {Number(printItem.bbm_km || 0).toLocaleString('en-US')} KM</span></div>
+                                            <div className="flex"><span className="w-20 text-slate-500">SPBU</span><span className="font-bold">: {printItem.bbm_lokasipengisian || '-'}</span></div>
+                                        </div>
+                                    </div>
+
+                                    {/* Tabel BBM */}
+                                    <table className="w-full border-collapse border border-slate-300 text-[9.5px]">
                                         <thead>
-                                            <tr className="bg-slate-900 text-white font-bold text-[11px] uppercase">
-                                                <th className="p-2.5 text-left">Jenis BBM</th>
-                                                <th className="p-2.5 text-right">Volume Isi (Liter)</th>
-                                                <th className="p-2.5 text-right">Harga Satuan</th>
-                                                <th className="p-2.5 text-right">Total Biaya (Rp)</th>
+                                            <tr className="bg-slate-900 text-white font-bold uppercase">
+                                                <th className="p-1.5 text-left">Jenis BBM</th>
+                                                <th className="p-1.5 text-right">Volume (L)</th>
+                                                <th className="p-1.5 text-right">Harga/L</th>
+                                                <th className="p-1.5 text-right">Total (Rp)</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -1238,34 +1212,35 @@ const PengisianBBM = () => {
                                                 const satuan = liter > 0 ? Math.round(harga / liter) : 0;
                                                 return (
                                                     <tr>
-                                                        <td className="p-3 font-bold uppercase">{jenisMap[printItem.bbm_jenis] || printItem.bbm_jenis || 'SOLAR'}</td>
-                                                        <td className="p-3 text-right font-mono font-bold">{liter.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L</td>
-                                                        <td className="p-3 text-right font-mono">Rp {satuan.toLocaleString('en-US')}</td>
-                                                        <td className="p-3 text-right font-mono font-black text-emerald-700">Rp {harga.toLocaleString('en-US')}</td>
+                                                        <td className="p-2 font-bold uppercase">{jenisMap[printItem.bbm_jenis] || printItem.bbm_jenis || 'SOLAR'}</td>
+                                                        <td className="p-2 text-right font-mono font-bold">{liter.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} L</td>
+                                                        <td className="p-2 text-right font-mono">Rp {satuan.toLocaleString('en-US')}</td>
+                                                        <td className="p-2 text-right font-mono font-black text-emerald-700">Rp {harga.toLocaleString('en-US')}</td>
                                                     </tr>
                                                 );
                                             })()}
                                         </tbody>
                                     </table>
-                                </div>
 
-                                <div className="grid grid-cols-3 gap-4 text-center pt-4">
-                                    <div className="p-3 rounded-xl border border-dashed border-slate-300">
-                                        <p className="text-[11px] text-slate-500 font-bold mb-12">Pengemudi / Sopir</p>
-                                        <p className="font-bold">( ........................ )</p>
-                                    </div>
-                                    <div className="p-3 rounded-xl border border-dashed border-slate-300">
-                                        <p className="text-[11px] text-slate-500 font-bold mb-12">Operasional / Admin</p>
-                                        <p className="font-bold">( {(localStorage.getItem('realname') || localStorage.getItem('username') || 'ADMIN').toUpperCase()} )</p>
-                                    </div>
-                                    <div className="p-3 rounded-xl border border-dashed border-slate-300">
-                                        <p className="text-[11px] text-slate-500 font-bold mb-12">Kasir / Keuangan</p>
-                                        <p className="font-bold">( ........................ )</p>
+                                    {/* Tanda Tangan */}
+                                    <div className="grid grid-cols-3 gap-2 text-center pt-1 text-[9px]">
+                                        <div className="p-2 rounded border border-dashed border-slate-300">
+                                            <p className="text-slate-500 font-bold mb-9">Pengemudi / Sopir</p>
+                                            <p className="font-bold">( ................. )</p>
+                                        </div>
+                                        <div className="p-2 rounded border border-dashed border-slate-300">
+                                            <p className="text-slate-500 font-bold mb-9">Operasional / Admin</p>
+                                            <p className="font-bold">( {(localStorage.getItem('realname') || localStorage.getItem('username') || 'ADMIN').toUpperCase()} )</p>
+                                        </div>
+                                        <div className="p-2 rounded border border-dashed border-slate-300">
+                                            <p className="text-slate-500 font-bold mb-9">Kasir / Keuangan</p>
+                                            <p className="font-bold">( ................. )</p>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    )}
+                        )}
+                    </div>
                 </div>,
                 document.body
             )}
