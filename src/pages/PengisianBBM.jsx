@@ -97,11 +97,15 @@ const PengisianBBM = () => {
         setLoading(true);
         try {
             const token = localStorage.getItem('token');
+            const activeAgenId = (localStorage.getItem('active_agen_id') || localStorage.getItem('agen_id') || '').trim();
+            const activeAgenNama = (localStorage.getItem('active_agen_nama') || '').trim();
+
             const res = await api.get('/operasional/pengisian-bbm/list', {
                 params: {
                     tgla: filterTgla,
                     tgle: filterTgle,
-                    agen_nama: filterAgen,
+                    agen_id: activeAgenId,
+                    agen_nama: filterAgen || activeAgenNama,
                     no_mobil: filterNoMobil,
                     chktgl: chkTgl
                 },
@@ -1097,19 +1101,19 @@ const PengisianBBM = () => {
                                             <span className="italic font-bold text-amber-950">{angkaTerbilang(totalBiaya)}</span>
                                         </div>
 
-                                        {/* Detail Jurnal */}
+                                        {/* Detail Jurnal (Font Diperbesar) */}
                                         <div>
-                                            <div className="text-[10.5px] font-black text-slate-600 uppercase mb-1">Detail Jurnal :</div>
-                                            <div className="bg-slate-50 p-2.5 rounded border border-slate-300">
-                                                <table className="w-full text-[10.5px] font-mono">
-                                                    <tbody>
+                                            <div className="text-xs font-black text-slate-700 uppercase mb-1.5">Detail Jurnal :</div>
+                                            <div className="bg-slate-50 p-3 rounded-lg border border-slate-300">
+                                                <table className="w-full text-xs font-mono">
+                                                    <tbody className="divide-y divide-slate-200/70">
                                                         {jDetails.map((jd, idx) => (
                                                             <tr key={idx}>
-                                                                <td className="py-0.5 pr-1.5 font-bold text-indigo-950">{jd.acc_code}</td>
-                                                                <td className="py-0.5 px-1.5">{jd.cc}</td>
-                                                                <td className="py-0.5 px-1.5 font-sans font-semibold">{jd.acc_name}</td>
-                                                                <td className="py-0.5 px-1.5 text-right">{Number(jd.debet || 0).toLocaleString('en-US')}</td>
-                                                                <td className="py-0.5 px-1.5 text-right">{Number(jd.kredit || 0).toLocaleString('en-US')}</td>
+                                                                <td className="py-1 pr-2 font-bold text-indigo-950">{jd.acc_code}</td>
+                                                                <td className="py-1 px-2 text-center font-bold">{jd.cc}</td>
+                                                                <td className="py-1 px-2 font-sans font-bold text-slate-800">{jd.acc_name}</td>
+                                                                <td className="py-1 px-2 text-right font-semibold">{Number(jd.debet || 0).toLocaleString('en-US')}</td>
+                                                                <td className="py-1 pl-2 text-right font-semibold">{Number(jd.kredit || 0).toLocaleString('en-US')}</td>
                                                             </tr>
                                                         ))}
                                                     </tbody>
@@ -1118,7 +1122,7 @@ const PengisianBBM = () => {
                                         </div>
 
                                         {/* Tanda Tangan */}
-                                        <div className="grid grid-cols-12 gap-2 pt-1 items-stretch text-[10.5px]">
+                                        <div className="grid grid-cols-12 gap-2.5 pt-1.5 items-stretch text-[11px]">
                                             <div className="col-span-6">
                                                 <table className="w-full border-collapse border border-slate-400 text-center">
                                                     <thead>
@@ -1142,13 +1146,17 @@ const PengisianBBM = () => {
                                             <div className="col-span-3 p-2 rounded border border-dashed border-slate-400 text-center flex flex-col justify-between">
                                                 <div>
                                                     <p className="font-bold">Kasir / Keu.</p>
-                                                    <p className="text-[9.5px] text-slate-500">Pembuat Bukti</p>
+                                                    <p className="text-[10px] text-slate-500">Pembuat Bukti</p>
                                                 </div>
-                                                <p className="font-mono font-bold mt-7">[ {cb.cb_pembuat || 'ADMIN'} ]</p>
+                                                <p className="font-mono font-bold mt-7 uppercase">
+                                                    {cb.kasir_nama && String(cb.kasir_nama).trim() !== ''
+                                                        ? `[ ${cb.kasir_nama} ]`
+                                                        : '[ ____________ ]'}
+                                                </p>
                                             </div>
                                             <div className="col-span-3 p-2 rounded border border-dashed border-slate-400 text-center flex flex-col justify-between">
                                                 <div>
-                                                    <p className="text-[9.5px] font-mono text-slate-600">[{cb.cb_tanggal || '-'}]</p>
+                                                    <p className="text-[10px] font-mono text-slate-600">[{cb.cb_tanggal || '-'}]</p>
                                                     <p className="font-bold">Penerima</p>
                                                 </div>
                                                 <p className="font-mono mt-7">[ _________ ]</p>
