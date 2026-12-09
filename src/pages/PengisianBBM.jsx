@@ -241,7 +241,11 @@ const PengisianBBM = () => {
                 icon: 'success',
                 title: 'Berhasil Diposting!',
                 html: `No. Jurnal: <b>${noJur}</b><br/>No. Kas Keluar: <b>${cbId}</b>`,
-                confirmButtonColor: '#1e1b4b'
+                confirmButtonColor: '#1e1b4b',
+                didOpen: () => {
+                    const container = document.querySelector('.swal2-container');
+                    if (container) container.style.zIndex = '9999999';
+                }
             });
         } catch (err) {
             Swal.fire('Gagal Posting', err.response?.data?.message || 'Gagal memposting transaksi BBM', 'error');
