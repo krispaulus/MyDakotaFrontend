@@ -112,7 +112,7 @@ const Dashboard = () => {
       const token = localStorage.getItem('token');
       const kodeCabang = getActiveCabang();
       const res = await api.get(
-        `/dashboard/btt-by-status?status=IN%20TRANSIT&limit=5&kode_cabang=${encodeURIComponent(kodeCabang)}`,
+        `/dashboard/btt-by-status?status=IN%20PROGRESS&limit=5&kode_cabang=${encodeURIComponent(kodeCabang)}`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       if (res.data?.data) {
@@ -209,7 +209,7 @@ const Dashboard = () => {
           className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between cursor-pointer hover:border-amber-400 hover:shadow-md transition duration-200 group active:scale-[0.99]"
         >
           <div>
-            <p className="text-xs font-bold text-slate-500 uppercase group-hover:text-amber-600 transition">IN TRANSIT</p>
+            <p className="text-xs font-bold text-slate-500 uppercase group-hover:text-amber-600 transition">IN PROGRESS</p>
             <h3 className="text-2xl font-black text-slate-800 mt-1">{summary.inTransit.toLocaleString('en-US')}</h3>
             <p className="text-[11px] text-slate-500 font-medium mt-1">Sedang di perjalanan</p>
           </div>
@@ -287,7 +287,7 @@ const Dashboard = () => {
             <h3 className="font-black text-sm uppercase text-slate-800">BTT Aktif Berjalan</h3>
             <button
               type="button"
-              onClick={() => handleCardClick('IN_TRANSIT', 'Top 5 BTT Sedang Dalam Perjalanan', 'amber')}
+              onClick={() => handleCardClick('IN_PROGRESS', 'Top 5 BTT Sedang Dalam Perjalanan', 'amber')}
               className="text-[11px] font-bold text-sky-600 hover:text-sky-800 hover:underline cursor-pointer bg-transparent border-0"
             >
               Lihat 5 Teratas
@@ -303,7 +303,7 @@ const Dashboard = () => {
                   <div className="flex justify-between items-center mb-1">
                     <span className="font-mono font-black text-xs text-sky-700">{item.no_btt}</span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
-                      {item.status || 'IN TRANSIT'}
+                      {item.status || 'IN PROGRESS'}
                     </span>
                   </div>
                   <p className="text-xs font-bold text-slate-700">{item.asal} &rarr; {item.tujuan}</p>

@@ -56,6 +56,7 @@ const Login = () => {
   const [trackingResult, setTrackingResult] = useState(null);
   const [trackingError, setTrackingError] = useState('');
   const [copiedShare, setCopiedShare] = useState(false);
+  const [copiedText, setCopiedText] = useState('');
 
   const handleTrackResi = async (e, overrideResi) => {
     if (e) e.preventDefault();
@@ -531,7 +532,7 @@ const Login = () => {
 
       {/* MODAL POP-UP LACAK KIRIMAN (GAYA ELEGAN SEPERTI FORM LOGIN) */}
       <div
-        className={`fixed inset-0 z-50 flex items-center justify-center p-4 transition-all duration-500 ${isTrackingModalOpen
+        className={`fixed inset-0 z-50 flex items-center justify-center p-4 transition-all duration-500 select-text ${isTrackingModalOpen
           ? 'opacity-100 pointer-events-auto backdrop-blur-md bg-black/60'
           : 'opacity-0 pointer-events-none backdrop-blur-none bg-transparent'
           }`}
@@ -655,7 +656,37 @@ const Login = () => {
                           <td className="p-3 font-mono text-slate-700 whitespace-nowrap">
                             {item.tanggal} {item.jam && <span className="text-slate-400">[{item.jam}]</span>}
                           </td>
-                          <td className="p-3 text-slate-800 leading-relaxed">{item.keterangan}</td>
+                          <td className="p-3 text-slate-800 leading-relaxed select-text">
+                            {(() => {
+                              const match = item.keterangan?.match(/^(Barang Diloper (?:Ulang )?Oleh Petugas\s*:\s*)(.+)$/i);
+                              if (match) {
+                                const prefix = match[1];
+                                const kode = match[2].trim();
+                                const isCopied = copiedText === kode;
+                                return (
+                                  <span className="inline-flex flex-wrap items-center gap-1.5">
+                                    <span>{prefix}</span>
+                                    <code className="px-2 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono font-bold text-slate-900 select-all">
+                                      {kode}
+                                    </code>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        navigator.clipboard?.writeText(kode);
+                                        setCopiedText(kode);
+                                        setTimeout(() => setCopiedText(''), 2000);
+                                      }}
+                                      className="px-2 py-0.5 text-[10px] font-bold rounded bg-sky-100 hover:bg-sky-200 text-sky-800 transition cursor-pointer"
+                                      title="Salin nomor manifes"
+                                    >
+                                      {isCopied ? 'Tersalin!' : 'Copy'}
+                                    </button>
+                                  </span>
+                                );
+                              }
+                              return item.keterangan;
+                            })()}
+                          </td>
                           <td className="p-3">
                             <span
                               className={`px-2.5 py-1 rounded-md text-[11px] font-black uppercase inline-block ${item.is_delivered
