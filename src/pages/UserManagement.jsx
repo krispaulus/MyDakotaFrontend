@@ -589,7 +589,7 @@ const UserManagement = () => {
     const mobilenumber = user.mobilenumber || user.mobileNumber || user.MobileNumber || '';
     const email = user.email || user.Email || '';
     const gender = user.genderValue || user.gender || '';
-    const usertype = user.userTypeValue || user.usertype || '';
+    const usertype = user.userTypeValue || user.usertype || user.userType || '';
     const aktifyn = user.aktifyn || 'N';
     const all_cabangyn = (user.all_cabangValue === "Ya (Semua Cabang)" || user.all_cabangyn === "Y") ? "Y" : "N";
     const finalPtId = pt_id || user.pt_id || user.PT_ID || '';

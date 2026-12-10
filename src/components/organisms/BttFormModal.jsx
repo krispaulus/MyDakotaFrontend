@@ -52,23 +52,48 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
     const isSupervisor = userRole === 'SUPERVISOR' || userRole === 'MANAGER' || userRole === 'SUPERADMIN' || userRole === 'S';
 
     const [canEditHarga, setCanEditHarga] = useState(false);
+    const [invoiceLockInfo, setInvoiceLockInfo] = useState({ isInvoiced: false, invoiceId: '', noKw: '' });
 
     useEffect(() => {
         if (!isOpen) return;
-        // Saat mode buat BTT baru, tarif tetap terisi otomatis dari kalkulator
         if (!isEditMode) {
             setCanEditHarga(true);
+            setInvoiceLockInfo({ isInvoiced: false, invoiceId: '', noKw: '' });
             return;
         }
         const token = localStorage.getItem('token');
-        api.get('/btt/check-edit-harga-permission', {
+        const currentBttId = String(initialData?.id || initialData?.bttt_id || '').trim();
+        api.get(`/btt/check-edit-harga-permission?btt_id=${encodeURIComponent(currentBttId)}`, {
             headers: { Authorization: `Bearer ${token}` }
         })
             .then(res => {
+                const isInv = Boolean(res.data?.is_invoiced);
+                const invNo = res.data?.no_kw || res.data?.invoice_id || '';
                 setCanEditHarga(Boolean(res.data?.can_edit_harga));
+                setInvoiceLockInfo({
+                    isInvoiced: isInv,
+                    invoiceId: res.data?.invoice_id || '',
+                    noKw: invNo
+                });
+
+                if (isInv) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'BTT INI SUDAH DIBUAT INVOICE',
+                        html: `
+                            <div class="text-sm text-slate-700 space-y-2">
+                                <p class="font-bold text-rose-600">BTT <b>${currentBttId}</b> sudah terdaftar pada Invoice <b>${invNo}</b>.</p>
+                                <p class="text-xs text-slate-600">BTT tidak dapat direvisi selama masih terikat di Invoice. Keluarkan BTT terlebih dahulu dari menu <b>Edit Invoice</b> sebelum melakukan perubahan.</p>
+                            </div>
+                        `,
+                        confirmButtonColor: '#004b84',
+                        confirmButtonText: 'MENGERTI',
+                        customClass: { container: 'z-[999999]' }
+                    });
+                }
             })
             .catch(() => setCanEditHarga(false));
-    }, [isOpen, isEditMode]);
+    }, [isOpen, isEditMode, initialData]);
 
     // Inisialisasi Data Form BTT
     const [formData, setFormData] = useState({
@@ -452,6 +477,18 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
     };
 
     const handleHitungTarif = async () => {
+        if (isEditMode && invoiceLockInfo.isInvoiced) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'BTT INI SUDAH DIBUAT INVOICE',
+                text: `BTT ini sudah masuk ke Invoice (${invoiceLockInfo.noKw}). Keluarkan terlebih dahulu dari Invoice baru bisa direvisi!`,
+                confirmButtonColor: '#004b84',
+                customClass: { container: 'z-[999999]' }
+            });
+            return;
+        }
+
+
         if (!formData.bttt_asalagenid || !formData.bttt_tujuankecamatan) {
             Swal.fire({
                 title: 'INFO BRO',
@@ -722,6 +759,17 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+
+        if (isEditMode && invoiceLockInfo.isInvoiced) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'BTT INI SUDAH DIBUAT INVOICE',
+                text: `BTT ini sudah masuk ke Invoice (${invoiceLockInfo.noKw}). Keluarkan terlebih dahulu dari Invoice baru bisa direvisi!`,
+                confirmButtonColor: '#004b84',
+                customClass: { container: 'z-[999999]' }
+            });
+            return;
+        }
 
         // 🛑 Jalankan cek menyeluruh
         const { isValid, errorMessages } = validateAllFields();
@@ -1166,6 +1214,14 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
                         ✕
                     </button>
                 </div>
+
+                {isEditMode && invoiceLockInfo.isInvoiced && (
+                    <div className="px-6 py-2.5 bg-rose-50 border-b border-rose-200 text-rose-700 flex items-center justify-between text-xs font-bold">
+                        <span>
+                            ⚠️ BTT INI SUDAH DIBUAT INVOICE ({invoiceLockInfo.noKw}) — Keluarkan BTT dari Invoice terlebih dahulu untuk melakukan revisi!
+                        </span>
+                    </div>
+                )}
 
                 {/* 🎯 2. BODY KONTEN FORM */}
                 <div className="p-6 overflow-y-auto space-y-5 text-xs text-slate-800">
@@ -2239,10 +2295,12 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
                     <button
                         type="button"
                         onClick={handleSubmit}
-                        disabled={loadingTarif}
-                        className={`px-6 py-2 rounded-xl uppercase text-xs shadow-xs transition flex items-center gap-2 font-bold cursor-pointer ${isEditMode
-                            ? 'bg-amber-600 hover:bg-amber-700 text-white'
-                            : 'bg-[#004b84] hover:bg-[#003863] text-white'
+                        disabled={loadingTarif || (isEditMode && invoiceLockInfo.isInvoiced)}
+                        className={`px-6 py-2 rounded-xl uppercase text-xs shadow-xs transition flex items-center gap-2 font-bold ${isEditMode && invoiceLockInfo.isInvoiced
+                            ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                            : isEditMode
+                                ? 'bg-amber-600 hover:bg-amber-700 text-white cursor-pointer'
+                                : 'bg-[#004b84] hover:bg-[#003863] text-white cursor-pointer'
                             }`}
                     >
                         {isEditMode ? <Save size={15} /> : <FileText size={15} />}
