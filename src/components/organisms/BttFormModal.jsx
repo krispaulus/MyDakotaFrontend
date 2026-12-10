@@ -51,6 +51,25 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
     const userRole = (localStorage.getItem('role_akses') || '').toUpperCase();
     const isSupervisor = userRole === 'SUPERVISOR' || userRole === 'MANAGER' || userRole === 'SUPERADMIN' || userRole === 'S';
 
+    const [canEditHarga, setCanEditHarga] = useState(false);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        // Saat mode buat BTT baru, tarif tetap terisi otomatis dari kalkulator
+        if (!isEditMode) {
+            setCanEditHarga(true);
+            return;
+        }
+        const token = localStorage.getItem('token');
+        api.get('/btt/check-edit-harga-permission', {
+            headers: { Authorization: `Bearer ${token}` }
+        })
+            .then(res => {
+                setCanEditHarga(Boolean(res.data?.can_edit_harga));
+            })
+            .catch(() => setCanEditHarga(false));
+    }, [isOpen, isEditMode]);
+
     // Inisialisasi Data Form BTT
     const [formData, setFormData] = useState({
         bttt_tanggal: todayStr,
@@ -2109,33 +2128,57 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
                             </div>
                             <div>
                                 <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">
-                                    BIAYA KIRIM : <span className="text-[10px] text-sky-600 font-normal">(Bisa Edit Manual)</span>
+                                    BIAYA KIRIM :{' '}
+                                    {isEditMode && !canEditHarga ? (
+                                        <span className="text-[10px] text-rose-600 font-bold">(Terkunci - Khusus Keuangan)</span>
+                                    ) : (
+                                        <span className="text-[10px] text-sky-600 font-normal">(Bisa Edit Manual)</span>
+                                    )}
                                 </label>
                                 <input
                                     type="number"
                                     min="0"
                                     step="1"
                                     name="bttt_harga"
+                                    disabled={isEditMode && !canEditHarga}
+                                    readOnly={isEditMode && !canEditHarga}
                                     value={formData.bttt_harga ?? 0}
                                     onChange={(e) => {
+                                        if (isEditMode && !canEditHarga) return;
                                         const val = e.target.value === '' ? 0 : parseFloat(e.target.value) || 0;
                                         setFormData(prev => ({
                                             ...prev,
                                             bttt_harga: val
                                         }));
                                     }}
-                                    className="w-full p-2 bg-white border border-sky-400 rounded-lg font-mono font-black text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-100"
+                                    className={`w-full p-2 border rounded-lg font-mono font-black outline-none ${isEditMode && !canEditHarga
+                                        ? 'bg-slate-100 border-slate-300 text-slate-500 cursor-not-allowed select-none'
+                                        : 'bg-white border-sky-400 text-slate-900 focus:border-sky-600 focus:ring-2 focus:ring-sky-100'
+                                        }`}
                                 />
                             </div>
 
                             <div>
-                                <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">BIAYA PENERUS / LAIN :</label>
+                                <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">
+                                    BIAYA PENERUS / LAIN :{' '}
+                                    {isEditMode && !canEditHarga && (
+                                        <span className="text-[10px] text-rose-600 font-bold">(Terkunci)</span>
+                                    )}
+                                </label>
                                 <input
                                     type="number"
                                     name="bttt_biayapenerus"
+                                    disabled={isEditMode && !canEditHarga}
+                                    readOnly={isEditMode && !canEditHarga}
                                     value={formData.bttt_biayapenerus || 0}
-                                    onChange={handleChange}
-                                    className="w-full p-2 border border-slate-300 rounded-lg font-bold text-slate-800 bg-white outline-none focus:border-sky-500"
+                                    onChange={(e) => {
+                                        if (isEditMode && !canEditHarga) return;
+                                        handleChange(e);
+                                    }}
+                                    className={`w-full p-2 border rounded-lg font-bold outline-none ${isEditMode && !canEditHarga
+                                        ? 'bg-slate-100 border-slate-300 text-slate-500 cursor-not-allowed select-none'
+                                        : 'bg-white border-slate-300 text-slate-800 focus:border-sky-500'
+                                        }`}
                                 />
                             </div>
 
@@ -2168,15 +2211,17 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
                                 </span>
                             </div>
 
-                            <button
-                                type="button"
-                                onClick={handleHitungTarif}
-                                disabled={loadingTarif}
-                                className="px-5 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl uppercase text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer"
-                            >
-                                <Calculator size={14} />
-                                {loadingTarif ? 'MENGHITUNG...' : 'HITUNG TARIF OTOMATIS'}
-                            </button>
+                            {(!isEditMode || canEditHarga) && (
+                                <button
+                                    type="button"
+                                    onClick={handleHitungTarif}
+                                    disabled={loadingTarif}
+                                    className="px-5 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl uppercase text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer"
+                                >
+                                    <Calculator size={14} />
+                                    {loadingTarif ? 'MENGHITUNG...' : 'HITUNG TARIF OTOMATIS'}
+                                </button>
+                            )}
                         </div>
                     </div>
                     {/* CARD 5 END: INFORMASI PEMBAYARAN & PACKING */}

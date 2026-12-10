@@ -1244,17 +1244,19 @@ const PengisianBBM = () => {
                                         </span>
                                     </div>
 
-                                    {/* Info Kendaraan */}
+                                    {/* Info Kendaraan, Surat Tugas, Trayek & Pengemudi */}
                                     <div className="grid grid-cols-2 gap-3 bg-slate-50 border border-slate-300 p-3 rounded-lg text-[11px]">
                                         <div className="space-y-1.5">
-                                            <div className="flex"><span className="w-20 text-slate-600">Cabang</span><span className="font-bold">: {printItem.agen_nama || '-'}</span></div>
-                                            <div className="flex"><span className="w-20 text-slate-600">Tgl. Isi</span><span className="font-mono font-bold">: {printItem.bbm_date || '-'}</span></div>
-                                            <div className="flex"><span className="w-20 text-slate-600">Voucher</span><span className="font-mono font-bold">: {printItem.bbm_voucherid && printItem.bbm_voucherid !== '-' ? printItem.bbm_voucherid : '-'}</span></div>
+                                            <div className="flex"><span className="w-24 text-slate-600 shrink-0">Cabang</span><span className="font-bold">: {printItem.agen_nama || '-'}</span></div>
+                                            <div className="flex"><span className="w-24 text-slate-600 shrink-0">Tgl. Isi</span><span className="font-mono font-bold">: {printItem.bbm_date || '-'}</span></div>
+                                            <div className="flex"><span className="w-24 text-slate-600 shrink-0">Voucher</span><span className="font-mono font-bold">: {printItem.bbm_voucherid && printItem.bbm_voucherid !== '-' ? printItem.bbm_voucherid : '-'}</span></div>
+                                            <div className="flex"><span className="w-24 text-slate-600 shrink-0">Trayek</span><span className="font-bold uppercase">: {printItem.nama_trayek || '-'}</span></div>
                                         </div>
                                         <div className="space-y-1.5">
-                                            <div className="flex"><span className="w-20 text-slate-600">No. Mobil</span><span className="font-mono font-black">: {printItem.bbm_kendid || '-'}</span></div>
-                                            <div className="flex"><span className="w-20 text-slate-600">KM</span><span className="font-mono font-bold">: {Number(printItem.bbm_km || 0).toLocaleString('en-US')} KM</span></div>
-                                            <div className="flex"><span className="w-20 text-slate-600">SPBU</span><span className="font-bold">: {printItem.bbm_lokasipengisian || '-'}</span></div>
+                                            <div className="flex"><span className="w-24 text-slate-600 shrink-0">No. Mobil</span><span className="font-mono font-black">: {printItem.bbm_kendid || '-'}</span></div>
+                                            <div className="flex"><span className="w-24 text-slate-600 shrink-0">No. Surat Tugas</span><span className="font-mono font-bold">: {printItem.no_surat_tugas || '-'}</span></div>
+                                            <div className="flex"><span className="w-24 text-slate-600 shrink-0">KM / SPBU</span><span className="font-mono font-bold">: {Number(printItem.bbm_km || 0).toLocaleString('en-US')} KM ({printItem.bbm_lokasipengisian || '-'})</span></div>
+                                            <div className="flex"><span className="w-24 text-slate-600 shrink-0">Pengemudi</span><span className="font-bold uppercase">: {[printItem.sopir1_nama, printItem.sopir2_nama].filter(Boolean).join(' - ') || '-'}</span></div>
                                         </div>
                                     </div>
 
@@ -1286,19 +1288,27 @@ const PengisianBBM = () => {
                                         </tbody>
                                     </table>
 
-                                    {/* Tanda Tangan */}
-                                    <div className="grid grid-cols-3 gap-2.5 text-center pt-2 text-[11px]">
-                                        <div className="p-2.5 rounded border border-dashed border-slate-400">
-                                            <p className="text-slate-600 font-bold mb-11">Pengemudi / Sopir</p>
-                                            <p className="font-bold">( ................. )</p>
+                                    {/* Tanda Tangan 4 Kolom */}
+                                    <div className="grid grid-cols-4 gap-2 text-center pt-2 text-[10.5px]">
+                                        <div className="p-2 rounded border border-dashed border-slate-400 flex flex-col justify-between">
+                                            <p className="text-slate-600 font-bold mb-11">Operasional</p>
+                                            <p className="font-bold uppercase">
+                                                ( {printItem.operasional_nama && String(printItem.operasional_nama).trim() !== ''
+                                                    ? printItem.operasional_nama
+                                                    : (localStorage.getItem('realname') || localStorage.getItem('username') || '................')} )
+                                            </p>
                                         </div>
-                                        <div className="p-2.5 rounded border border-dashed border-slate-400">
-                                            <p className="text-slate-600 font-bold mb-11">Operasional / Admin</p>
-                                            <p className="font-bold">( {(localStorage.getItem('realname') || localStorage.getItem('username') || 'ADMIN').toUpperCase()} )</p>
+                                        <div className="p-2 rounded border border-dashed border-slate-400 flex flex-col justify-between">
+                                            <p className="text-slate-600 font-bold mb-11">Pengemudi</p>
+                                            <p className="font-bold uppercase">( {printItem.sopir1_nama || '................'} )</p>
                                         </div>
-                                        <div className="p-2.5 rounded border border-dashed border-slate-400">
-                                            <p className="text-slate-600 font-bold mb-11">Kasir / Keuangan</p>
-                                            <p className="font-bold">( ................. )</p>
+                                        <div className="p-2 rounded border border-dashed border-slate-400 flex flex-col justify-between">
+                                            <p className="text-slate-600 font-bold mb-11">Petugas SPBU</p>
+                                            <p className="font-bold">( ................ )</p>
+                                        </div>
+                                        <div className="p-2 rounded border border-dashed border-slate-400 flex flex-col justify-between">
+                                            <p className="text-slate-600 font-bold mb-11">Disetujui</p>
+                                            <p className="font-bold">( {printItem.disetujui_nama || 'Deni Arjianto'} )</p>
                                         </div>
                                     </div>
                                 </div>

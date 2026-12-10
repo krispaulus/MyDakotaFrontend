@@ -247,10 +247,7 @@ const Invoice = () => {
 
     const currentActiveAgen = getActiveAgen();
     const isHoldingUser =
-        String(currentActiveAgen.nama || '').toUpperCase().includes('PUSAT') ||
         String(currentActiveAgen.nama || '').toUpperCase().includes('HOLDING') ||
-        String(currentActiveAgen.id || '') === '001' ||
-        String(localStorage.getItem('active_agen_id') || '').toUpperCase().includes('PUSAT') ||
         (!currentActiveAgen.id && !currentActiveAgen.nama);
 
     // Filter Utama Dashboard
@@ -397,19 +394,26 @@ const Invoice = () => {
         }
     };
 
-    const fetchInvoiceList = async () => {
+    const fetchInvoiceList = async (overrideCabang = null) => {
         setLoading(true);
         try {
             const token = localStorage.getItem('token');
             const ptId = localStorage.getItem('pt_id') || 'C';
             const limitRows = (searchInvoice || searchKwitansi || searchBTT || searchCustomer) ? 500 : 200;
             let url = `/piutang/invoice?pt_id=${ptId}&bypass_tanggal=${bypassTanggal}&limit=${limitRows}`;
-            //       let url = `/piutang/invoice?pt_id=${ptId}&bypass_tanggal=${bypassTanggal}`;
+
+            const activeAgen = getActiveAgen();
+            const holding =
+                String(activeAgen.nama || '').toUpperCase().includes('HOLDING') ||
+                (!activeAgen.id && !activeAgen.nama);
+            const effectiveCabang = overrideCabang !== null
+                ? overrideCabang
+                : (!holding ? activeAgen.id : selectedCabang);
 
             if (!bypassTanggal) {
                 url += `&start_date=${startDate}&end_date=${endDate}`;
             }
-            if (selectedCabang) url += `&agen_id=${encodeURIComponent(selectedCabang)}`;
+            if (effectiveCabang) url += `&agen_id=${encodeURIComponent(effectiveCabang)}`;
             if (selectedJenis) url += `&jenis=${encodeURIComponent(selectedJenis)}`;
             if (selectedTerbayar) url += `&terbayar=${encodeURIComponent(selectedTerbayar)}`;
             if (searchCustomer) url += `&customer=${encodeURIComponent(searchCustomer)}`;
@@ -429,6 +433,23 @@ const Invoice = () => {
     useEffect(() => {
         fetchOptions();
         fetchInvoiceList();
+
+        const handleAgenSync = () => {
+            const latestAgen = getActiveAgen();
+            const holding =
+                String(latestAgen.nama || '').toUpperCase().includes('HOLDING') ||
+                (!latestAgen.id && !latestAgen.nama);
+            const nextCabang = holding ? '' : latestAgen.id;
+            setSelectedCabang(nextCabang);
+            fetchInvoiceList(nextCabang);
+        };
+
+        window.addEventListener('storage', handleAgenSync);
+        window.addEventListener('agen_changed', handleAgenSync);
+        return () => {
+            window.removeEventListener('storage', handleAgenSync);
+            window.removeEventListener('agen_changed', handleAgenSync);
+        };
     }, []);
 
     const handleApplyFilter = (e) => {
@@ -2084,7 +2105,7 @@ const Invoice = () => {
                                 <tr>
                                     <td style="color:#334155; padding: 4px 0; vertical-align: top;">Banyaknya Uang</td>
                                     <td style="text-align: center; vertical-align: top;">:</td>
-                                    <td style="font-style: italic; font-weight: 700; color:#1e293b; background: #f8fafc; padding: 5px 10px; border-radius: 4px; border-left: 3px solid #0284c7;">
+                                    <td style="font-style: italic; font-weight: 700; color:#1e293b; background: #f8fafc; padding: 5px 10px; border-radius: 4px;">
                                         ${textTerbilang}
                                     </td>
                                 </tr>
@@ -2137,7 +2158,7 @@ const Invoice = () => {
                                     Bekasi, ${tglCetakIndo}
                                 </div>
                                 <div style="font-weight: 800; color:#0f172a; font-size: 11.5px;">PT. DAKOTA LOGISTIK INDONESIA</div>
-                                <div style="height: 55px;"></div>
+                                <div style="height: 95px;"></div>
                                 <div>
                                     <div style="font-weight: 900; text-decoration: underline; color:#0f172a; font-size: 12px; letter-spacing: 0.3px; text-transform:uppercase;">
                                         ${pejabatAccounting}
