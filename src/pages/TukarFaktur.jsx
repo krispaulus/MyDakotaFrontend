@@ -217,6 +217,22 @@ const TukarFaktur = () => {
     // FETCH DETAIL INVOICE (AUTO-FILL DETAIL INVOICE SEPERTI APLIKASI LAWAS)
     // =========================================================================
     const loadInvoiceDetail = async (invIdentifier) => {
+        if (!isEditMode) {
+            const alreadyExists = data.some(row =>
+                String(row.invoice_no || '').trim().toLowerCase() === String(header.artih_id || invIdentifier).trim().toLowerCase()
+            );
+            if (alreadyExists) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'DATA INVOICE INI SUDAH TERINPUT',
+                    text: `Nomor Invoice ${header.artih_id} sudah tercatat pada data Tukar Faktur!`,
+                    confirmButtonColor: '#004b84'
+                });
+                setInvoiceDetail(null);
+                return;
+            }
+        }
+
         if (!invIdentifier) return;
         setLoadingInvoiceDetail(true);
         try {
@@ -305,6 +321,7 @@ const TukarFaktur = () => {
         try {
             const token = localStorage.getItem('token');
             const ptId = localStorage.getItem('pt_id') || 'C';
+            is_edit: isEditMode;
 
             await api.post('/piutang/tukar-faktur/save', {
                 pt_id: ptId,

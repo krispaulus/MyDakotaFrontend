@@ -95,51 +95,10 @@ function formatNomorKwitansiResmi(rawNoKW, rawInvoiceId, rawDate) {
     return `${urut.padStart(4, '0')}/DLI/${agen}/${mm}/${yy}`;
 }
 
-// Helper standarisasi Nomor Invoice ke format resmi: [agen3digit][urut4digit]/[bulan]/[tahun4digit]/FP
-function formatNomorInvoiceResmi(rawId, rawDate, fallbackAgenId = '') {
+// Helper standarisasi Nomor Invoice: pertahankan ID asli dari DB agar tidak bentrok antara migrasi 11-digit dan format /FP
+function formatNomorInvoiceResmi(rawId) {
     if (!rawId) return '-';
-    let clean = String(rawId).trim();
-
-    // Jika sudah sesuai format baru (.../FP), langsung kembalikan
-    if (clean.includes('/FP')) return clean;
-
-    const digits = clean.replace(/\D/g, '');
-    const d = rawDate ? new Date(rawDate) : new Date();
-    let mm = String(d.getMonth() + 1).padStart(2, '0');
-    let yyyy = String(d.getFullYear());
-
-    // 1. Ekstraksi kode agen 3 digit pertama dari ID jika ada
-    let agen = '';
-    if (clean.length >= 3 && isNaN(Number(clean.slice(0, 3))) === false) {
-        agen = clean.slice(0, 3);
-    } else if (fallbackAgenId) {
-        agen = String(fallbackAgenId).padStart(3, '0').slice(-3);
-    } else {
-        const sessionAgen = localStorage.getItem('active_cabang_id') || localStorage.getItem('active_agen_id') || '';
-        agen = sessionAgen ? String(sessionAgen).padStart(3, '0').slice(-3) : clean.slice(0, 3);
-    }
-
-    let urut = '0001';
-
-    // 2. Jika ID standar 11 digit: [AGEN 3][BULAN 2][TAHUN 2][URUT 4] (contoh: 00210260001)
-    if (digits.length >= 11) {
-        agen = digits.slice(0, 3);
-        const bulanId = digits.slice(3, 5);
-        const tahunId = digits.slice(5, 7);
-        urut = digits.slice(7);
-
-        if (Number(bulanId) >= 1 && Number(bulanId) <= 12) {
-            mm = bulanId;
-        }
-        yyyy = `20${tahunId}`;
-    } else if (digits.length >= 7) {
-        agen = digits.slice(0, 3);
-        urut = digits.slice(-4);
-    } else if (digits.length > 0) {
-        urut = digits.padStart(4, '0').slice(-4);
-    }
-
-    return `${agen}${urut}/${mm}/${yyyy}/FP`;
+    return String(rawId).trim();
 }
 
 const UnbilledBTTRow = React.memo(({ btt, isChecked, isAlreadyPosted, onToggle }) => {
@@ -722,8 +681,8 @@ const Invoice = () => {
                     <td style="border:1px solid #444; padding:3px; text-align:right; font-weight:bold; color:#b91c1c;">${piutangUsaha.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                     <td style="border:1px solid #444; padding:3px; text-align:right;">${hargaJual.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                     <td style="border:1px solid #444; padding:3px;">${item.cust_name || item.artih_custname || '-'}</td>
-                    <td style="border:1px solid #444; padding:3px; text-align:center;">-</td>
-                    <td style="border:1px solid #444; padding:3px; text-align:center;">-</td>
+                    <td style="border:1px solid #444; padding:3px; text-align:center;">${item.tgl_tukar_faktur || '-'}</td>
+                    <td style="border:1px solid #444; padding:3px; text-align:center;">${item.nama_tukar_faktur || '-'}</td>
                     <td style="border:1px solid #444; padding:3px; text-align:right;">0,00</td>
                 </tr>
             `;

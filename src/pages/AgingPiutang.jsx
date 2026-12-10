@@ -9,42 +9,9 @@ import Swal from 'sweetalert2';
 import dakotaLogo from '../assets/new_logo 2.png';
 
 // Helper format resmi nomor invoice
-function formatNomorInvoiceResmi(rawId, rawDate, fallbackAgenId = '') {
+function formatNomorInvoiceResmi(rawId) {
     if (!rawId) return '-';
-    let clean = String(rawId).trim();
-    if (clean.includes('/FP')) return clean;
-
-    const digits = clean.replace(/\D/g, '');
-    const d = rawDate ? new Date(rawDate) : new Date();
-    let mm = String(d.getMonth() + 1).padStart(2, '0');
-    let yyyy = String(d.getFullYear());
-
-    let agen = '';
-    if (clean.length >= 3 && !isNaN(Number(clean.slice(0, 3)))) {
-        agen = clean.slice(0, 3);
-    } else if (fallbackAgenId) {
-        agen = String(fallbackAgenId).padStart(3, '0').slice(-3);
-    } else {
-        const sessionAgen = localStorage.getItem('active_cabang_id') || localStorage.getItem('active_agen_id') || '';
-        agen = sessionAgen ? String(sessionAgen).padStart(3, '0').slice(-3) : clean.slice(0, 3);
-    }
-
-    let urut = '0001';
-    if (digits.length >= 11) {
-        agen = digits.slice(0, 3);
-        const bulanId = digits.slice(3, 5);
-        const tahunId = digits.slice(5, 7);
-        urut = digits.slice(7);
-        if (Number(bulanId) >= 1 && Number(bulanId) <= 12) mm = bulanId;
-        yyyy = `20${tahunId}`;
-    } else if (digits.length >= 7) {
-        agen = digits.slice(0, 3);
-        urut = digits.slice(-4);
-    } else if (digits.length > 0) {
-        urut = digits.padStart(4, '0').slice(-4);
-    }
-
-    return `${agen}${urut}/${mm}/${yyyy}/FP`;
+    return String(rawId).trim();
 }
 
 function hitungHari(tglJtStr) {
@@ -592,8 +559,18 @@ const AgingPiutang = () => {
                                                 <td className="p-2 uppercase font-semibold text-slate-600 text-[10px]">{item.cabang_nama || 'DLI PUSAT'}</td>
                                                 <td className="p-2 font-mono text-slate-600 text-[10px]">{String(item.tgl_invoice || '').split('T')[0]}</td>
                                                 <td className="p-2 font-mono font-bold text-sky-600 select-all">{item.official_invoice_no}</td>
-                                                <td className="p-2 text-center font-mono text-slate-600 text-[10px]">{String(item.tgl_tukar || '-').split('T')[0]}</td>
-                                                <td className="p-2 text-center font-mono text-slate-600 text-[10px]">{String(item.tgl_jt || '-').split('T')[0]}</td>
+                                                <td className="p-2 text-center font-mono text-xs">
+                                                    {item.tgl_tukar && item.tgl_tukar !== '-' ? (
+                                                        <span className="font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                                                            {String(item.tgl_tukar).split('T')[0]}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-slate-400">-</span>
+                                                    )}
+                                                </td>
+                                                <td className="p-2 text-center font-mono text-slate-700 text-[10px] font-semibold">
+                                                    {String(item.tgl_jt || item.tgl_jatuh_tempo || '-').split('T')[0]}
+                                                </td>
                                                 <td className="p-2 text-right font-mono font-bold text-slate-900">
                                                     {item.sisa.toLocaleString('en-US')}
                                                 </td>
