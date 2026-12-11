@@ -98,65 +98,35 @@ const PengisianBBM = () => {
         try {
             const token = localStorage.getItem('token');
             const agen = getActiveAgen();
-            const res = await api.get('/operasional/surattugas-list', {
-                params: {
-                    agen_id: agen.id,
-                    agen_nama: agen.nama
-                },
+            const res = await api.get('/operasional/pengisian-bbm/surat-tugas-list', {
+                params: { agen_id: agen.id },
                 headers: { Authorization: `Bearer ${token}` }
             });
-            const raw = Array.isArray(res.data?.data)
-                ? res.data.data
-                : (Array.isArray(res.data) ? res.data : []);
+            const list = Array.isArray(res.data?.data) ? res.data.data : [];
+            if (list.length > 0) {
+                setSuratTugasList(list);
+                return;
+            }
 
-            const mapped = raw.map(s => {
-                const entries = Object.entries(s || {});
-                // Cari key exact dulu, jika tidak ketemu cari key yang mengandung substring
-                const findVal = (exactKeys, partialKeys = []) => {
-                    for (const ek of exactKeys) {
-                        const found = entries.find(([k]) => k.toLowerCase() === ek.toLowerCase());
-                        if (found && found[1] !== null && found[1] !== undefined && String(found[1]).trim() !== '' && String(found[1]).trim() !== '-') {
-                            return String(found[1]).trim();
-                        }
-                    }
-                    for (const pk of partialKeys) {
-                        const found = entries.find(([k]) => k.toLowerCase().includes(pk.toLowerCase()));
-                        if (found && found[1] !== null && found[1] !== undefined && String(found[1]).trim() !== '' && String(found[1]).trim() !== '-') {
-                            return String(found[1]).trim();
-                        }
-                    }
-                    return '';
+            // Fallback ke endpoint modul Surat Tugas Supir jika endpoint BBM kosong
+            const resFallback = await api.get('/operasional/surattugas-list', {
+                params: { agen_id: agen.id },
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            const raw = Array.isArray(resFallback.data?.data) ? resFallback.data.data : [];
+            const mapped = raw.slice(0, 200).map(s => {
+                const vals = Object.entries(s || {});
+                const pick = (re) => {
+                    const hit = vals.find(([k, v]) => re.test(k) && v && String(v).trim() !== '' && String(v).trim() !== '-');
+                    return hit ? String(hit[1]).trim() : '';
                 };
-
                 return {
-                    no_surat_tugas: findVal(
-                        ['esj_id', 'sj_id', 'sts_id', 'no_surat_tugas', 'no_st', 'nomor_surat'],
-                        ['surattugas', 'surat_tugas', 'esj_id', 'sj_id']
-                    ).toUpperCase(),
-                    no_mobil: findVal(
-                        ['esj_kendid', 'sj_kendid', 'sts_kendid', 'no_mobil', 'kend_id', 'no_kendaraan', 'nopol'],
-                        ['mobil', 'kend', 'nopol', 'plat']
-                    ).replace(/\s+/g, '').toUpperCase(),
-                    nama_trayek: findVal(
-                        ['esj_tugas', 'tugas', 'trh_nama', 'trayek_nama', 'nama_trayek', 'trayek', 'esj_ket', 'keterangan', 'assignment'],
-                        ['trayek', 'tugas', 'rute', 'tujuan', 'ket']
-                    ).toUpperCase(),
-                    nip_sopir1: findVal(
-                        ['esj_nipsopir1', 'sj_nipsopir1', 'nip_sopir1', 'nipsopir1'],
-                        ['nipsopir1', 'nip_sopir1']
-                    ),
-                    nip_sopir2: findVal(
-                        ['esj_nipsopir2', 'sj_nipsopir2', 'nip_sopir2', 'nipsopir2'],
-                        ['nipsopir2', 'nip_sopir2']
-                    ),
-                    sopir1_nama: findVal(
-                        ['sopir1_nama', 'esj_namasopir1', 'nama_sopir1', 'sopir1', 'esj_sopir1'],
-                        ['sopir1', 'driver1', 'pengemudi1']
-                    ),
-                    sopir2_nama: findVal(
-                        ['sopir2_nama', 'esj_namasopir2', 'nama_sopir2', 'sopir2', 'esj_sopir2'],
-                        ['sopir2', 'driver2', 'pengemudi2']
-                    )
+                    no_surat_tugas: pick(/(esj_id|sj_id|sp_id|st_id|no_surat)/i).toUpperCase(),
+                    no_mobil: pick(/(kend|mobil|nopol)/i).replace(/\s+/g, '').toUpperCase(),
+                    nama_trayek: pick(/(tugas|trayek|trh_nama|ket)/i).toUpperCase(),
+                    nip_sopir1: pick(/nipsopir1/i),
+                    nip_sopir2: pick(/nipsopir2/i),
+                    sopir1_nama: pick(/(sopir1_nama|namasopir1|sopir1)/i)
                 };
             }).filter(x => x.no_surat_tugas);
 
@@ -790,7 +760,31 @@ const PengisianBBM = () => {
                                                 placeholder="Pilih dari daftar atau ketik manual..."
                                                 value={formData.no_surat_tugas}
                                                 onFocus={() => setShowStDropdown(true)}
-                                                onBlur={() => setTimeout(() => setShowStDropdown(false), 180)}
+                                                onBlur={async (e) => {
+                                                    setTimeout(() => setShowStDropdown(false), 180);
+                                                    const val = e.target.value.trim().toUpperCase();
+                                                    if (!val) return;
+
+                                                    // 1. Cek di state suratTugasList dulu
+                                                    const exactMatch = suratTugasList.find(st => st.no_surat_tugas === val);
+                                                    if (exactMatch) {
+                                                        handleSelectSuratTugas(exactMatch);
+                                                        return;
+                                                    }
+
+                                                    // 2. Fallback: cari langsung ke backend jika tidak ada di 200 list teratas
+                                                    try {
+                                                        const token = localStorage.getItem('token');
+                                                        const res = await api.get('/operasional/pengisian-bbm/surat-tugas-list', {
+                                                            params: { q: val },
+                                                            headers: { Authorization: `Bearer ${token}` }
+                                                        });
+                                                        const found = (res.data?.data || []).find(st => st.no_surat_tugas === val);
+                                                        if (found) handleSelectSuratTugas(found);
+                                                    } catch {
+                                                        // Tetap biarkan input manual user
+                                                    }
+                                                }}
                                                 onChange={e => {
                                                     const val = e.target.value.toUpperCase();
                                                     const exactMatch = suratTugasList.find(st => st.no_surat_tugas === val.trim());
