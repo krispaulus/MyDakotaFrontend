@@ -589,20 +589,33 @@ const SuratPengantarPAD = () => {
         {
             header: 'STATUS',
             accessor: 'status_aktif',
-            render: (i) => (
-                <span className={`px-2.5 py-1 rounded-full font-black text-[10px] uppercase border ${i.status_aktif === 'Aktif' ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-rose-100 text-rose-800 border-rose-200'}`}>
-                    {i.status_aktif || 'Aktif'}
-                </span>
-            )
+            render: (i) => {
+                const status = i.status_aktif || 'Aktif';
+                let badgeStyle = 'bg-rose-100 text-rose-800 border-rose-200'; // Non-Aktif
+
+                if (status === 'Aktif') {
+                    badgeStyle = 'bg-emerald-100 text-emerald-800 border-emerald-200';
+                } else if (status === 'Diterima Vendor') {
+                    badgeStyle = 'bg-sky-100 text-sky-800 border-sky-200';
+                }
+
+                return (
+                    <span className={`px-2.5 py-1 rounded-full font-black text-[10px] uppercase border ${badgeStyle}`}>
+                        {status}
+                    </span>
+                );
+            }
         },
         {
             header: 'ACTION',
             accessor: 'action',
             render: (item) => (
                 <div className="flex items-center justify-center gap-1.5">
-                    <button type="button" onClick={() => handleOpenEditSPPAD(item)} title="Edit / Scan BTT SP PAD" className="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg cursor-pointer">
-                        <Edit3 size={15} />
-                    </button>
+                    {item.status_aktif !== 'Non-Aktif' && (
+                        <button type="button" onClick={() => handleOpenEditSPPAD(item)} title="Edit / Scan BTT SP PAD" className="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg cursor-pointer">
+                            <Edit3 size={15} />
+                        </button>
+                    )}
                     <button type="button" onClick={() => handlePrintSPPAD(item)} title="Cetak Surat Pengantar PAD" className="p-1.5 text-sky-600 hover:bg-sky-50 rounded-lg cursor-pointer">
                         <Printer size={15} />
                     </button>
