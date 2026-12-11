@@ -1105,18 +1105,30 @@ const MasterUangMuka = () => {
                         <form
                             onSubmit={async (e) => {
                                 e.preventDefault();
-                                if (!addForm.trh_id || !addForm.trh_name) {
-                                    Swal.fire('Peringatan', 'Kode dan Nama Trayek wajib diisi!', 'warning');
+                                if (!addForm.trh_name || !addForm.trh_jnskend) {
+                                    Swal.fire('Peringatan', 'Nama Trayek dan Jenis Kendaraan wajib diisi!', 'warning');
                                     return;
                                 }
                                 try {
                                     const token = localStorage.getItem('token');
-                                    await api.post('/master/uang-muka/create', addForm, {
+                                    const ptId = localStorage.getItem('pt_id') || 'C';
+                                    const res = await api.post('/master/uang-muka/create', addForm, {
+                                        params: { pt_id: ptId },
                                         headers: { Authorization: `Bearer ${token}` }
                                     });
-                                    Swal.fire('Berhasil', 'Master uang muka berhasil disimpan.', 'success');
+
+                                    const newId = res.data?.trh_id || addForm.trh_id;
+                                    const kendObj = kendaraanOptions.find(k => (k.jnskend_id || k.id) === addForm.trh_jnskend);
+
                                     setIsAddModalOpen(false);
-                                    fetchUangMukaData();
+                                    // Langsung buka popup Rincian Biaya agar user langsung isi komponen BPLK
+                                    handleOpenDetail({
+                                        trh_id: newId,
+                                        trh_name: addForm.trh_name,
+                                        jnskend_nama: kendObj?.jnskend_nama || kendObj?.kend_nama || '-',
+                                        trh_aktifyn: 'Y',
+                                        jbplk: 0
+                                    });
                                 } catch (err) {
                                     Swal.fire('Gagal', err.response?.data?.message || 'Gagal menyimpan data', 'error');
                                 }
@@ -1124,14 +1136,13 @@ const MasterUangMuka = () => {
                             className="p-6 space-y-4 text-xs font-bold text-slate-700"
                         >
                             <div>
-                                <label className="block mb-1 text-slate-600 uppercase">KODE TRAYEK / UANG MUKA :</label>
+                                <label className="block mb-1 text-slate-600 uppercase">KODE TRAYEK / UANG MUKA (OPSIONAL / AUTO) :</label>
                                 <input
                                     type="text"
-                                    placeholder="Contoh: TR2026C000001"
+                                    placeholder="Kosongkan untuk Auto-Generate (TR202612C...)"
                                     className="w-full p-2.5 border border-slate-300 rounded-xl outline-none focus:border-indigo-600 uppercase font-mono"
                                     value={addForm.trh_id}
                                     onChange={e => setAddForm({ ...addForm, trh_id: e.target.value.toUpperCase() })}
-                                    required
                                 />
                             </div>
 
@@ -1142,7 +1153,7 @@ const MasterUangMuka = () => {
                                     placeholder="Contoh: APL - SURABAYA (INAP - LONG)"
                                     className="w-full p-2.5 border border-slate-300 rounded-xl outline-none focus:border-indigo-600 uppercase"
                                     value={addForm.trh_name}
-                                    onChange={e => setAddForm({ ...addForm, trh_name: e.target.value.toUpperCase() })}
+                                    onChange={e => setAddForm({ ...addForm, trh_name: e.target.value.replace(/['"`]/g, '').toUpperCase() })}
                                     required
                                 />
                             </div>
