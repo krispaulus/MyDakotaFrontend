@@ -98,40 +98,59 @@ const PengisianBBM = () => {
         try {
             const token = localStorage.getItem('token');
             const agen = getActiveAgen();
-            const res = await api.get('/operasional/pengisian-bbm/surat-tugas-list', {
-                params: { agen_id: agen.id },
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            const list = Array.isArray(res.data?.data) ? res.data.data : [];
-            if (list.length > 0) {
-                setSuratTugasList(list);
-                return;
-            }
 
-            // Fallback ke endpoint modul Surat Tugas Supir jika endpoint BBM kosong
-            const resFallback = await api.get('/operasional/surattugas-list', {
+            const res = await api.get('/operasional/surattugas-list', {
                 params: { agen_id: agen.id },
                 headers: { Authorization: `Bearer ${token}` }
             });
-            const raw = Array.isArray(resFallback.data?.data) ? resFallback.data.data : [];
-            const mapped = raw.slice(0, 200).map(s => {
-                const vals = Object.entries(s || {});
-                const pick = (re) => {
-                    const hit = vals.find(([k, v]) => re.test(k) && v && String(v).trim() !== '' && String(v).trim() !== '-');
-                    return hit ? String(hit[1]).trim() : '';
-                };
+            const raw = Array.isArray(res.data?.data) ? res.data.data : [];
+
+            const mapped = raw.slice(0, 300).map(s => {
+                const entries = Object.entries(s || {});
+                const strVals = entries
+                    .map(([k, v]) => [k, v !== null && v !== undefined ? String(v).trim() : ''])
+                    .filter(([, v]) => v !== '' && v !== '-');
+
+                // 1. Cari No. Surat Tugas berdasarkan pola nilai (misal: 001JC2026...) atau nama key
+                const stHit =
+                    strVals.find(([, v]) => /^[0-9]{3}[A-Z]{2}[0-9]{6,}$/i.test(v)) ||
+                    strVals.find(([k]) => /(surat|tugas|nomor|no_st|esj_id|sj_id|id)/i.test(k));
+
+                // 2. Cari Nomor Kendaraan berdasarkan pola plat nomor (B9302KXS / B 9302 KXS) atau nama key
+                const mobilHit =
+                    strVals.find(([k, v]) => !/surat|tugas|id$/i.test(k) && /^[A-Z]{1,2}\s*[0-9]{1,4}\s*[A-Z]{0,3}$/i.test(v)) ||
+                    strVals.find(([k]) => /(mobil|kend|nopol|plat)/i.test(k));
+
+                // 3. Cari Trayek / Tugas (hindari nilai status seperti BERJALAN / SELESAI / Y / N)
+                const trayekHit =
+                    strVals.find(([k]) => /(trayek|tugas|rute|tujuan|ket)/i.test(k)) ||
+                    strVals.find(([k, v]) =>
+                        !/(id|tgl|tanggal|date|nip|status|aktif|uang|nominal|biaya|mobil|kend|sopir|driver)/i.test(k) &&
+                        !/^(BERJALAN|SELESAI|BATAL|DRAFT|YA|TIDAK|Y|N|[0-9.\-:/\s]+)$/i.test(v) &&
+                        v.length >= 3
+                    );
+
+                // 4. Cari NIP & Nama Sopir
+                const nip1Hit = strVals.find(([k]) => /(nip.*1|nipsopir1|sopir1_nip)/i.test(k));
+                const nip2Hit = strVals.find(([k]) => /(nip.*2|nipsopir2|sopir2_nip)/i.test(k));
+                const nama1Hit = strVals.find(([k]) => /(sopir.*1|driver.*1|pengemudi.*1)/i.test(k) && !/nip/i.test(k));
+                const nama2Hit = strVals.find(([k]) => /(sopir.*2|driver.*2|pengemudi.*2)/i.test(k) && !/nip/i.test(k));
+
                 return {
-                    no_surat_tugas: pick(/(esj_id|sj_id|sp_id|st_id|no_surat)/i).toUpperCase(),
-                    no_mobil: pick(/(kend|mobil|nopol)/i).replace(/\s+/g, '').toUpperCase(),
-                    nama_trayek: pick(/(tugas|trayek|trh_nama|ket)/i).toUpperCase(),
-                    nip_sopir1: pick(/nipsopir1/i),
-                    nip_sopir2: pick(/nipsopir2/i),
-                    sopir1_nama: pick(/(sopir1_nama|namasopir1|sopir1)/i)
+                    no_surat_tugas: (stHit?.[1] || '').toUpperCase(),
+                    no_mobil: (mobilHit?.[1] || '').replace(/\s+/g, '').toUpperCase(),
+                    nama_trayek: (trayekHit?.[1] || '').toUpperCase(),
+                    nip_sopir1: nip1Hit?.[1] || '',
+                    nip_sopir2: nip2Hit?.[1] || '',
+                    sopir1_nama: (nama1Hit?.[1] || '').toUpperCase(),
+                    sopir2_nama: (nama2Hit?.[1] || '').toUpperCase()
                 };
             }).filter(x => x.no_surat_tugas);
 
+            console.log('Sample mapped surat tugas:', mapped[0], 'raw[0]:', raw[0]);
             setSuratTugasList(mapped);
-        } catch {
+        } catch (err) {
+            console.error('Gagal load surat tugas:', err);
             setSuratTugasList([]);
         }
     };
@@ -760,30 +779,12 @@ const PengisianBBM = () => {
                                                 placeholder="Pilih dari daftar atau ketik manual..."
                                                 value={formData.no_surat_tugas}
                                                 onFocus={() => setShowStDropdown(true)}
-                                                onBlur={async (e) => {
+                                                onBlur={(e) => {
                                                     setTimeout(() => setShowStDropdown(false), 180);
                                                     const val = e.target.value.trim().toUpperCase();
                                                     if (!val) return;
-
-                                                    // 1. Cek di state suratTugasList dulu
                                                     const exactMatch = suratTugasList.find(st => st.no_surat_tugas === val);
-                                                    if (exactMatch) {
-                                                        handleSelectSuratTugas(exactMatch);
-                                                        return;
-                                                    }
-
-                                                    // 2. Fallback: cari langsung ke backend jika tidak ada di 200 list teratas
-                                                    try {
-                                                        const token = localStorage.getItem('token');
-                                                        const res = await api.get('/operasional/pengisian-bbm/surat-tugas-list', {
-                                                            params: { q: val },
-                                                            headers: { Authorization: `Bearer ${token}` }
-                                                        });
-                                                        const found = (res.data?.data || []).find(st => st.no_surat_tugas === val);
-                                                        if (found) handleSelectSuratTugas(found);
-                                                    } catch {
-                                                        // Tetap biarkan input manual user
-                                                    }
+                                                    if (exactMatch) handleSelectSuratTugas(exactMatch);
                                                 }}
                                                 onChange={e => {
                                                     const val = e.target.value.toUpperCase();
