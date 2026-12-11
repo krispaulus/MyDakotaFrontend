@@ -241,10 +241,24 @@ const MasterUangMuka = () => {
         });
     };
 
+    const handleEditBiayaItem = (biayaItem) => {
+        fetchKamusBiaya();
+        setRowsBiayaBaru([
+            {
+                kode_biaya: biayaItem.kode || '',
+                nama_biaya: biayaItem.nama_biaya || '',
+                nominal: biayaItem.nominal ?? '',
+                um_yn: biayaItem.um_yn === 'N' ? 'Tidak' : 'Ya',
+                is_edit: true
+            }
+        ]);
+        setIsTambahBiayaModalOpen(true);
+    };
+
     const handleOpenModalTambahBiaya = () => {
         fetchKamusBiaya();
         setRowsBiayaBaru([
-            { kode_biaya: '', nama_biaya: '', nominal: '', um_yn: 'Ya' }
+            { kode_biaya: '', nama_biaya: '', nominal: '', um_yn: 'Ya', is_edit: false }
         ]);
         setIsTambahBiayaModalOpen(true);
     };
@@ -889,14 +903,24 @@ const MasterUangMuka = () => {
                                                         {Number(b.nominal || 0).toLocaleString('id-ID')}
                                                     </td>
                                                     <td className="py-2.5 px-3 text-center">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleDeleteBiayaItem(b)}
-                                                            title="Hapus Biaya"
-                                                            className="p-1.5 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg transition cursor-pointer"
-                                                        >
-                                                            <Trash2 size={14} />
-                                                        </button>
+                                                        <div className="flex items-center justify-center gap-1">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleEditBiayaItem(b)}
+                                                                title="Edit Nominal / Status Biaya"
+                                                                className="p-1.5 text-amber-600 hover:text-amber-800 hover:bg-amber-50 rounded-lg transition cursor-pointer"
+                                                            >
+                                                                <Pencil size={14} />
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleDeleteBiayaItem(b)}
+                                                                title="Hapus Biaya"
+                                                                className="p-1.5 text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg transition cursor-pointer"
+                                                            >
+                                                                <Trash2 size={14} />
+                                                            </button>
+                                                        </div>
                                                     </td>
                                                 </tr>
                                             ))
@@ -997,7 +1021,8 @@ const MasterUangMuka = () => {
                                                     Komponen Biaya :
                                                 </label>
                                                 <select
-                                                    className="w-full p-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-600 cursor-pointer"
+                                                    disabled={Boolean(row.is_edit)}
+                                                    className="w-full p-2 bg-white disabled:bg-slate-100 disabled:text-slate-600 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-600 cursor-pointer"
                                                     value={row.kode_biaya}
                                                     onChange={(e) => handleUpdateRowBiaya(idx, 'kode_biaya', e.target.value)}
                                                     required
