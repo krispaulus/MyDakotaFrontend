@@ -49,6 +49,8 @@ const PengisianBBM = () => {
     const [printItem, setPrintItem] = useState(null);
     const [printType, setPrintType] = useState('bukti');
     const [voucherPrintData, setVoucherPrintData] = useState(null);
+    const [suratTugasList, setSuratTugasList] = useState([]);
+    const [showStDropdown, setShowStDropdown] = useState(false);
 
     // Modal Entry/Edit States
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -77,6 +79,8 @@ const PengisianBBM = () => {
         bbm_lokasipengisian: '',
         bbm_nipsopir1: '',
         bbm_nipsopir2: '',
+        no_surat_tugas: '',
+        nama_trayek: '',
         cb_id: '',
         cb_nojurnal: ''
     };
@@ -87,7 +91,104 @@ const PengisianBBM = () => {
         fetchIsiBbmData();
         fetchSopirList();
         fetchKendaraanList();
+        fetchSuratTugasList();
     }, []);
+
+    const fetchSuratTugasList = async () => {
+        try {
+            const token = localStorage.getItem('token');
+            const agen = getActiveAgen();
+            const res = await api.get('/operasional/surattugas-list', {
+                params: {
+                    agen_id: agen.id,
+                    agen_nama: agen.nama
+                },
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            const raw = Array.isArray(res.data?.data)
+                ? res.data.data
+                : (Array.isArray(res.data) ? res.data : []);
+
+            const mapped = raw.map(s => {
+                const entries = Object.entries(s || {});
+                // Cari key exact dulu, jika tidak ketemu cari key yang mengandung substring
+                const findVal = (exactKeys, partialKeys = []) => {
+                    for (const ek of exactKeys) {
+                        const found = entries.find(([k]) => k.toLowerCase() === ek.toLowerCase());
+                        if (found && found[1] !== null && found[1] !== undefined && String(found[1]).trim() !== '' && String(found[1]).trim() !== '-') {
+                            return String(found[1]).trim();
+                        }
+                    }
+                    for (const pk of partialKeys) {
+                        const found = entries.find(([k]) => k.toLowerCase().includes(pk.toLowerCase()));
+                        if (found && found[1] !== null && found[1] !== undefined && String(found[1]).trim() !== '' && String(found[1]).trim() !== '-') {
+                            return String(found[1]).trim();
+                        }
+                    }
+                    return '';
+                };
+
+                return {
+                    no_surat_tugas: findVal(
+                        ['esj_id', 'sj_id', 'sts_id', 'no_surat_tugas', 'no_st', 'nomor_surat'],
+                        ['surattugas', 'surat_tugas', 'esj_id', 'sj_id']
+                    ).toUpperCase(),
+                    no_mobil: findVal(
+                        ['esj_kendid', 'sj_kendid', 'sts_kendid', 'no_mobil', 'kend_id', 'no_kendaraan', 'nopol'],
+                        ['mobil', 'kend', 'nopol', 'plat']
+                    ).replace(/\s+/g, '').toUpperCase(),
+                    nama_trayek: findVal(
+                        ['esj_tugas', 'tugas', 'trh_nama', 'trayek_nama', 'nama_trayek', 'trayek', 'esj_ket', 'keterangan', 'assignment'],
+                        ['trayek', 'tugas', 'rute', 'tujuan', 'ket']
+                    ).toUpperCase(),
+                    nip_sopir1: findVal(
+                        ['esj_nipsopir1', 'sj_nipsopir1', 'nip_sopir1', 'nipsopir1'],
+                        ['nipsopir1', 'nip_sopir1']
+                    ),
+                    nip_sopir2: findVal(
+                        ['esj_nipsopir2', 'sj_nipsopir2', 'nip_sopir2', 'nipsopir2'],
+                        ['nipsopir2', 'nip_sopir2']
+                    ),
+                    sopir1_nama: findVal(
+                        ['sopir1_nama', 'esj_namasopir1', 'nama_sopir1', 'sopir1', 'esj_sopir1'],
+                        ['sopir1', 'driver1', 'pengemudi1']
+                    ),
+                    sopir2_nama: findVal(
+                        ['sopir2_nama', 'esj_namasopir2', 'nama_sopir2', 'sopir2', 'esj_sopir2'],
+                        ['sopir2', 'driver2', 'pengemudi2']
+                    )
+                };
+            }).filter(x => x.no_surat_tugas);
+
+            setSuratTugasList(mapped);
+        } catch {
+            setSuratTugasList([]);
+        }
+    };
+
+    const handleSelectSuratTugas = (stItem) => {
+        let nip1 = stItem.nip_sopir1 || '';
+        let nip2 = stItem.nip_sopir2 || '';
+
+        if (!nip1 && stItem.sopir1_nama) {
+            const found1 = sopirList.find(s => (s.kry_nama || '').trim().toUpperCase() === stItem.sopir1_nama.toUpperCase());
+            if (found1) nip1 = found1.kry_nip;
+        }
+        if (!nip2 && stItem.sopir2_nama) {
+            const found2 = sopirList.find(s => (s.kry_nama || '').trim().toUpperCase() === stItem.sopir2_nama.toUpperCase());
+            if (found2) nip2 = found2.kry_nip;
+        }
+
+        setFormData(prev => ({
+            ...prev,
+            no_surat_tugas: (stItem.no_surat_tugas || '').toUpperCase(),
+            bbm_kendid: stItem.no_mobil ? stItem.no_mobil.toUpperCase() : prev.bbm_kendid,
+            nama_trayek: stItem.nama_trayek ? stItem.nama_trayek.toUpperCase() : prev.nama_trayek,
+            bbm_nipsopir1: nip1 || prev.bbm_nipsopir1,
+            bbm_nipsopir2: nip2 || prev.bbm_nipsopir2
+        }));
+        setShowStDropdown(false);
+    };
 
     const fetchSopirList = async () => {
         try {
@@ -125,6 +226,32 @@ const PengisianBBM = () => {
             }
         } catch {
             // Abaikan jika gagal preview, backend tetap generate otomatis saat Simpan
+        }
+    };
+
+    const fetchSuratTugasInfo = async (kendId, tgl) => {
+        const cleanKend = (kendId || '').trim();
+        // Jangan timpa jika user sudah mengisi No. Surat Tugas atau Trayek secara manual
+        if (!cleanKend || formData.no_surat_tugas.trim() || formData.nama_trayek.trim()) return;
+
+        try {
+            const token = localStorage.getItem('token');
+            const res = await api.get('/operasional/pengisian-bbm/surat-tugas-info', {
+                params: { kend_id: cleanKend, tanggal: tgl },
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            const info = res.data?.data;
+            if (info) {
+                setFormData(prev => ({
+                    ...prev,
+                    no_surat_tugas: prev.no_surat_tugas || info.no_surat_tugas || '',
+                    nama_trayek: prev.nama_trayek || info.nama_trayek || '',
+                    bbm_nipsopir1: prev.bbm_nipsopir1 || info.nip_sopir1 || '',
+                    bbm_nipsopir2: prev.bbm_nipsopir2 || info.nip_sopir2 || ''
+                }));
+            }
+        } catch {
+            // Tetap bisa lanjut isi manual
         }
     };
 
@@ -170,6 +297,7 @@ const PengisianBBM = () => {
         });
         setIsModalOpen(true);
         fetchNextVoucher(tglNow);
+        fetchSuratTugasList();
     };
 
     const handleEdit = (item) => {
@@ -190,6 +318,8 @@ const PengisianBBM = () => {
             bbm_nipsopir1: item.bbm_nipsopir1 || '',
             bbm_nipsopir2: item.bbm_nipsopir2 || '',
             cb_id: item.cb_id || '',
+            no_surat_tugas: item.no_surat_tugas || '',
+            nama_trayek: item.nama_trayek || '',
             cb_nojurnal: item.cb_nojurnal || ''
         });
         setIsModalOpen(true);
@@ -354,6 +484,25 @@ const PengisianBBM = () => {
 
     const columns = [
         {
+            header: 'NO. SURAT TUGAS',
+            accessor: 'no_surat_tugas',
+            render: (i) => <span className="font-mono text-xs font-semibold text-indigo-800">{i.no_surat_tugas || '-'}</span>
+        },
+        {
+            header: 'TRAYEK',
+            accessor: 'nama_trayek',
+            render: (i) => <span className="text-xs font-semibold text-slate-700 uppercase">{i.nama_trayek || '-'}</span>
+        },
+        {
+            header: 'PENGEMUDI',
+            accessor: 'sopir1_nama',
+            render: (i) => (
+                <span className="text-xs font-semibold text-slate-700 uppercase">
+                    {[i.sopir1_nama, i.sopir2_nama].filter(Boolean).join(' - ') || '-'}
+                </span>
+            )
+        },
+        {
             header: 'No. ISI',
             accessor: 'bbm_id',
             render: (i) => (
@@ -510,7 +659,7 @@ const PengisianBBM = () => {
                             placeholder="PLAT NOMOR..."
                             className="w-full p-2.5 border border-slate-200 rounded-lg outline-none font-medium uppercase bg-white"
                             value={filterNoMobil}
-                            onChange={e => setFilterNoMobil(e.target.value)}
+                            onChange={e => setFilterNoMobil(e.target.value.toUpperCase())}
                         />
                     </div>
                 </div>
@@ -583,7 +732,7 @@ const PengisianBBM = () => {
                                     <span>1. Identitas Armada, Voucher &amp; Pengemudi</span>
                                 </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                     <div>
                                         <label className="block font-bold text-slate-700 text-[11px] mb-1.5">
                                             Nomor Pengisian :
@@ -626,6 +775,87 @@ const PengisianBBM = () => {
                                         />
                                     </div>
 
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div className="relative">
+                                        <label className="block font-bold text-slate-700 text-[11px] mb-1.5">
+                                            No. Surat Tugas Driver :
+                                        </label>
+                                        <div className="relative">
+                                            <input
+                                                type="text"
+                                                autoComplete="off"
+                                                className="w-full px-3 py-2.5 pr-8 border border-slate-300 rounded-xl outline-none focus:border-indigo-600 bg-white font-mono font-bold uppercase text-slate-900"
+                                                placeholder="Pilih dari daftar atau ketik manual..."
+                                                value={formData.no_surat_tugas}
+                                                onFocus={() => setShowStDropdown(true)}
+                                                onBlur={() => setTimeout(() => setShowStDropdown(false), 180)}
+                                                onChange={e => {
+                                                    const val = e.target.value.toUpperCase();
+                                                    const exactMatch = suratTugasList.find(st => st.no_surat_tugas === val.trim());
+                                                    if (exactMatch) {
+                                                        handleSelectSuratTugas(exactMatch);
+                                                    } else {
+                                                        setFormData(prev => ({ ...prev, no_surat_tugas: val }));
+                                                        setShowStDropdown(true);
+                                                    }
+                                                }}
+                                            />
+                                            {formData.no_surat_tugas && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setFormData(prev => ({ ...prev, no_surat_tugas: '' }))}
+                                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500 cursor-pointer"
+                                                    title="Kosongkan No. Surat Tugas"
+                                                >
+                                                    <XIcon size={14} />
+                                                </button>
+                                            )}
+                                        </div>
+
+                                        {showStDropdown && suratTugasList.length > 0 && (() => {
+                                            const q = (formData.no_surat_tugas || '').trim().toUpperCase();
+                                            const filtered = suratTugasList.filter(st =>
+                                                !q ||
+                                                st.no_surat_tugas.toUpperCase().includes(q) ||
+                                                st.no_mobil.includes(q) ||
+                                                st.nama_trayek.toUpperCase().includes(q) ||
+                                                st.sopir1_nama.toUpperCase().includes(q)
+                                            ).slice(0, 15);
+
+                                            if (filtered.length === 0) return null;
+
+                                            return (
+                                                <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white border border-indigo-200 rounded-xl shadow-xl max-h-56 overflow-y-auto divide-y divide-slate-100">
+                                                    {filtered.map((st, idx) => (
+                                                        <button
+                                                            key={idx}
+                                                            type="button"
+                                                            onMouseDown={() => handleSelectSuratTugas(st)}
+                                                            className="w-full text-left px-3 py-2 hover:bg-indigo-50 transition flex items-center justify-between gap-2 cursor-pointer"
+                                                        >
+                                                            <div>
+                                                                <div className="font-mono font-black text-indigo-900 text-xs">
+                                                                    {st.no_surat_tugas}
+                                                                </div>
+                                                                <div className="text-[11px] text-slate-600 font-semibold">
+                                                                    {st.nama_trayek || '-'} {st.sopir1_nama ? `• ${st.sopir1_nama}` : ''}
+                                                                </div>
+                                                            </div>
+                                                            {st.no_mobil && (
+                                                                <span className="px-2 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono font-black text-[11px] text-slate-800 shrink-0">
+                                                                    {st.no_mobil}
+                                                                </span>
+                                                            )}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            );
+                                        })()}
+                                    </div>
+
+
                                     <div>
                                         <label className="block font-bold text-slate-700 text-[11px] mb-1.5">
                                             Nomor Kendaraan <span className="text-rose-500">*</span>
@@ -638,7 +868,14 @@ const PengisianBBM = () => {
                                             className="w-full px-3 py-2.5 border border-slate-300 rounded-xl outline-none focus:border-indigo-600 uppercase bg-white font-mono font-black text-slate-900"
                                             placeholder="Ketik / pilih plat..."
                                             value={formData.bbm_kendid}
-                                            onChange={e => setFormData({ ...formData, bbm_kendid: e.target.value.toUpperCase() })}
+                                            onChange={e => {
+                                                const val = e.target.value.toUpperCase();
+                                                setFormData({ ...formData, bbm_kendid: val });
+                                                if (kendaraanList.some(k => k.no_pol === val)) {
+                                                    fetchSuratTugasInfo(val, formData.bbm_date);
+                                                }
+                                            }}
+                                            onBlur={e => fetchSuratTugasInfo(e.target.value, formData.bbm_date)}
                                         />
                                         <datalist id="kendaraan-bbm-options">
                                             {kendaraanList.map((k, idx) => (
@@ -647,6 +884,19 @@ const PengisianBBM = () => {
                                                 </option>
                                             ))}
                                         </datalist>
+                                    </div>
+
+                                    <div>
+                                        <label className="block font-bold text-slate-700 text-[11px] mb-1.5">
+                                            Trayek Pengiriman :
+                                        </label>
+                                        <input
+                                            type="text"
+                                            className="w-full px-3 py-2.5 border border-slate-300 rounded-xl outline-none focus:border-indigo-600 bg-white font-semibold uppercase text-slate-900"
+                                            placeholder="Otomatis dari Trayek / ketik manual..."
+                                            value={formData.nama_trayek}
+                                            onChange={e => setFormData({ ...formData, nama_trayek: e.target.value.toUpperCase() })}
+                                        />
                                     </div>
                                 </div>
 
