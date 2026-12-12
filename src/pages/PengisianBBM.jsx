@@ -86,6 +86,7 @@ const PengisianBBM = () => {
     };
 
     const [formData, setFormData] = useState(defaultForm);
+    const [hargaPerLiter, setHargaPerLiter] = useState(0);
 
     useEffect(() => {
         fetchIsiBbmData();
@@ -277,6 +278,7 @@ const PengisianBBM = () => {
         const tglNow = new Date().toISOString().split('T')[0];
         const agen = getActiveAgen();
         setIsEditMode(false);
+        setHargaPerLiter(0);
         setFormData({
             ...defaultForm,
             bbm_agenid: agen.id,
@@ -291,7 +293,11 @@ const PengisianBBM = () => {
 
     const handleEdit = (item) => {
         const agen = getActiveAgen();
+        const initIsi = Number(item.bbm_isi) || 0;
+        const initTotal = Number(item.bbm_harga) || 0;
+
         setIsEditMode(true);
+        setHargaPerLiter(initIsi > 0 ? Math.round(initTotal / initIsi) : 0);
         setFormData({
             bbm_id: item.bbm_id || '',
             bbm_agenid: item.bbm_agenid || agen.id,
@@ -962,16 +968,16 @@ const PengisianBBM = () => {
                                 <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
                                     <div className="flex items-center gap-2 text-emerald-700 font-black uppercase tracking-wider text-[11px]">
                                         <Gauge size={15} />
-                                        <span>2. Kilometer, Isi Liter, Harga &amp; Jenis BBM</span>
+                                        <span>2. Kilometer, Isi Liter, Harga/L &amp; Total Harga</span>
                                     </div>
                                     {Number(formData.bbm_isi) > 0 && Number(formData.bbm_harga) > 0 && (
                                         <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-mono font-bold text-[11px]">
-                                            Estimasi: Rp {Math.round(Number(formData.bbm_harga) / Number(formData.bbm_isi)).toLocaleString('id-ID')} / Liter
+                                            {Number(formData.bbm_isi)} L × Rp {Number(hargaPerLiter).toLocaleString('id-ID')} = Rp {Number(formData.bbm_harga).toLocaleString('id-ID')}
                                         </span>
                                     )}
                                 </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
                                     <div>
                                         <label className="block font-bold text-slate-700 text-[11px] mb-1.5">
                                             Kilometer : <span className="text-rose-500">*</span>
@@ -980,7 +986,7 @@ const PengisianBBM = () => {
                                             type="number"
                                             step="any"
                                             required
-                                            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl outline-none focus:border-emerald-600 bg-white font-mono font-bold text-slate-900"
+                                            className="w-full px-3 py-2.5 border border-slate-300 rounded-xl outline-none focus:border-emerald-600 bg-white font-mono font-bold text-slate-900"
                                             value={formData.bbm_km}
                                             onChange={e => setFormData({ ...formData, bbm_km: e.target.value })}
                                         />
@@ -994,23 +1000,66 @@ const PengisianBBM = () => {
                                             type="number"
                                             step="any"
                                             required
-                                            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl outline-none focus:border-emerald-600 bg-white font-mono font-bold text-emerald-700 text-right"
+                                            className="w-full px-3 py-2.5 border border-slate-300 rounded-xl outline-none focus:border-emerald-600 bg-white font-mono font-bold text-emerald-700 text-right"
                                             value={formData.bbm_isi}
-                                            onChange={e => setFormData({ ...formData, bbm_isi: e.target.value })}
+                                            onChange={e => {
+                                                const literVal = e.target.value;
+                                                const numLiter = parseFloat(literVal) || 0;
+                                                const numSatuan = parseFloat(hargaPerLiter) || 0;
+                                                setFormData(prev => ({
+                                                    ...prev,
+                                                    bbm_isi: literVal,
+                                                    bbm_harga: numSatuan > 0 ? Math.round(numLiter * numSatuan) : prev.bbm_harga
+                                                }));
+                                            }}
                                         />
                                     </div>
 
                                     <div>
                                         <label className="block font-bold text-slate-700 text-[11px] mb-1.5">
-                                            Harga (Rp) : <span className="text-rose-500">*</span>
+                                            Harga / Liter (Rp) : <span className="text-rose-500">*</span>
                                         </label>
                                         <input
                                             type="number"
                                             step="any"
                                             required
-                                            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl outline-none focus:border-emerald-600 bg-white font-mono font-black text-slate-900 text-right"
+                                            placeholder="Contoh: 6800"
+                                            className="w-full px-3 py-2.5 border border-slate-300 rounded-xl outline-none focus:border-emerald-600 bg-white font-mono font-bold text-indigo-800 text-right"
+                                            value={hargaPerLiter}
+                                            onChange={e => {
+                                                const satuanVal = e.target.value;
+                                                setHargaPerLiter(satuanVal);
+                                                const numSatuan = parseFloat(satuanVal) || 0;
+                                                const numLiter = parseFloat(formData.bbm_isi) || 0;
+                                                if (numLiter > 0) {
+                                                    setFormData(prev => ({
+                                                        ...prev,
+                                                        bbm_harga: Math.round(numLiter * numSatuan)
+                                                    }));
+                                                }
+                                            }}
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="block font-bold text-slate-700 text-[11px] mb-1.5">
+                                            Total Harga (Rp) : <span className="text-rose-500">*</span>
+                                        </label>
+                                        <input
+                                            type="number"
+                                            step="any"
+                                            required
+                                            className="w-full px-3 py-2.5 border border-slate-300 rounded-xl outline-none focus:border-emerald-600 bg-emerald-50/40 font-mono font-black text-slate-900 text-right"
                                             value={formData.bbm_harga}
-                                            onChange={e => setFormData({ ...formData, bbm_harga: e.target.value })}
+                                            onChange={e => {
+                                                const totalVal = e.target.value;
+                                                const numTotal = parseFloat(totalVal) || 0;
+                                                const numLiter = parseFloat(formData.bbm_isi) || 0;
+                                                setFormData(prev => ({ ...prev, bbm_harga: totalVal }));
+                                                if (numLiter > 0) {
+                                                    setHargaPerLiter(Math.round(numTotal / numLiter));
+                                                }
+                                            }}
                                         />
                                     </div>
 
@@ -1019,7 +1068,7 @@ const PengisianBBM = () => {
                                             Jenis BBM : <span className="text-rose-500">*</span>
                                         </label>
                                         <select
-                                            className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl outline-none focus:border-emerald-600 bg-white font-bold text-slate-800 cursor-pointer"
+                                            className="w-full px-3 py-2.5 border border-slate-300 rounded-xl outline-none focus:border-emerald-600 bg-white font-bold text-slate-800 cursor-pointer"
                                             value={formData.bbm_jenis}
                                             onChange={e => setFormData({ ...formData, bbm_jenis: e.target.value })}
                                             required
@@ -1510,7 +1559,7 @@ const PengisianBBM = () => {
                                         <thead>
                                             <tr className="bg-slate-900 text-white font-bold uppercase">
                                                 <th className="p-2 text-left">Jenis BBM</th>
-                                                <th className="p-2 text-right">Volume (L)</th>
+                                                <th className="p-2 text-right">Liter</th>
                                                 <th className="p-2 text-right">Harga/L</th>
                                                 <th className="p-2 text-right">Total (Rp)</th>
                                             </tr>
