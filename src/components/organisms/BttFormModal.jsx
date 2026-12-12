@@ -205,9 +205,11 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
         if (isOpen && initialData && isEditMode) {
             console.log("📥 [BttFormModal] Memuat Data Edit BTT:", initialData);
 
-            const formattedDate = initialData.bttt_tanggal
-                ? String(initialData.bttt_tanggal).substring(0, 10)
-                : (initialData.tanggal ? String(initialData.tanggal).substring(0, 10) : todayStr);
+            const formattedDate = (initialData.bttt_tanggal && /^\d{4}-\d{2}-\d{2}/.test(String(initialData.bttt_tanggal).trim()))
+                ? String(initialData.bttt_tanggal).trim().substring(0, 10)
+                : (initialData.tanggal && !isNaN(new Date(initialData.tanggal).getTime())
+                    ? formatDateToYMD(new Date(initialData.tanggal))
+                    : todayStr);
 
             const namaCustomer = initialData.customer_nama || initialData.bttt_asalname || initialData.asal_name || 'UMUM';
             const namaPengirim = initialData.bttt_asalname || initialData.asal_name || namaCustomer;
@@ -255,6 +257,7 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
             setFormData({
                 bttt_nobtt: initialData.id || initialData.bttt_id || '',
                 bttt_tanggal: formattedDate,
+                original_tanggal: formattedDate,
                 bttt_nosuratjalan: initialData.bttt_nosuratjalan || initialData.no_surat_jalan || '',
                 bttt_ket: ketBersihEdit || 'SURAT JALAN KEMBALI',
                 bttt_nobttmanual: initialData.bttt_nobttmanual || '',
@@ -506,10 +509,12 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
             const endpoint = isEditMode ? '/btt/update' : '/btt/add';
             const totalBiayaFinal = parseFloat(formData.bttt_harga || 0) + parseFloat(formData.bttt_biayapenerus || 0) + parseFloat(formData.bttt_biayapacking || 0);
 
+            const isTanggalDiubah = isEditMode && Boolean(formData.bttt_tanggal) && formData.bttt_tanggal !== formData.original_tanggal;
+
             const payload = {
                 no_btt: formData.bttt_nobtt,
                 id: formData.bttt_nobtt,
-                allow_edit_tanggal: isEditMode,
+                allow_edit_tanggal: isTanggalDiubah,
                 ...formData,
                 // 🌟 Pastikan kubikasi dikirim dalam bentuk desimal float64
                 bttt_ukuran: parseFloat(formData.bttt_ukuran) || 0,
@@ -808,10 +813,12 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
                 localStorage.getItem('active_cabang_id') ||
                 localStorage.getItem('active_agen_nama') || '';
 
+            const isTanggalDiubah = isEditMode && Boolean(formData.bttt_tanggal) && formData.bttt_tanggal !== formData.original_tanggal;
+
             const payload = {
                 no_btt: formData.bttt_nobtt,
                 id: formData.bttt_nobtt,
-                allow_edit_tanggal: isEditMode,
+                allow_edit_tanggal: isTanggalDiubah,
                 ...formData,
                 bttt_asalagenid: sessionAgenFix,
                 bttt_berat: parseFloat(String(formData.bttt_berat).replace(',', '.')) || 0,
@@ -1245,7 +1252,7 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
                             />
                             {isEditMode ? (
                                 <span className="text-[11px] text-amber-700 font-semibold italic">
-                                    (Mode Edit: Perubahan tanggal otomatis disinkronkan ke BTT &amp; LSPB jika belum difakturkan)
+                                    (Mode Edit: Jika tidak diubah, tanggal tetap sesuai tanggal pembuatan BTT)
                                 </span>
                             ) : isLayananPaket ? (
                                 <span className="text-[11px] text-emerald-700 font-semibold italic">
