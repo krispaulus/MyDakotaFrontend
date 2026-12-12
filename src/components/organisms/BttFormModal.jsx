@@ -156,11 +156,12 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
     const maxDate = todayStr; // Terkunci tidak bisa memilih tanggal esok / masa depan
 
     // Proteksi: Jika user beralih ke CARTER saat tanggal masih terpasang kemarin, otomatis reset ke hari ini
+    // Proteksi: Hanya berlaku saat CREATE BTT baru (jangan timpa tanggal asli saat mode Edit!)
     useEffect(() => {
-        if (!isLayananPaket && formData.bttt_tanggal < todayStr) {
+        if (!isEditMode && !isLayananPaket && formData.bttt_tanggal < todayStr) {
             setFormData(prev => ({ ...prev, bttt_tanggal: todayStr }));
         }
-    }, [isLayananPaket]);
+    }, [isEditMode, isLayananPaket, formData.bttt_tanggal, todayStr]);
 
     // Auto generate ID Pelanggan awal
     // Ganti pemicuGenerateID & useEffect pembuka modal di BttFormModal.jsx
