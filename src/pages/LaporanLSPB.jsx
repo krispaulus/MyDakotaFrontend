@@ -302,11 +302,23 @@ const LaporanLSPB = () => {
             });
         }
 
-        if (formData.tanggal_diterima && formData.tanggal_diterima.trim() !== '' && (!formData.nama_penerima || !formData.nama_penerima.trim())) {
+        const hasTglDiterima = Boolean(formData.tanggal_diterima && formData.tanggal_diterima.trim() !== '');
+        const hasNamaPenerima = Boolean(formData.nama_penerima && formData.nama_penerima.trim() !== '');
+
+        if (hasTglDiterima && !hasNamaPenerima) {
             return Swal.fire({
                 icon: 'warning',
                 title: 'Peringatan',
                 text: 'Nama penerima harus terisi',
+                customClass: { container: 'z-[999999]' }
+            });
+        }
+
+        if (hasNamaPenerima && !hasTglDiterima) {
+            return Swal.fire({
+                icon: 'warning',
+                title: 'Peringatan',
+                text: 'Tanggal diterima harus terisi',
                 customClass: { container: 'z-[999999]' }
             });
         }
@@ -876,9 +888,12 @@ const LaporanLSPB = () => {
                                 <h5 className="font-black text-xs text-indigo-900 uppercase">RECEIVE INFO</h5>
                                 <div className="grid grid-cols-2 gap-3">
                                     <div>
-                                        <label className="block mb-1 text-slate-600 uppercase">TANGGAL DITERIMA</label>
+                                        <label className="block mb-1 text-slate-600 uppercase">
+                                            TANGGAL DITERIMA {formData.nama_penerima?.trim() ? '*' : ''}
+                                        </label>
                                         <input
                                             type="date"
+                                            required={Boolean(formData.nama_penerima?.trim())}
                                             onClick={openDatePicker}
                                             className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600 cursor-pointer"
                                             value={formData.tanggal_diterima}
