@@ -9,9 +9,18 @@ import Swal from 'sweetalert2';
 import dakotaLogo from '../assets/new_logo 2.png';
 
 // Helper format resmi nomor invoice
-function formatNomorInvoiceResmi(rawId) {
+// Helper format resmi nomor invoice (konversi 11-digit migrasi 00111260153 -> 0010153/11/2026/FP)
+function formatNomorInvoiceResmi(rawId, rawDate) {
     if (!rawId) return '-';
-    return String(rawId).trim();
+    const clean = String(rawId).trim();
+    if (/^[0-9]{11}$/.test(clean)) {
+        const agen = clean.slice(0, 3);
+        const mm = clean.slice(3, 5);
+        const yy = clean.slice(5, 7);
+        const urut = clean.slice(7, 11);
+        return `${agen}${urut}/${mm}/20${yy}/FP`;
+    }
+    return clean;
 }
 
 function hitungHari(tglJtStr) {
