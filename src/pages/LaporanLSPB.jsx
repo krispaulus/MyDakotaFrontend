@@ -302,6 +302,15 @@ const LaporanLSPB = () => {
             });
         }
 
+        if (!formData.nama_penerima || !formData.nama_penerima.trim()) {
+            return Swal.fire({
+                icon: 'warning',
+                title: 'Peringatan',
+                text: 'Nama penerima harus terisi',
+                customClass: { container: 'z-[999999]' }
+            });
+        }
+
         setSaving(true);
         try {
             const token = localStorage.getItem('token');
@@ -877,9 +886,10 @@ const LaporanLSPB = () => {
                                         />
                                     </div>
                                     <div className="relative">
-                                        <label className="block mb-1 text-slate-600 uppercase">NAMA PENERIMA</label>
+                                        <label className="block mb-1 text-slate-600 uppercase">NAMA PENERIMA *</label>
                                         <input
                                             type="text"
+                                            required
                                             maxLength={50}
                                             autoComplete="off"
                                             className="w-full p-2.5 border border-slate-300 rounded-lg text-xs uppercase bg-white outline-none focus:border-indigo-600"
