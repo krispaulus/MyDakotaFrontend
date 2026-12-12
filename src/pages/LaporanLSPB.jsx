@@ -302,7 +302,7 @@ const LaporanLSPB = () => {
             });
         }
 
-        if (!formData.nama_penerima || !formData.nama_penerima.trim()) {
+        if (formData.tanggal_diterima && formData.tanggal_diterima.trim() !== '' && (!formData.nama_penerima || !formData.nama_penerima.trim())) {
             return Swal.fire({
                 icon: 'warning',
                 title: 'Peringatan',
@@ -886,10 +886,12 @@ const LaporanLSPB = () => {
                                         />
                                     </div>
                                     <div className="relative">
-                                        <label className="block mb-1 text-slate-600 uppercase">NAMA PENERIMA *</label>
+                                        <label className="block mb-1 text-slate-600 uppercase">
+                                            NAMA PENERIMA {formData.tanggal_diterima ? '*' : ''}
+                                        </label>
                                         <input
                                             type="text"
-                                            required
+                                            required={Boolean(formData.tanggal_diterima)}
                                             maxLength={50}
                                             autoComplete="off"
                                             className="w-full p-2.5 border border-slate-300 rounded-lg text-xs uppercase bg-white outline-none focus:border-indigo-600"
