@@ -41,14 +41,17 @@ const SuratTugas = () => {
     const today = new Date().toISOString().split('T')[0];
     const [filterTgla, setFilterTgla] = useState(today);
     const [filterTgle, setFilterTgle] = useState(today);
-    const [filterCabang, setFilterCabang] = useState(localStorage.getItem('active_agen_id') || '001');
+
     const [filterNoSt, setFilterNoSt] = useState('');
     const [filterNoMobil, setFilterNoMobil] = useState('');
     const [filterNipSopir, setFilterNipSopir] = useState('');
     const [filterNamaSopir, setFilterNamaSopir] = useState('');
     const [filterTugas, setFilterTugas] = useState('');
     const [filterTrayek, setFilterTrayek] = useState('');
-    const activeAgenId = localStorage.getItem('active_agen_id') || localStorage.getItem('cabang_id') || '';
+
+
+    const activeAgenId = (localStorage.getItem('active_agen_id') || localStorage.getItem('cabang_id') || '').trim();
+    const [filterCabang, setFilterCabang] = useState(activeAgenId);
 
     const [isUmListVisible, setIsUmListVisible] = useState(false);
     const [globalSearch, setGlobalSearch] = useState('');
@@ -110,6 +113,16 @@ const SuratTugas = () => {
             console.error("Gagal memuat master data:", err);
         }
     };
+
+    useEffect(() => {
+        if (agenList.length > 0 && filterCabang) {
+            const normTarget = filterCabang.replace(/^0+/, '') || '0';
+            const matched = agenList.find(a => (String(a.agen_id || '').trim().replace(/^0+/, '') || '0') === normTarget);
+            if (matched && String(matched.agen_id).trim() !== filterCabang) {
+                setFilterCabang(String(matched.agen_id).trim());
+            }
+        }
+    }, [agenList]);
 
     const fetchSuratTugasData = async () => {
         setLoading(true);
@@ -281,6 +294,8 @@ const SuratTugas = () => {
             sjh_startagenid: item.sjh_startagenid || '',
             sjh_endagenid: item.sjh_endagenid || '',
             sjh_assid: item.sjh_assid !== '-' ? item.sjh_assid : '',
+            sjh_trayekid: item.sjh_trayekid || '',
+            nama_um: item.nama_trayek || item.sjh_trayekid || '',
             nominal_um: item.nominal_um || 0,
             sjh_keterangan: item.sjh_keterangan !== '-' ? item.sjh_keterangan : ''
         });
@@ -935,11 +950,9 @@ const SuratTugas = () => {
 
     // Di bagian render Modal Cetak Surat Tugas Supir:
     const currentPrintTarget = printData || {};
-    const officialNoSuratTugas = getOfficialSuratTugasCode(
-        currentPrintTarget.sjh_id || currentPrintTarget.no_surat_tugas,
-        currentPrintTarget.sjh_startagenid || '001',
-        currentPrintTarget.sjh_tanggal
-    );
+    const officialNoSuratTugas = String(
+        currentPrintTarget.sjh_id || currentPrintTarget.no_surat_tugas || '-'
+    ).trim();
 
     // Validasi session login Checker
     const token = localStorage.getItem('token');
@@ -997,10 +1010,15 @@ const SuratTugas = () => {
                                 className="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-bold text-slate-800 outline-none focus:border-indigo-600 cursor-pointer uppercase"
                             >
                                 <option value="">-- SEMUA CABANG --</option>
-                                <option value="001">001 - DLI PUSAT</option>
-                                {agenList.map((a, i) => (
-                                    <option key={i} value={a.agen_id}>{a.agen_id} - {a.agen_nama}</option>
-                                ))}
+                                {agenList.map((a, i) => {
+                                    const rawId = String(a.agen_id || '').trim();
+                                    const displayCode = rawId.padStart(3, '0').slice(-3);
+                                    return (
+                                        <option key={i} value={rawId}>
+                                            {displayCode} - {a.agen_nama}
+                                        </option>
+                                    );
+                                })}
                             </select>
                         </div>
                     </div>
