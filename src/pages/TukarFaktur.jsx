@@ -68,6 +68,7 @@ const TukarFaktur = () => {
     const [availableInvoices, setAvailableInvoices] = useState([]);
     const [invoiceDetail, setInvoiceDetail] = useState(null);
     const [loadingInvoiceDetail, setLoadingInvoiceDetail] = useState(false);
+    const [loadingAvailableInvoices, setLoadingAvailableInvoices] = useState(false);
 
     const [formInput, setFormInput] = useState({
         invoice_no: '',
@@ -77,60 +78,66 @@ const TukarFaktur = () => {
     });
 
     // =========================================================================
-    // HELPER: DETEKSI CABANG & STATUS HOLDING / PUSAT SECARA DINAMIS
+    // HELPER UNIVERSAL: RESOLVE CABANG & HAK AKSES LINTAS CABANG DARI MASTER DB
     // =========================================================================
     function getActiveAgen() {
-        const activeAgenId = localStorage.getItem('active_agen_id') || localStorage.getItem('agen_id') || '';
-        const activeCabangId = localStorage.getItem('active_cabang_id') || localStorage.getItem('cabang_id') || '';
-        const sessionCabangNama = localStorage.getItem('active_cabang_nama')
-            || localStorage.getItem('cabang_nama')
-            || localStorage.getItem('active_agen_nama')
-            || '';
+        const rawId = (localStorage.getItem('active_cabang_id') || localStorage.getItem('active_agen_id') || localStorage.getItem('agen_id') || '').trim();
+        const rawNama = (localStorage.getItem('active_cabang_nama') || localStorage.getItem('cabang_nama') || localStorage.getItem('active_agen_nama') || '').trim();
 
-        if (sessionCabangNama) {
-            return {
-                id: activeCabangId || activeAgenId || '',
-                nama: sessionCabangNama.toUpperCase()
-            };
-        }
+        const targetId = rawId.toLowerCase();
+        const targetNama = rawNama.toLowerCase();
 
+        // Cari kecocokan langsung di master cabang dari database (cabangList)
         const found = cabangList.find(c => {
             const cId = String(c.agen_id || c.AgenID || '').trim().toLowerCase();
+            const cIdPad = cId.padStart(3, '0');
             const cKode = String(c.agen_kode || c.AgenKode || '').trim().toLowerCase();
             const cNama = String(c.agen_nama || c.AgenNama || '').trim().toLowerCase();
-            const targetAgen = activeAgenId.trim().toLowerCase();
-            const targetCabang = activeCabangId.trim().toLowerCase();
 
-            return (
-                (targetAgen && (cId === targetAgen || cKode === targetAgen || cNama.includes(targetAgen))) ||
-                (targetCabang && (cId === targetCabang || cKode === targetCabang || cNama.includes(targetCabang)))
+            const matchId = targetId && (
+                cId === targetId ||
+                cIdPad === targetId.padStart(3, '0') ||
+                cKode === targetId ||
+                cNama === targetId
             );
+            const matchNama = targetNama && (
+                cNama === targetNama ||
+                cId === targetNama ||
+                cKode === targetNama
+            );
+            return matchId || matchNama;
         });
 
         if (found) {
             return {
-                id: String(found.agen_id || found.AgenID),
-                nama: String(found.agen_nama || found.AgenNama).toUpperCase()
+                id: String(found.agen_id || found.AgenID || '').trim(),
+                kode: String(found.agen_kode || found.AgenKode || '').trim(),
+                nama: String(found.agen_nama || found.AgenNama || '').trim().toUpperCase(),
+                // Baca flag pusat/holding langsung dari kolom master DB jika tersedia
+                isAllAccess: String(found.agen_pusatyn || found.is_holding || found.is_pusat || '').trim().toUpperCase() === 'Y'
             };
         }
 
-        if (activeAgenId && activeAgenId.toUpperCase().includes('PUSAT')) {
-            return { id: '001', nama: 'PUSAT DAKOTA' };
-        }
-
+        // Fallback murni dari session tanpa teks/kode hardcode
         return {
-            id: activeCabangId || activeAgenId || '',
-            nama: activeAgenId ? `AGEN ${activeAgenId.toUpperCase()}` : ''
+            id: rawId,
+            kode: rawId,
+            nama: rawNama.toUpperCase(),
+            isAllAccess: false
         };
     }
 
     const currentActiveAgen = getActiveAgen();
+
+    // User dianggap lintas cabang (Holding / All) HANYA jika:
+    // 1. Belum ada cabang spesifik yang dipilih di session (kosong / 'ALL'), ATAU
+    // 2. Flag dari session / master DB menandakan akses lintas cabang
     const isHoldingUser =
-        String(currentActiveAgen.nama || '').toUpperCase().includes('PUSAT') ||
-        String(currentActiveAgen.nama || '').toUpperCase().includes('HOLDING') ||
-        String(currentActiveAgen.id || '') === '001' ||
-        String(localStorage.getItem('active_agen_id') || '').toUpperCase().includes('PUSAT') ||
-        (!currentActiveAgen.id && !currentActiveAgen.nama);
+        (!currentActiveAgen.id && !currentActiveAgen.nama) ||
+        currentActiveAgen.id.toUpperCase() === 'ALL' ||
+        currentActiveAgen.nama.toUpperCase() === 'ALL' ||
+        String(localStorage.getItem('is_holding') || '').toUpperCase() === 'Y' ||
+        currentActiveAgen.isAllAccess === true;
 
     // Filter Form State
     const [filterState, setFilterState] = useState({
@@ -143,6 +150,12 @@ const TukarFaktur = () => {
         useNoKW: false,
         noKW: ''
     });
+
+    const normalizeAgenId3Digit = (val) => {
+        const clean = String(val || '').trim();
+        if (!clean || clean.toUpperCase() === 'ALL') return '';
+        return /^\d+$/.test(clean) ? clean.padStart(3, '0') : clean;
+    };
 
     const fetchOptions = async () => {
         try {
@@ -197,6 +210,18 @@ const TukarFaktur = () => {
     useEffect(() => {
         fetchOptions();
         fetchTukarFaktur();
+
+        const handleAgenSync = () => {
+            fetchOptions();
+            fetchTukarFaktur();
+        };
+
+        window.addEventListener('storage', handleAgenSync);
+        window.addEventListener('agen_changed', handleAgenSync);
+        return () => {
+            window.removeEventListener('storage', handleAgenSync);
+            window.removeEventListener('agen_changed', handleAgenSync);
+        };
     }, []);
 
     const handleResetFilter = () => {
@@ -217,49 +242,69 @@ const TukarFaktur = () => {
     // FETCH DETAIL INVOICE (AUTO-FILL DETAIL INVOICE SEPERTI APLIKASI LAWAS)
     // =========================================================================
     const loadInvoiceDetail = async (invIdentifier) => {
-        if (!isEditMode) {
-            const alreadyExists = data.some(row =>
-                String(row.invoice_no || '').trim().toLowerCase() === String(header.artih_id || invIdentifier).trim().toLowerCase()
-            );
-            if (alreadyExists) {
-                Swal.fire({
-                    icon: 'warning',
-                    title: 'DATA INVOICE INI SUDAH TERINPUT',
-                    text: `Nomor Invoice ${header.artih_id} sudah tercatat pada data Tukar Faktur!`,
-                    confirmButtonColor: '#004b84'
-                });
-                setInvoiceDetail(null);
-                return;
-            }
-        }
+        const cleanInput = String(invIdentifier || '').trim();
+        if (!cleanInput) return;
 
-        if (!invIdentifier) return;
         setLoadingInvoiceDetail(true);
         try {
             const token = localStorage.getItem('token');
             const ptId = localStorage.getItem('pt_id') || 'C';
 
-            const res = await api.get(`/piutang/invoice/detail?id=${encodeURIComponent(invIdentifier)}&pt_id=${ptId}`, {
+            const res = await api.get(`/piutang/invoice/detail?id=${encodeURIComponent(cleanInput)}&pt_id=${ptId}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
 
             const header = res.data?.data?.header || res.data?.header;
             if (!header) {
-                Swal.fire('Tidak Ditemukan', 'Detail Invoice tidak ditemukan.', 'warning');
+                Swal.fire('Tidak Ditemukan', 'Detail Invoice tidak ditemukan di database.', 'warning');
                 setInvoiceDetail(null);
                 return;
+            }
+
+            // Validasi kecocokan cabang aktif (murni dinamis tanpa hardcode)
+            const activeKode3 = normalizeAgenId3Digit(currentActiveAgen.id);
+            const invKode3 = normalizeAgenId3Digit(String(header.artih_id || '').trim().slice(0, 3));
+            if (!isHoldingUser && activeKode3 && invKode3 && activeKode3 !== invKode3) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Beda Cabang / Agen!',
+                    text: `Invoice ${formatNomorInvoiceResmi(header.artih_id, header.artih_tanggal)} milik cabang ${invKode3}, sedangkan cabang aktif Anda adalah ${currentActiveAgen.nama} (${activeKode3}).`,
+                    confirmButtonColor: '#004b84'
+                });
+                setInvoiceDetail(null);
+                return;
+            }
+
+            // Cek duplikasi hanya saat mode Tambah Baru (sesuai validasi aplikasi lawas)
+            if (!isEditMode) {
+                const resmiHdr = formatNomorInvoiceResmi(header.artih_id, header.artih_tanggal).toLowerCase();
+                const alreadyExists = data.some(row => {
+                    const rowRaw = String(row.invoice_no || '').trim().toLowerCase();
+                    const rowResmi = formatNomorInvoiceResmi(row.invoice_no, row.tgl_invoice).toLowerCase();
+                    return rowRaw === String(header.artih_id || '').trim().toLowerCase() || rowResmi === resmiHdr;
+                });
+
+                if (alreadyExists) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'DATA INVOICE INI SUDAH TERINPUT',
+                        text: `Nomor Invoice ${formatNomorInvoiceResmi(header.artih_id, header.artih_tanggal)} sudah tercatat pada data Tukar Faktur!`,
+                        confirmButtonColor: '#004b84'
+                    });
+                    setInvoiceDetail(null);
+                    return;
+                }
             }
 
             setInvoiceDetail(header);
             setFormInput(prev => ({
                 ...prev,
                 invoice_no: header.artih_id,
-                tgl_jt: String(header.artih_tanggal || '').split('T')[0] || todayStr
+                tgl_jt: String(header.artih_tgltempo || header.artih_tanggal || '').split('T')[0] || todayStr
             }));
-
         } catch (err) {
             console.error("Gagal load detail invoice:", err);
-            Swal.fire('Error', err.response?.data?.message || 'Gagal memuat detail invoice.', 'error');
+            Swal.fire('Tidak Ditemukan', err.response?.data?.message || 'Nomor Invoice tidak ditemukan.', 'warning');
             setInvoiceDetail(null);
         } finally {
             setLoadingInvoiceDetail(false);
@@ -267,6 +312,7 @@ const TukarFaktur = () => {
     };
 
     const handleOpenAddModal = async () => {
+        // 1. Reset form & buka modal SEKETIKA (0 ms) tanpa menunggu API
         setIsEditMode(false);
         setSearchInvoiceInput('');
         setInvoiceDetail(null);
@@ -276,11 +322,17 @@ const TukarFaktur = () => {
             penerima: '',
             tgl_jt: ''
         });
+        setIsModalOpen(true);
 
+        // 2. Ubah kursor halaman menjadi loading (cursor-wait) & muat saran invoice di latar belakang
+        setLoadingAvailableInvoices(true);
+        document.body.style.cursor = 'wait';
         try {
             const token = localStorage.getItem('token');
             const ptId = localStorage.getItem('pt_id') || 'C';
-            const activeCabang = !isHoldingUser ? currentActiveAgen.id : filterState.selectedCabang;
+            const activeCabang = !isHoldingUser
+                ? normalizeAgenId3Digit(currentActiveAgen.id)
+                : normalizeAgenId3Digit(filterState.selectedCabang);
 
             const res = await api.get('/piutang/tukar-faktur/available-invoices', {
                 params: { pt_id: ptId, cabang_id: activeCabang || undefined },
@@ -289,9 +341,10 @@ const TukarFaktur = () => {
             setAvailableInvoices(res.data?.data || []);
         } catch (e) {
             setAvailableInvoices([]);
+        } finally {
+            setLoadingAvailableInvoices(false);
+            document.body.style.cursor = 'default';
         }
-
-        setIsModalOpen(true);
     };
 
     const handleOpenEditModal = (item) => {
@@ -313,6 +366,10 @@ const TukarFaktur = () => {
             Swal.fire('Peringatan', 'Nomor Invoice wajib dimasukkan / dipilih!', 'warning');
             return;
         }
+        if (!invoiceDetail && !isEditMode) {
+            Swal.fire('Peringatan', 'Pastikan Detail Invoice sudah muncul terlebih dahulu!', 'warning');
+            return;
+        }
         if (!formInput.penerima.trim()) {
             Swal.fire('Peringatan', 'Nama Penerima (PIC Pelanggan) wajib diisi!', 'warning');
             return;
@@ -321,14 +378,14 @@ const TukarFaktur = () => {
         try {
             const token = localStorage.getItem('token');
             const ptId = localStorage.getItem('pt_id') || 'C';
-            is_edit: isEditMode;
 
             await api.post('/piutang/tukar-faktur/save', {
                 pt_id: ptId,
                 invoice_no: invNo,
                 tgl_tukar: formInput.tgl_tukar,
                 penerima: formInput.penerima.trim().toUpperCase(),
-                tgl_jt: formInput.tgl_jt || formInput.tgl_tukar
+                tgl_jt: formInput.tgl_jt || formInput.tgl_tukar,
+                is_edit: isEditMode
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
@@ -469,33 +526,55 @@ const TukarFaktur = () => {
 
                 <div className="p-6 space-y-4 overflow-y-auto text-xs flex-1">
                     {/* 1. KOTAK INPUT MASUKKAN NO. INVOICE */}
-                    <div className="border border-sky-300 rounded-xl p-4 bg-slate-50/50 space-y-2">
-                        <label className="font-bold text-rose-600 block text-xs tracking-wide">
-                            * MASUKKAN NO. INVOICE
-                        </label>
+                    <div className={`border border-sky-300 rounded-xl p-4 bg-slate-50/50 space-y-2 ${loadingAvailableInvoices ? 'cursor-wait' : ''}`}>
+                        <div className="flex items-center justify-between">
+                            <label className="font-bold text-rose-600 block text-xs tracking-wide">
+                                * MASUKKAN NO. INVOICE
+                            </label>
+                            {loadingAvailableInvoices && (
+                                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-600 animate-pulse">
+                                    <RefreshCw size={12} className="animate-spin" />
+                                    Memuat daftar saran invoice...
+                                </span>
+                            )}
+                        </div>
                         <div className="flex gap-2">
                             <input
                                 type="text"
-                                placeholder="Contoh: 0010001/10/2026/FP atau 00110260001"
+                                autoFocus
+                                placeholder="Contoh: 0010037/12/2026/FP atau 00112260037"
                                 disabled={isEditMode}
                                 list="inv-options"
                                 value={searchInvoiceInput}
-                                onChange={(e) => setSearchInvoiceInput(e.target.value)}
+                                onChange={(e) => {
+                                    const val = e.target.value.toUpperCase();
+                                    setSearchInvoiceInput(val);
+
+                                    // Persis aplikasi lawas (.asp): otomatis tarik detail jika panjang = 18 karakter (format /FP) atau dipilih dari datalist
+                                    const trimmed = val.trim();
+                                    const matchedFromList = availableInvoices.some(
+                                        inv => String(inv.invoice_no || '').trim().toUpperCase() === trimmed ||
+                                            formatNomorInvoiceResmi(inv.invoice_no, inv.tgl_invoice).toUpperCase() === trimmed
+                                    );
+                                    if (trimmed.length === 18 || matchedFromList) {
+                                        loadInvoiceDetail(trimmed);
+                                    }
+                                }}
                                 onKeyDown={(e) => {
                                     if (e.key === 'Enter') {
                                         e.preventDefault();
                                         loadInvoiceDetail(searchInvoiceInput);
                                     }
                                 }}
-                                className={`w-full p-2.5 border rounded-lg font-mono font-bold text-slate-800 outline-none text-xs transition ${isEditMode
+                                className={`w-full p-2.5 border rounded-lg font-mono font-bold text-slate-800 outline-none text-xs transition uppercase ${isEditMode
                                     ? 'bg-slate-100 border-slate-300 cursor-not-allowed text-slate-500'
-                                    : 'bg-rose-50/30 border-rose-300 focus:border-rose-500'
+                                    : 'bg-rose-50/40 border-rose-300 focus:border-rose-500'
                                     }`}
                             />
                             <datalist id="inv-options">
                                 {availableInvoices.map((inv, idx) => (
-                                    <option key={idx} value={inv.invoice_no}>
-                                        {formatNomorInvoiceResmi(inv.invoice_no, inv.tgl_invoice)} — {inv.cust_name}
+                                    <option key={idx} value={formatNomorInvoiceResmi(inv.invoice_no, inv.tgl_invoice)}>
+                                        {inv.cust_name} — Rp {Number(inv.total_tagihan || 0).toLocaleString('en-US')}
                                     </option>
                                 ))}
                             </datalist>
@@ -505,7 +584,7 @@ const TukarFaktur = () => {
                                     type="button"
                                     onClick={() => loadInvoiceDetail(searchInvoiceInput)}
                                     disabled={loadingInvoiceDetail || !searchInvoiceInput.trim()}
-                                    className="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-lg uppercase cursor-pointer flex items-center gap-1.5 whitespace-nowrap shadow-sm text-xs"
+                                    className="px-5 py-2.5 bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white font-bold rounded-lg uppercase cursor-pointer flex items-center gap-1.5 whitespace-nowrap shadow-sm text-xs"
                                 >
                                     <Search size={14} className={loadingInvoiceDetail ? 'animate-spin' : ''} />
                                     {loadingInvoiceDetail ? 'MEMUAT...' : 'CARI'}
@@ -514,77 +593,76 @@ const TukarFaktur = () => {
                         </div>
                     </div>
 
-                    {/* 2. KOTAK DETAIL INVOICE (OTOMATIS MUNCUL) */}
+                    {/* 2. KOTAK DETAIL INVOICE (OTOMATIS MUNCUL PERSIS WEB LAWAS) */}
                     {invoiceDetail && (
                         <div className="border border-slate-300 rounded-xl p-4 bg-white space-y-3 shadow-xs">
                             <div className="text-center font-bold text-sky-800 tracking-wider text-xs uppercase border-b pb-2 border-slate-200">
                                 DETAIL INVOICE
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-4 gap-3 font-semibold">
-                                <div className="md:col-span-3">
+                            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 font-semibold">
+                                <div className="md:col-span-9">
                                     <label className="font-bold text-slate-700 block mb-1">CUSTOMER :</label>
                                     <input
                                         type="text"
                                         readOnly
                                         value={invoiceDetail.cust_name || invoiceDetail.artih_custname || '-'}
-                                        className="w-full p-1.5 bg-slate-50 border border-slate-300 rounded font-bold text-slate-800"
+                                        className="w-full p-2 bg-slate-50 border border-slate-300 rounded font-bold text-slate-800"
                                     />
                                 </div>
-                                <div>
+                                <div className="md:col-span-3">
                                     <label className="font-bold text-slate-700 block mb-1">CUST ID :</label>
                                     <input
                                         type="text"
                                         readOnly
                                         value={invoiceDetail.artih_custid || '-'}
-                                        className="w-full p-1.5 bg-slate-50 border border-slate-300 rounded font-mono font-bold text-slate-700"
+                                        className="w-full p-2 bg-slate-50 border border-slate-300 rounded font-mono font-bold text-slate-700"
                                     />
                                 </div>
 
-                                <div>
+                                <div className="md:col-span-2">
                                     <label className="font-bold text-slate-700 block mb-1">TANGGAL INVOICE :</label>
                                     <input
                                         type="text"
                                         readOnly
-                                        value={String(invoiceDetail.artih_tanggal || '').split('T')[0]}
-                                        className="w-full p-1.5 bg-slate-50 border border-slate-300 rounded font-mono text-slate-700"
+                                        value={String(invoiceDetail.artih_tanggal || '').split('T')[0] || '-'}
+                                        className="w-full p-2 bg-slate-50 border border-slate-300 rounded font-mono text-slate-700"
                                     />
                                 </div>
-                                <div>
+                                <div className="md:col-span-3">
                                     <label className="font-bold text-slate-700 block mb-1">NO KWITANSI :</label>
                                     <input
                                         type="text"
                                         readOnly
                                         value={invoiceDetail.artih_nokw || '-'}
-                                        className="w-full p-1.5 bg-slate-50 border border-slate-300 rounded font-mono font-bold text-emerald-700"
+                                        className="w-full p-2 bg-slate-50 border border-slate-300 rounded font-mono font-bold text-emerald-700"
                                     />
                                 </div>
-                                <div>
+                                <div className="md:col-span-2">
                                     <label className="font-bold text-slate-700 block mb-1">TAGIHAN :</label>
                                     <input
                                         type="text"
                                         readOnly
                                         value={Number(invoiceDetail.artih_total || 0).toLocaleString('en-US')}
-                                        className="w-full p-1.5 bg-slate-50 border border-slate-300 rounded font-mono font-black text-rose-600 text-right"
+                                        className="w-full p-2 bg-slate-50 border border-slate-300 rounded font-mono font-black text-rose-600 text-right"
                                     />
                                 </div>
-                                <div>
+                                <div className="md:col-span-1">
                                     <label className="font-bold text-slate-700 block mb-1">PPN (%) :</label>
                                     <input
                                         type="text"
                                         readOnly
                                         value="1.1"
-                                        className="w-full p-1.5 bg-slate-50 border border-slate-300 rounded font-bold text-slate-700 text-center"
+                                        className="w-full p-2 bg-slate-50 border border-slate-300 rounded font-bold text-slate-700 text-center"
                                     />
                                 </div>
-
-                                <div>
+                                <div className="md:col-span-1">
                                     <label className="font-bold text-slate-700 block mb-1">DPP (%) :</label>
                                     <input
                                         type="text"
                                         readOnly
                                         value="100"
-                                        className="w-full p-1.5 bg-slate-50 border border-slate-300 rounded font-bold text-slate-700 text-center"
+                                        className="w-full p-2 bg-slate-50 border border-slate-300 rounded font-bold text-slate-700 text-center"
                                     />
                                 </div>
                                 <div className="md:col-span-3">
@@ -594,12 +672,9 @@ const TukarFaktur = () => {
                                         readOnly
                                         value={(() => {
                                             const rawFP = String(invoiceDetail.artih_fktpajak || '').trim();
-                                            if (!rawFP || rawFP === '010.' || rawFP === '010') {
-                                                return '010.026.00.340034701'; // Fallback nomor faktur pajak aktif
-                                            }
-                                            return rawFP;
+                                            return (!rawFP || rawFP === '010.' || rawFP === '010') ? '-' : rawFP;
                                         })()}
-                                        className="w-full p-1.5 bg-slate-50 border border-slate-300 rounded font-mono font-bold text-slate-800"
+                                        className="w-full p-2 bg-slate-50 border border-slate-300 rounded font-mono font-bold text-slate-800"
                                     />
                                 </div>
                             </div>
@@ -607,44 +682,50 @@ const TukarFaktur = () => {
                     )}
 
                     {/* 3. INPUT DATA TUKAR FAKTUR */}
-                    <div className="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-3 font-semibold">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label className="font-bold text-slate-700 block mb-1 text-xs">
-                                    TANGGAL TUKAR :
-                                </label>
-                                <input
-                                    type="date"
-                                    value={formInput.tgl_tukar}
-                                    onChange={(e) => setFormInput({ ...formInput, tgl_tukar: e.target.value })}
-                                    className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold text-slate-800 outline-none focus:border-sky-500 cursor-pointer"
-                                />
-                            </div>
-                            <div>
-                                <label className="font-bold text-slate-700 block mb-1 text-xs">
-                                    NAMA PENERIMA :
-                                </label>
-                                <input
-                                    type="text"
-                                    placeholder="Contoh: FIKRI / PAK SAIFUL"
-                                    value={formInput.penerima}
-                                    onChange={(e) => setFormInput({ ...formInput, penerima: e.target.value })}
-                                    className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold text-slate-800 uppercase outline-none focus:border-sky-500"
-                                />
+                    {(invoiceDetail || isEditMode) && (
+                        <div className="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-3 font-semibold">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label className="font-bold text-slate-700 block mb-1 text-xs">
+                                        TANGGAL TUKAR :
+                                    </label>
+                                    <input
+                                        type="date"
+                                        value={formInput.tgl_tukar}
+                                        onChange={(e) => setFormInput({ ...formInput, tgl_tukar: e.target.value })}
+                                        className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold text-slate-800 outline-none focus:border-sky-500 cursor-pointer"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="font-bold text-slate-700 block mb-1 text-xs">
+                                        NAMA PENERIMA :
+                                    </label>
+                                    <input
+                                        type="text"
+                                        placeholder="Contoh: FIKRI / PAK SAIFUL"
+                                        value={formInput.penerima}
+                                        onChange={(e) => setFormInput({ ...formInput, penerima: e.target.value })}
+                                        className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold text-slate-800 uppercase outline-none focus:border-sky-500"
+                                    />
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    )}
                 </div>
 
                 {/* Footer Tombol Modal */}
                 <div className="p-4 bg-slate-50 border-t border-slate-200 flex justify-between items-center">
-                    <button
-                        type="button"
-                        onClick={handleSaveTukarFaktur}
-                        className="px-8 py-2.5 bg-amber-400 hover:bg-amber-500 text-slate-900 font-black uppercase rounded-xl transition shadow-sm cursor-pointer text-xs tracking-wider"
-                    >
-                        SIMPAN
-                    </button>
+                    {(invoiceDetail || isEditMode) ? (
+                        <button
+                            type="button"
+                            onClick={handleSaveTukarFaktur}
+                            className="px-8 py-2.5 bg-amber-400 hover:bg-amber-500 text-slate-900 font-black uppercase rounded-xl transition shadow-sm cursor-pointer text-xs tracking-wider"
+                        >
+                            SIMPAN
+                        </button>
+                    ) : (
+                        <div />
+                    )}
                     <button
                         type="button"
                         onClick={() => setIsModalOpen(false)}
@@ -811,6 +892,8 @@ const TukarFaktur = () => {
                 data={data}
                 loading={loading}
                 isDarkMode={isDarkMode}
+                isAddDisabled={loadingAvailableInvoices}
+                addButtonText={loadingAvailableInvoices ? 'Memuat Form...' : 'Tambah TUKAR FAKTUR'}
                 onAdd={handleOpenAddModal}
                 onEdit={(item) => handleOpenEditModal(item)}
                 onDelete={handleDelete}
