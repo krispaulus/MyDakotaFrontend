@@ -53,6 +53,7 @@ const SuratPengantarPAD = () => {
         vendorEkspedisi: '',
         noResiVendor: '',
         driverVendor: '',
+        noMobil: '',
         noSuratTugas: '',
         loadHID: ''
     });
@@ -81,6 +82,8 @@ const SuratPengantarPAD = () => {
             } else {
                 setVendors([
                     { id: 'DBS', vendor_nama: 'DBS LOGISTIK' },
+                    { id: 'LSJ', vendor_nama: 'EKSPEDISI LSJ' },
+                    { id: 'TLS', vendor_nama: 'EKSPEDISI TLS' },
                     { id: 'JNE', vendor_nama: 'JNE LOGISTIK' },
                     { id: 'TIKI', vendor_nama: 'TIKI LOGISTIK' },
                     { id: 'INDONESIA_CARGO', vendor_nama: 'PT. INDONESIA CARGO REKANAN' }
@@ -89,12 +92,24 @@ const SuratPengantarPAD = () => {
         } catch (err) {
             setVendors([
                 { id: 'DBS', vendor_nama: 'DBS LOGISTIK' },
+                { id: 'LSJ', vendor_nama: 'EKSPEDISI LSJ' },
+                { id: 'TLS', vendor_nama: 'EKSPEDISI TLS' },
                 { id: 'JNE', vendor_nama: 'JNE LOGISTIK' },
                 { id: 'TIKI', vendor_nama: 'TIKI LOGISTIK' },
                 { id: 'INDONESIA_CARGO', vendor_nama: 'PT. INDONESIA CARGO REKANAN' }
             ]);
         }
     };
+
+    // Gabungkan daftar master vendor & histori unik untuk suggestion/autocomplete
+    const ekspedisiSuggestions = Array.from(
+        new Set([
+            ...vendors.map(v => String(v.vendor_nama || v.nama || v.id || '').trim().toUpperCase()),
+            ...tableData
+                .map(t => String(t.vendor_expedisi_lain || '').split(' - ')[0].split('[DITOLAK:')[0].trim().toUpperCase())
+                .filter(val => val && val !== '-')
+        ])
+    ).filter(Boolean).sort();
 
     // 1. Tarik Daftar Histori SP PAD (opr_t_sp_pad.asp)
     const fetchHistorySPPAD = async (e) => {
@@ -125,7 +140,7 @@ const SuratPengantarPAD = () => {
         }
     };
 
-    // 2. Tambah SP PAD dari Proses Loading Barang (Pop-up Modal seperti Surat Pengantar - Pengiriman)
+    // 2. Tambah SP PAD dari Proses Loading Barang
     const handleLoadFromLoadingPAD = () => {
         Swal.fire({
             title: 'Tambah SP PAD Dari Proses Loading',
@@ -202,7 +217,7 @@ const SuratPengantarPAD = () => {
         });
     };
 
-    // 3. Scan Barcode BTT Langsung (opr_t_sp_pad_a_BTT.asp)
+    // 3. Scan Barcode BTT Langsung
     const handleScanMuat = (e) => {
         if (e) e.preventDefault();
         const rawScan = inputBarcode.trim().toUpperCase();
@@ -237,7 +252,7 @@ const SuratPengantarPAD = () => {
         setInputBarcode('');
     };
 
-    // 4. Simpan & Terbitkan SP PAD Final (p-opr_t_sp_pad_loading_f.asp)
+    // 4. Simpan & Terbitkan SP PAD Final
     const handleSaveSPPAD = async () => {
         if (!configPAD.vendorEkspedisi) {
             Swal.fire('PERINGATAN', 'Pilih atau ketik Vendor Ekspedisi Lain terlebih dahulu!', 'warning');
@@ -279,7 +294,7 @@ const SuratPengantarPAD = () => {
         }
     };
 
-    // 5. Buka Modal Edit SP PAD Existing (opr_t_sp_pad_e.asp)
+    // 5. Buka Modal Edit SP PAD Existing
     const handleOpenEditSPPAD = async (item) => {
         try {
             const token = localStorage.getItem('token');
@@ -335,7 +350,7 @@ const SuratPengantarPAD = () => {
         }
     };
 
-    // 6. Non-Aktifkan SP PAD (p-opr_t_sp_pad_h.asp)
+    // 6. Non-Aktifkan SP PAD
     const handleDeleteRow = (item) => {
         Swal.fire({
             title: 'Non-Aktifkan SP PAD?',
@@ -384,7 +399,6 @@ const SuratPengantarPAD = () => {
             const sopir2Text = hdr.sopir2 && hdr.sopir2 !== '-' ? hdr.sopir2 : sopir1Text;
             const finalNoSP = hdr.no_sp_pad || targetNoSP;
 
-            // Render QR Code SVG langsung dari library qrcode.react
             const qrCodeSVG = renderToStaticMarkup(
                 <QRCodeSVG value={finalNoSP} size={64} level="M" />
             );
@@ -440,21 +454,18 @@ const SuratPengantarPAD = () => {
                 </head>
                 <body onload="window.print()">
                     <div class="header-wrap">
-                        <!-- KOLOM KIRI: LOGO DLI (SUDAH ADA TEKS LOGO) + ALAMAT DI BAWAHNYA -->
                         <div class="col-left">
                             <img src="${dliLogo}" alt="Logo DLI" style="height:40px; max-width:100%; object-fit:contain;" />
                             <div style="font-size:10px; font-weight:bold; color:#000; margin-top:4px;">PT. DAKOTA LOGISTIK INDONESIA</div>
                             <div style="font-size:9px; color:#222; margin-top:1px;">${hdr.asal_alamat || ''} - ${hdr.asal_kota || ''}</div>
                         </div>
 
-                        <!-- KOLOM TENGAH: JUDUL, QR CODE & NOMOR SP PAD -->
                         <div class="col-center">
                             <div style="font-size:11px; font-weight:bold; color:#004b84; margin-bottom:5px; white-space:nowrap;">SURAT PENGANTAR PAD (EKSPEDISI LAIN)</div>
                             <div>${qrCodeSVG}</div>
                             <div style="font-size:10px; margin-top:5px;">Nomor SP PAD: <b>${finalNoSP}</b></div>
                         </div>
 
-                        <!-- KOLOM KANAN: DETAIL PENGIRIMAN -->
                         <div class="col-right">
                             <table class="info-table">
                                 <tr>
@@ -489,7 +500,6 @@ const SuratPengantarPAD = () => {
                             <tr>
                                 <th width="28">NO</th>
                                 <th>BTT</th>
-                                
                                 <th>PENGIRIM</th>
                                 <th>PENERIMA</th>
                                 <th width="45">KOLI</th>
@@ -503,7 +513,6 @@ const SuratPengantarPAD = () => {
                                 <tr>
                                     <td align="center">${i + 1}.</td>
                                     <td><b>${r.btt_id || '-'}</b></td>
-                                    
                                     <td>${r.pengirim || '-'}</td>
                                     <td>${r.penerima || '-'}</td>
                                     <td align="right">${Number(r.koli || 0).toLocaleString('en-US')}</td>
@@ -579,7 +588,17 @@ const SuratPengantarPAD = () => {
         {
             header: 'VENDOR / EKSPEDISI LAIN',
             accessor: 'vendor_expedisi_lain',
-            render: (i) => <span className="font-black text-emerald-800 uppercase bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">{i.vendor_expedisi_lain || '-'}</span>
+            render: (i) => {
+                const isRejected = i.status_aktif === 'Ditolak Vendor';
+                return (
+                    <span className={`font-black uppercase px-2 py-0.5 rounded border ${isRejected
+                            ? 'text-amber-900 bg-amber-50 border-amber-300'
+                            : 'text-emerald-800 bg-emerald-50 border-emerald-200'
+                        }`}>
+                        {i.vendor_expedisi_lain || '-'}
+                    </span>
+                );
+            }
         },
         {
             header: 'BTT',
@@ -597,10 +616,12 @@ const SuratPengantarPAD = () => {
                     badgeStyle = 'bg-emerald-100 text-emerald-800 border-emerald-200';
                 } else if (status === 'Diterima Vendor') {
                     badgeStyle = 'bg-sky-100 text-sky-800 border-sky-200';
+                } else if (status === 'Ditolak Vendor') {
+                    badgeStyle = 'bg-amber-100 text-amber-800 border-amber-300';
                 }
 
                 return (
-                    <span className={`px-2.5 py-1 rounded-full font-black text-[10px] uppercase border ${badgeStyle}`}>
+                    <span className={`px-2.5 py-1 rounded-full font-black text-[10px] uppercase border whitespace-nowrap ${badgeStyle}`}>
                         {status}
                     </span>
                 );
@@ -619,7 +640,7 @@ const SuratPengantarPAD = () => {
                     <button type="button" onClick={() => handlePrintSPPAD(item)} title="Cetak Surat Pengantar PAD" className="p-1.5 text-sky-600 hover:bg-sky-50 rounded-lg cursor-pointer">
                         <Printer size={15} />
                     </button>
-                    {item.status_aktif === 'Aktif' && (
+                    {(item.status_aktif === 'Aktif' || item.status_aktif === 'Ditolak Vendor') && (
                         <button type="button" onClick={() => handleDeleteRow(item)} title="Non-Aktifkan SP PAD" className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg cursor-pointer">
                             <Trash2 size={15} />
                         </button>
@@ -641,6 +662,13 @@ const SuratPengantarPAD = () => {
 
     return (
         <div className={`p-6 space-y-6 min-h-screen ${isDarkMode ? 'bg-gray-900 text-white' : 'bg-slate-50 text-slate-800'}`}>
+
+            {/* Shared Datalist Suggestion Ekspedisi Terdaftar */}
+            <datalist id="list-vendor-pad">
+                {ekspedisiSuggestions.map((namaVendor, idx) => (
+                    <option key={idx} value={namaVendor} />
+                ))}
+            </datalist>
 
             {/* Title Page Header */}
             <div className="flex items-center justify-between border-b border-gray-200 pb-3">
@@ -679,7 +707,15 @@ const SuratPengantarPAD = () => {
                     </div>
                     <div>
                         <label className="text-[10px] font-bold text-slate-400 uppercase">EKSPEDISI LAIN</label>
-                        <input type="text" placeholder="Cari Vendor..." value={filterData.ekspedisiLain} onChange={e => setFilterData({ ...filterData, ekspedisiLain: e.target.value.toUpperCase() })} onKeyDown={e => e.key === 'Enter' && fetchHistorySPPAD(e)} className="w-full mt-1 p-2 border rounded-lg bg-transparent text-xs uppercase" />
+                        <input
+                            type="text"
+                            list="list-vendor-pad"
+                            placeholder="Pilih atau ketik vendor..."
+                            value={filterData.ekspedisiLain}
+                            onChange={e => setFilterData({ ...filterData, ekspedisiLain: e.target.value.toUpperCase() })}
+                            onKeyDown={e => e.key === 'Enter' && fetchHistorySPPAD(e)}
+                            className="w-full mt-1 p-2 border rounded-lg bg-transparent text-xs uppercase"
+                        />
                     </div>
                 </div>
                 <div className="flex flex-wrap justify-between items-center gap-2">
@@ -701,6 +737,7 @@ const SuratPengantarPAD = () => {
                 isDarkMode={isDarkMode}
                 hideAddButton={true}
             />
+
             {/* MODAL PEMBUATAN SP PAD BARU (DARI PROSES LOADING / SCAN BTT) */}
             {isCreateModalOpen && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
@@ -715,7 +752,6 @@ const SuratPengantarPAD = () => {
                         </div>
 
                         <div className="p-6 space-y-4 text-xs font-bold text-slate-700 overflow-y-auto">
-                            {/* Baris 1: Cabang Asal, No. Mobil, No. Surat Tugas, Loading ID */}
                             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                                 <div>
                                     <label className="block mb-1 text-slate-500">CABANG ASAL</label>
@@ -735,7 +771,6 @@ const SuratPengantarPAD = () => {
                                 </div>
                             </div>
 
-                            {/* Baris 2: Ekspedisi Lain (Wajib), Sopir / Pengemudi, No Resi Luar */}
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-indigo-50/60 border border-indigo-200 rounded-2xl">
                                 <div>
                                     <label className="block mb-1 text-indigo-900">EKSPEDISI LAIN / VENDOR REKANAN *</label>
@@ -770,7 +805,6 @@ const SuratPengantarPAD = () => {
                                 </div>
                             </div>
 
-                            {/* Tambah Scan BTT Tambahan jika diperlukan */}
                             <form onSubmit={handleScanMuat} className="flex gap-2 items-end">
                                 <div className="flex-1">
                                     <label className="block mb-1 text-indigo-700">SCAN BARCODE / TAMBAH NOMOR BTT :</label>
@@ -787,7 +821,6 @@ const SuratPengantarPAD = () => {
                                 </button>
                             </form>
 
-                            {/* Tabel Rincian BTT */}
                             <div className="overflow-x-auto border border-slate-200 rounded-xl">
                                 <table className="w-full text-left border-collapse text-[11px]">
                                     <thead className="bg-slate-800 text-white">
@@ -865,7 +898,7 @@ const SuratPengantarPAD = () => {
                 </div>
             )}
 
-            {/* MODAL EDIT & SCAN BTT SP PAD (opr_t_sp_pad_e.asp) */}
+            {/* MODAL EDIT & SCAN BTT SP PAD */}
             {isEditModalOpen && editHeader && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
                     <div className="w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
@@ -886,7 +919,13 @@ const SuratPengantarPAD = () => {
                                 </div>
                                 <div>
                                     <label className="block mb-1 text-slate-600">EKSPEDISI LAIN / VENDOR</label>
-                                    <input type="text" value={editHeader.expedisi_lain} onChange={e => setEditHeader({ ...editHeader, expedisi_lain: e.target.value.toUpperCase() })} className="w-full p-2.5 border rounded-xl uppercase" />
+                                    <input
+                                        type="text"
+                                        list="list-vendor-pad"
+                                        value={editHeader.expedisi_lain}
+                                        onChange={e => setEditHeader({ ...editHeader, expedisi_lain: e.target.value.toUpperCase() })}
+                                        className="w-full p-2.5 border rounded-xl uppercase"
+                                    />
                                 </div>
                                 <div>
                                     <label className="block mb-1 text-slate-600">NO. SURAT TUGAS</label>

@@ -128,8 +128,17 @@ const DriverPortal = () => {
         setScanKoliInput('');
         setScannedKoliList([]);
         setPodPhoto('');
+        setPodGpsData({
+            coordsText: '',
+            rawLatLng: '',
+            kelurahan: '',
+            kecamatan: '',
+            kota: '',
+            provinsi: ''
+        });
         if (photoInputRef.current) photoInputRef.current.value = '';
         setIsCameraOpen(false);
+        getDeviceLocationDetails().then(setPodGpsData);
     };
 
     const closePodModal = () => {
@@ -449,6 +458,7 @@ const DriverPortal = () => {
                 nama_penerima: podPenerima.trim(),
                 status_antar: podStatus,
                 scanned_koli: scannedKoliList,
+                gps: podGpsData.rawLatLng,
                 photo_base64: podPhoto
             }, {
                 headers: { Authorization: `Bearer ${token}` }
@@ -464,23 +474,18 @@ const DriverPortal = () => {
             closePodModal();
             fetchDriverData(selectedSimulasiNip, selectedNoST);
         } catch (err) {
-            Swal.fire('Gagal', err.response?.data?.message || 'Gagal menyimpan status pengantaran', 'error');
+            const detailErr =
+                err.response?.data?.message ||
+                err.response?.data?.error ||
+                (err.response?.status === 413 ? 'Ukuran foto terlalu besar (413 Payload Too Large).' : '') ||
+                err.message ||
+                'Gagal menyimpan status pengantaran';
+            Swal.fire('Gagal', detailErr, 'error');
         } finally {
             setSubmittingPod(false);
         }
-
-        await api.post('/driver/loper-resi/deliver', {
-            no_btt: podModalResi.no_btt,
-            no_loper: podModalResi.no_loper,
-            nama_penerima: podPenerima.trim(),
-            status_antar: podStatus,
-            scanned_koli: scannedKoliList,
-            gps: podGpsData.rawLatLng,
-            photo_base64: podPhoto
-        }, {
-            headers: { Authorization: `Bearer ${token}` }
-        });
     };
+
 
     const filteredResi = loperResiList.filter((item) => {
         if (!searchResi.trim()) return true;
