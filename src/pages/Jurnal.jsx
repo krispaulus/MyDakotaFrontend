@@ -413,7 +413,13 @@ const Jurnal = () => {
             const res = await api.get(`/gl/jurnal/detail/${encodeURIComponent(item.tjurh_no)}?pt_id=${encodeURIComponent(ptId)}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            setDetails(res.data?.details || []);
+            const rawDetails = res.data?.details || [];
+            setDetails(rawDetails.map(d => ({
+                ...d,
+                ca_name: d.ca_name || d.sakun_nama || d.tjurd_acccode,
+                tjurd_agenid: d.tjurd_agenid || '1',
+                agen_nama: d.agen_nama || 'DLI PUSAT'
+            })));
         } catch (err) {
             console.error("Gagal load detail jurnal:", err);
             setDetails([]);
@@ -826,6 +832,215 @@ const Jurnal = () => {
                         )}
                     </div>
 
+                    {/* Form Tambah / Edit Baris Rincian Jurnal */}
+                    <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
+                        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                            {/* Autocomplete Kode Perkiraan (COA) */}
+                            <div className="md:col-span-4 relative">
+                                <label className="font-bold text-slate-700 block mb-1">KODE PERKIRAAN (COA) :</label>
+                                <div className="relative">
+                                    <input
+                                        type="text"
+                                        placeholder="Ketik kode atau nama akun..."
+                                        value={coaKeyword}
+                                        onChange={(e) => handleSearchCOA(e.target.value)}
+                                        onFocus={() => coaList.length > 0 && setShowCoaDropdown(true)}
+                                        className="w-full pl-3 pr-8 py-2 border border-slate-300 rounded-lg bg-white font-bold text-slate-800 outline-none focus:border-indigo-600"
+                                    />
+                                    <Search size={14} className="absolute right-2.5 top-2.5 text-slate-400" />
+                                </div>
+                                {showCoaDropdown && (
+                                    <div className="absolute left-0 right-0 mt-1 max-h-52 overflow-y-auto bg-white border border-slate-300 rounded-xl shadow-xl z-50">
+                                        {coaList.map((coa, idx) => (
+                                            <button
+                                                key={idx}
+                                                type="button"
+                                                onClick={() => handleSelectCOA(coa)}
+                                                className="w-full text-left px-3 py-2 hover:bg-sky-50 border-b border-slate-100 flex items-center justify-between cursor-pointer"
+                                            >
+                                                <span className="font-mono font-bold text-sky-700">{coa.ca_id}</span>
+                                                <span className="text-slate-700 truncate ml-2">{coa.ca_name}</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Cabang / Agen Baris */}
+                            <div className="md:col-span-2">
+                                <label className="font-bold text-slate-700 block mb-1">CABANG / AGEN :</label>
+                                <select
+                                    value={entryRow.tjurd_agenid}
+                                    onChange={(e) => setEntryRow({ ...entryRow, tjurd_agenid: e.target.value })}
+                                    className="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white font-bold text-slate-800 outline-none"
+                                >
+                                    <option value="1">DLI PUSAT</option>
+                                    {cabangList.map((c, idx) => (
+                                        <option key={idx} value={c.agen_id || c.AgenID}>
+                                            {c.agen_nama || c.AgenNama}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            {/* Keterangan Baris */}
+                            <div className="md:col-span-2">
+                                <label className="font-bold text-slate-700 block mb-1">KETERANGAN :</label>
+                                <input
+                                    type="text"
+                                    placeholder="Keterangan baris..."
+                                    value={entryRow.tjurd_keterangan}
+                                    onChange={(e) => setEntryRow({ ...entryRow, tjurd_keterangan: e.target.value })}
+                                    className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-medium text-slate-800 outline-none"
+                                />
+                            </div>
+
+                            {/* Debet */}
+                            <div className="md:col-span-2">
+                                <label className="font-bold text-slate-700 block mb-1">DEBET (RP) :</label>
+                                <input
+                                    type="number"
+                                    step="any"
+                                    min="0"
+                                    value={entryRow.tjurd_debet}
+                                    onChange={(e) => setEntryRow({
+                                        ...entryRow,
+                                        tjurd_debet: e.target.value,
+                                        tjurd_kredit: parseFloat(e.target.value) > 0 ? 0 : entryRow.tjurd_kredit
+                                    })}
+                                    className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-mono font-bold text-right text-emerald-700 outline-none"
+                                />
+                            </div>
+
+                            {/* Kredit */}
+                            <div className="md:col-span-2">
+                                <label className="font-bold text-slate-700 block mb-1">KREDIT (RP) :</label>
+                                <input
+                                    type="number"
+                                    step="any"
+                                    min="0"
+                                    value={entryRow.tjurd_kredit}
+                                    onChange={(e) => setEntryRow({
+                                        ...entryRow,
+                                        tjurd_kredit: e.target.value,
+                                        tjurd_debet: parseFloat(e.target.value) > 0 ? 0 : entryRow.tjurd_debet
+                                    })}
+                                    className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white font-mono font-bold text-right text-rose-700 outline-none"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="flex justify-end gap-2">
+                            {editingIndex !== null && (
+                                <button
+                                    type="button"
+                                    onClick={handleCancelEditRow}
+                                    className="px-4 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-lg cursor-pointer"
+                                >
+                                    Batal Edit Baris
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={handleAddRow}
+                                className="px-4 py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-lg flex items-center gap-1 cursor-pointer"
+                            >
+                                <Plus size={14} /> {editingIndex !== null ? 'Update Baris' : 'Tambah Baris'}
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Tabel Daftar Rincian Jurnal (Identik Web Lawas + Total & Selisih) */}
+                    <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table className="w-full border-collapse text-left">
+                            <thead className="bg-[#004b84] text-white uppercase font-bold text-[11px]">
+                                <tr>
+                                    <th className="p-2.5">Kode Perkiraan</th>
+                                    <th className="p-2.5">Nama Akun</th>
+                                    <th className="p-2.5">Cabang/Agen</th>
+                                    <th className="p-2.5">Keterangan</th>
+                                    <th className="p-2.5 text-right">Debet</th>
+                                    <th className="p-2.5 text-right">Kredit</th>
+                                    <th className="p-2.5 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-200">
+                                {details.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={7} className="p-6 text-center text-slate-400 italic">
+                                            Belum ada rincian akun pada jurnal ini.
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    details.map((row, idx) => (
+                                        <tr
+                                            key={idx}
+                                            className={`${row.is_invalid_coa ? 'bg-rose-50 text-rose-700' : 'hover:bg-slate-50'}`}
+                                        >
+                                            <td className="p-2.5 font-mono font-bold">
+                                                {row.tjurd_acccode}
+                                                {row.is_invalid_coa && (
+                                                    <span className="block text-[10px] italic text-rose-600">
+                                                        (Kode Akun Tidak Valid / Nonaktif)
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td className="p-2.5 font-bold">{row.ca_name || row.sakun_nama || '-'}</td>
+                                            <td className="p-2.5">{row.agen_nama || 'DLI PUSAT'}</td>
+                                            <td className="p-2.5">{row.tjurd_keterangan || '-'}</td>
+                                            <td className="p-2.5 text-right font-mono font-bold text-emerald-700">
+                                                {(parseFloat(row.tjurd_debet) || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                            </td>
+                                            <td className="p-2.5 text-right font-mono font-bold text-rose-700">
+                                                {(parseFloat(row.tjurd_kredit) || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                            </td>
+                                            <td className="p-2.5 text-center">
+                                                <div className="flex items-center justify-center gap-1">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleEditRow(idx)}
+                                                        className="p-1 text-sky-600 hover:bg-sky-50 rounded cursor-pointer"
+                                                        title="Edit Baris"
+                                                    >
+                                                        <Edit size={13} />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleDeleteRow(idx)}
+                                                        className="p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer"
+                                                        title="Hapus Baris"
+                                                    >
+                                                        <Trash2 size={13} />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    ))
+                                )}
+                            </tbody>
+                            <tfoot className="bg-slate-100 font-black border-t-2 border-slate-300">
+                                <tr>
+                                    <td colSpan={4} className="p-2.5 text-right uppercase">Total :</td>
+                                    <td className="p-2.5 text-right font-mono text-emerald-700">
+                                        {totalDebet.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                    </td>
+                                    <td className="p-2.5 text-right font-mono text-rose-700">
+                                        {totalKredit.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                    </td>
+                                    <td></td>
+                                </tr>
+                                <tr className={selisih > 0.01 ? 'bg-rose-100 text-rose-800' : 'bg-emerald-50 text-emerald-800'}>
+                                    <td colSpan={4} className="p-2.5 text-right uppercase">Selisih :</td>
+                                    <td colSpan={2} className="p-2.5 text-center font-mono text-sm">
+                                        {selisih.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                        {selisih > 0.01 ? ' (TIDAK SEIMBANG)' : ' (SEIMBANG)'}
+                                    </td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
                     {/* Tombol Simpan / Keluar */}
                     <div className="flex items-center justify-between pt-4 border-t border-slate-200">
                         <button
@@ -843,6 +1058,8 @@ const Jurnal = () => {
                         </button>
                     </div>
                 </form>
+
+
             </div>
         </div>
     ) : null;
