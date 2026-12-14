@@ -96,9 +96,32 @@ function formatNomorKwitansiResmi(rawNoKW, rawInvoiceId, rawDate) {
 }
 
 // Helper standarisasi Nomor Invoice: pertahankan ID asli dari DB agar tidak bentrok antara migrasi 11-digit dan format /FP
-function formatNomorInvoiceResmi(rawId) {
+// Helper kunci format Nomor Invoice resmi: [agen3digit][urut4digit]/[MM]/[YYYY]/FP
+function formatNomorInvoiceResmi(rawId, rawDate, fallbackAgenId = '') {
     if (!rawId) return '-';
-    return String(rawId).trim();
+    const clean = String(rawId).trim();
+
+    if (clean.includes('/FP')) return clean;
+
+    const digits = clean.replace(/\D/g, '');
+    if (digits.length === 11) {
+        const agen = digits.slice(0, 3);
+        const mm = digits.slice(3, 5);
+        const yy = digits.slice(5, 7);
+        const urut = digits.slice(7, 11);
+        return `${agen}${urut}/${mm}/20${yy}/FP`;
+    }
+
+    if (digits.length >= 7) {
+        const d = rawDate ? new Date(rawDate) : new Date();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = String(d.getFullYear());
+        const agen = digits.slice(0, 3);
+        const urut = digits.slice(-4);
+        return `${agen}${urut}/${mm}/${yyyy}/FP`;
+    }
+
+    return clean;
 }
 
 const UnbilledBTTRow = React.memo(({ btt, isChecked, isAlreadyPosted, onToggle }) => {
@@ -498,7 +521,7 @@ const Invoice = () => {
             return `
                 <tr style=" font-size: 10px;">
                     <td style="border: 1px solid #333; padding: 4px; text-align: center;">${idx + 1}</td>
-                    <td style="border: 1px solid #333; padding: 4px;">${item.artih_id}</td>
+                    <td style="border: 1px solid #333; padding: 4px;">${formatNomorInvoiceResmi(item.artih_id, item.artih_tanggal)}</td>
                     <td style="border: 1px solid #333; padding: 4px;">${item.cust_name || item.artih_custname || '-'}</td>
                     <td style="border: 1px solid #333; padding: 4px; font-weight: bold;">${item.bttt_id || item.artih_nobtt || '-'}</td>
                     <td style="border: 1px solid #333; padding: 4px; text-align: center;">${String(item.artih_tanggal || '').substring(0, 10)}</td>
@@ -516,7 +539,8 @@ const Invoice = () => {
             `;
         }).join('');
 
-        const headerFakturNo = activeInvoices[0]?.artih_id || '-';
+        //const headerFakturNo = activeInvoices[0]?.artih_id || '-';
+        const headerFakturNo = formatNomorInvoiceResmi(activeInvoices[0]?.artih_id, activeInvoices[0]?.artih_tanggal);
         const headerKwitansiNo = activeInvoices[0]?.artih_nokw || '-';
         const headerCustomer = activeInvoices.length === 1 ? (activeInvoices[0]?.cust_name || activeInvoices[0]?.artih_custname) : 'SEMUA CUSTOMER (TERFILTER)';
 
@@ -1257,14 +1281,14 @@ const Invoice = () => {
         if (!item) return;
 
         if (item.artih_delete === 'Y') {
-            Swal.fire('Info', `Invoice ${item.artih_id} sudah berstatus BATAL.`, 'info');
+            Swal.fire('Info', `Invoice ${formatNomorInvoiceResmi(item.artih_id, item.artih_tanggal)} sudah berstatus BATAL.`, 'info');
             return;
         }
 
         if (item.artih_postingyn === 'Y') {
             Swal.fire({
                 title: 'Invoice Sudah Diposting!',
-                text: `Invoice ${item.artih_id} sudah membentuk Jurnal Memorial. Silakan lakukan UNPOSTING terlebih dahulu sebelum membatalkan invoice.`,
+                text: `Invoice ${formatNomorInvoiceResmi(item.artih_id, item.artih_tanggal)} sudah membentuk Jurnal Memorial. Silakan lakukan UNPOSTING terlebih dahulu sebelum membatalkan invoice.`,
                 icon: 'warning',
                 confirmButtonColor: '#ea580c',
                 confirmButtonText: 'Mengerti'
@@ -2524,7 +2548,7 @@ const Invoice = () => {
                 return `
                     <tr style=" font-size: 10px;">
                         <td style="border: 1px solid #333; padding: 4px; text-align: center;">${idx + 1}</td>
-                        <td style="border: 1px solid #333; padding: 4px;">${header.artih_id || '-'}</td>
+                        <td style="border: 1px solid #333; padding: 4px;">${noInvoiceResmi}</td>
                         <td style="border: 1px solid #333; padding: 4px;">${namaPelangganResmi}</td>
                         <td style="border: 1px solid #333; padding: 4px; font-weight: bold;">${b.bttt_id}</td>
                         <td style="border: 1px solid #333; padding: 4px; text-align: center;">${String(b.bttt_tanggal).substring(0, 10)}</td>
@@ -2574,7 +2598,7 @@ const Invoice = () => {
                         </div>
                         <div style="text-align:right;">
                             <h2 style="margin:0; font-size:15px; font-weight:900; text-decoration:underline;">${titleHeader}</h2>
-                            <div style="font-size:10px; font-weight:bold; margin-top:2px;">NO. FAKTUR: ${header.artih_id}</div>
+                            <div style="font-size:10px; font-weight:bold; margin-top:2px;">NO. FAKTUR: ${noInvoiceResmi}</div>
                             <div style="font-size:10px; color:#555;">NO. KWITANSI: ${kwitansiDisplayNo || '-'}</div>
                             <div style="font-size:10px; color:#555;">CUSTOMER: ${namaPelangganResmi}</div>
                         </div>
@@ -2632,7 +2656,7 @@ const Invoice = () => {
             \\viewkind4\\uc1\\pard\\qc\\b\\fs24 PT DAKOTA LOGISTIK INDONESIA\\par
             \\fs20 TANDA TERIMA TAGIHAN\\par\\b0\\par
             \\pard\\fs18
-            Nomor Invoice : ${item.artih_id}\\par
+            Nomor Invoice : ${formatNomorInvoiceResmi(item.artih_id, item.artih_tanggal)}\\par
             Nomor Kwitansi: ${item.artih_nokw || '-'}\\par
             Pelanggan     : ${item.cust_name || item.artih_custname}\\par
             Tanggal       : ${String(item.artih_tanggal || '').substring(0, 10)}\\par
@@ -2644,7 +2668,7 @@ const Invoice = () => {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `TandaTerimaTagihan-${item.artih_id}.rtf`;
+        a.download = `TandaTerimaTagihan-${formatNomorInvoiceResmi(item.artih_id, item.artih_tanggal)}.rtf`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -2666,7 +2690,7 @@ const Invoice = () => {
             Swal.fire('Popup Diblokir', 'Izinkan popup browser untuk mencetak BTT.', 'warning');
             return;
         }
-        printWin.document.write(`<html><head><title>Memuat BTT...</title></head><body style="font-family:sans-serif;text-align:center;padding-top:60px;"><h3>Sedang memuat seluruh BTT untuk Invoice ${item.artih_id}...</h3></body></html>`);
+        printWin.document.write(`<html><head><title>Memuat BTT...</title></head><body style="font-family:sans-serif;text-align:center;padding-top:60px;"><h3>Sedang memuat seluruh BTT untuk Invoice ${formatNomorInvoiceResmi(item.artih_id, item.artih_tanggal)}...</h3></body></html>`);
 
         try {
             const token = localStorage.getItem('token');
@@ -3026,7 +3050,7 @@ const Invoice = () => {
             Swal.fire('Popup Diblokir', 'Izinkan popup browser untuk membuka preview.', 'warning');
             return;
         }
-        previewWin.document.write(`<html><head><title>Memuat Preview...</title></head><body style="font-family:sans-serif;text-align:center;padding-top:60px;"><h3>Sedang menyiapkan Preview Faktur ${item.artih_id}...</h3></body></html>`);
+        previewWin.document.write(`<html><head><title>Memuat Preview...</title></head><body style="font-family:sans-serif;text-align:center;padding-top:60px;"><h3>Sedang menyiapkan Preview Faktur ${formatNomorInvoiceResmi(item.artih_id, item.artih_tanggal)}...</h3></body></html>`);
 
         try {
             const token = localStorage.getItem('token');
