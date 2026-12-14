@@ -2292,14 +2292,22 @@ const KasMasukKeluar = () => {
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-100 font-medium">
-                                        {bplkData.item_debet.map((d, i) => (
-                                            <tr key={i} className="hover:bg-slate-50">
-                                                <td className="p-2">{d.item_name}</td>
-                                                <td className="p-2 text-right font-mono font-bold">
-                                                    {Number(d.nominal || 0).toLocaleString('en-US')}
+                                        {(bplkData.item_debet || []).length === 0 ? (
+                                            <tr>
+                                                <td colSpan={2} className="p-4 text-center text-rose-600 font-bold italic">
+                                                    Rincian anggaran BPLK untuk Surat Tugas / Trayek ini belum terdaftar di database.
                                                 </td>
                                             </tr>
-                                        ))}
+                                        ) : (
+                                            bplkData.item_debet.map((d, i) => (
+                                                <tr key={i} className="hover:bg-slate-50">
+                                                    <td className="p-2">{d.item_name}</td>
+                                                    <td className="p-2 text-right font-mono font-bold">
+                                                        {Number(d.nominal || 0).toLocaleString('en-US')}
+                                                    </td>
+                                                </tr>
+                                            ))
+                                        )}
                                     </tbody>
                                     <tfoot className="bg-slate-100 font-black border-t-2 border-slate-300">
                                         <tr>
