@@ -234,6 +234,20 @@ const MarketingBTT = () => {
             )
         },
         {
+            header: 'DN / SJ',
+            accessor: 'no_surat_jalan',
+            render: (item) => {
+                const dnVal = (item.no_surat_jalan || item.bttt_nosuratjalan || '').trim();
+                return dnVal ? (
+                    <span className="font-mono font-semibold text-slate-700">
+                        {dnVal}
+                    </span>
+                ) : (
+                    <span className="text-slate-400">-</span>
+                );
+            }
+        },
+        {
             header: 'CREATED BY',
             accessor: 'create_by',
             render: (item) => (
@@ -479,6 +493,10 @@ const MarketingBTT = () => {
                 header: 'HARGA (RP)',
                 align: 'right',
                 accessor: (row) => (row.harga || 0).toLocaleString('id-ID')
+            },
+            {
+                header: 'DN / SURAT JALAN',
+                accessor: (row) => (row.no_surat_jalan || row.bttt_nosuratjalan || '-')
             },
             { header: 'PEMBAYARAN', key: 'metode_pembayaran' },
             { header: 'CREATED BY', key: 'create_by' },
