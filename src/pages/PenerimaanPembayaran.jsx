@@ -25,6 +25,17 @@ const PenerimaanPembayaran = () => {
     const [dataTipe2, setDataTipe2] = useState([]);
     const [loadingTipe2, setLoadingTipe2] = useState(false);
 
+    // Pembulatan Rupiah: > 0.5 dibulatkan ke atas (+1), <= 0.5 dibulatkan ke bawah (0)
+    const bulatkanRupiah = (nilai) => {
+        const num = Number(nilai) || 0;
+        const sign = num < 0 ? -1 : 1;
+        const absVal = Math.abs(num);
+        const floorVal = Math.floor(absVal);
+        const decimal = Number((absVal - floorVal).toFixed(6));
+        const rounded = decimal >= 0.5 ? floorVal + 1 : floorVal;
+        return sign * rounded;
+    };
+
     // Helper dinamis membaca cabang aktif di header
     const getActiveAgenId = () => (localStorage.getItem('active_agen_id') || localStorage.getItem('active_cabang_id') || '').trim();
     const getActiveAgenNama = () => (localStorage.getItem('active_agen_nama') || localStorage.getItem('active_cabang_nama') || '').trim().toUpperCase();
@@ -454,12 +465,12 @@ const PenerimaanPembayaran = () => {
     }, [activeTabRincian, editForm.custid, filterDocType]);
 
     // Kalkulasi Total
-    const totalPembayaranCustomer = (editForm.pembayaran_customer || []).reduce((acc, curr) => acc + (parseFloat(curr.trectd_nilai || curr.nilai) || 0), 0);
-    const totalPelunasanFaktur = (editForm.pelunasan_faktur || []).reduce((acc, curr) => acc + (parseFloat(curr.trectdd_jumlah || curr.jumlah) || 0), 0);
-    const totalLebihBayar = (editForm.kurang_lebih || []).filter(k => (k.thrd_kodelk || k.kodelk) === 'L').reduce((acc, curr) => acc + (parseFloat(curr.thrd_jumlah || curr.jumlah) || 0), 0);
-    const totalKurangBayar = (editForm.kurang_lebih || []).filter(k => (k.thrd_kodelk || k.kodelk) === 'K').reduce((acc, curr) => acc + (parseFloat(curr.thrd_jumlah || curr.jumlah) || 0), 0);
+    const totalPembayaranCustomer = bulatkanRupiah((editForm.pembayaran_customer || []).reduce((acc, curr) => acc + (parseFloat(curr.trectd_nilai || curr.nilai) || 0), 0));
+    const totalPelunasanFaktur = bulatkanRupiah((editForm.pelunasan_faktur || []).reduce((acc, curr) => acc + (parseFloat(curr.trectdd_jumlah || curr.jumlah) || 0), 0));
+    const totalLebihBayar = bulatkanRupiah((editForm.kurang_lebih || []).filter(k => (k.thrd_kodelk || k.kodelk) === 'L').reduce((acc, curr) => acc + (parseFloat(curr.thrd_jumlah || curr.jumlah) || 0), 0));
+    const totalKurangBayar = bulatkanRupiah((editForm.kurang_lebih || []).filter(k => (k.thrd_kodelk || k.kodelk) === 'K').reduce((acc, curr) => acc + (parseFloat(curr.thrd_jumlah || curr.jumlah) || 0), 0));
 
-    const selisihPembayaran = (totalPembayaranCustomer + totalKurangBayar) - (totalPelunasanFaktur + totalLebihBayar);
+    const selisihPembayaran = bulatkanRupiah((totalPembayaranCustomer + totalKurangBayar) - (totalPelunasanFaktur + totalLebihBayar));
 
     // Buka Modal Tambah Baru
     const handleOpenCreate = () => {
@@ -533,7 +544,10 @@ const PenerimaanPembayaran = () => {
                 tanggal: h.trecth_tanggal ? h.trecth_tanggal.split('T')[0] : new Date().toISOString().split('T')[0],
                 keterangan: h.trecth_keterangan || '',
                 pembayaran_customer: det.payments || [],
-                pelunasan_faktur: det.invoices || [],
+                pelunasan_faktur: (det.invoices || []).map(inv => ({
+                    ...inv,
+                    trectdd_jumlah: bulatkanRupiah(inv.trectdd_jumlah || 0)
+                })),
                 kurang_lebih: det.kurang_lebih || []
             });
 
@@ -619,7 +633,6 @@ const PenerimaanPembayaran = () => {
     };
 
     const handlePilihInvoice = (inv) => {
-        // Cek apakah faktur sudah ada di list
         const exists = editForm.pelunasan_faktur.some(
             (item) => (item.trectdd_nofpum || item.no_fpum) === inv.no_kwitansi
         );
@@ -628,9 +641,9 @@ const PenerimaanPembayaran = () => {
             return;
         }
 
-        const tagihan = parseFloat(inv.jumlahTagihan || inv.jumlah_tagihan || 0);
-        const ppnVal = parseFloat(inv.artih_ppn || inv.ppn || 0);
-        const dppVal = parseFloat(inv.artih_dpp || inv.dpp || (ppnVal > 0 ? (tagihan / 1.011) : tagihan));
+        const tagihan = bulatkanRupiah(inv.jumlahTagihan || inv.jumlah_tagihan || 0);
+        const ppnVal = bulatkanRupiah(inv.artih_ppn || inv.ppn || 0);
+        const dppVal = bulatkanRupiah(inv.artih_dpp || inv.dpp || (ppnVal > 0 ? (tagihan / 1.011) : tagihan));
 
         setEditForm((prev) => ({
             ...prev,
@@ -639,8 +652,8 @@ const PenerimaanPembayaran = () => {
                 {
                     trectdd_nofpum: inv.no_kwitansi,
                     trectdd_tgljt: inv.tanggalStr || inv.tanggal,
-                    artih_dpp: Math.round(dppVal),
-                    artih_ppn: Math.round(ppnVal),
+                    artih_dpp: dppVal,
+                    artih_ppn: ppnVal,
                     artih_total: tagihan,
                     trectdd_jumlah: tagihan
                 }
@@ -2355,6 +2368,15 @@ const PenerimaanPembayaran = () => {
                                                                         ...prev,
                                                                         pelunasan_faktur: prev.pelunasan_faktur.map((row, i) =>
                                                                             i === idx ? { ...row, trectdd_jumlah: val } : row
+                                                                        )
+                                                                    }));
+                                                                }}
+                                                                onBlur={(e) => {
+                                                                    const roundedVal = bulatkanRupiah(e.target.value);
+                                                                    setEditForm(prev => ({
+                                                                        ...prev,
+                                                                        pelunasan_faktur: prev.pelunasan_faktur.map((row, i) =>
+                                                                            i === idx ? { ...row, trectdd_jumlah: roundedVal } : row
                                                                         )
                                                                     }));
                                                                 }}
