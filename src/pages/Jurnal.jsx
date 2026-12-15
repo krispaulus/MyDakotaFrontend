@@ -21,8 +21,7 @@ const Jurnal = () => {
     const isPusatOrHolding = () => {
         const id = getActiveAgenId();
         const nama = getActiveAgenNama().toUpperCase();
-        const isPusatFlag = (localStorage.getItem('active_agen_pusatyn') || '').toUpperCase() === 'Y';
-        return !id || isPusatFlag || nama.includes('PUSAT') || nama.includes('HOLDING');
+        return !id || id === 'ALL' || nama === 'ALL' || nama.includes('HOLDING');
     };
 
     const [activeAgenId, setActiveAgenId] = useState(getActiveAgenId);
@@ -127,13 +126,12 @@ const Jurnal = () => {
         const syncActiveCabang = () => {
             const latestId = getActiveAgenId();
             const latestNama = getActiveAgenNama();
-            const isPusatFlag = (localStorage.getItem('active_agen_pusatyn') || '').toUpperCase() === 'Y';
             setActiveAgenId(latestId);
             setActiveAgenNama(latestNama);
 
             const locked = !(
-                !latestId || isPusatFlag ||
-                latestNama.toUpperCase().includes('PUSAT') || latestNama.toUpperCase().includes('HOLDING')
+                !latestId || latestId === 'ALL' ||
+                latestNama.toUpperCase() === 'ALL' || latestNama.toUpperCase().includes('HOLDING')
             );
             setSelectedCabang(locked ? latestNama : '');
         };
