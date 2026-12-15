@@ -633,7 +633,18 @@ const MarketingBDB = () => {
                                             type="text"
                                             required
                                             value={formData.BDB_TujuanNama}
-                                            onChange={(e) => setFormData({ ...formData, BDB_TujuanNama: e.target.value })}
+                                            onChange={(e) => {
+                                                const val = e.target.value;
+                                                const upperVal = val.toUpperCase().trim();
+                                                const matched = cabangList.find(
+                                                    c => String(c.agen_nama || c.AgenNama || '').toUpperCase().trim() === upperVal
+                                                );
+                                                setFormData(prev => ({
+                                                    ...prev,
+                                                    BDB_TujuanNama: val,
+                                                    ...(matched ? { BDB_TujuanAgenID: String(matched.agen_id || matched.AgenID || '').trim() } : {})
+                                                }));
+                                            }}
                                             placeholder="Nama Cabang / Alamat Tujuan..."
                                             className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl uppercase font-semibold text-slate-800 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition"
                                         />
@@ -815,6 +826,16 @@ const MarketingBDB = () => {
                             const cabangAsal = localStorage.getItem('active_agen_nama') || 'DLI PUSAT';
                             const pembuat = (localStorage.getItem('realname') || localStorage.getItem('username') || 'ADMIN').toUpperCase();
 
+                            const tujuanNamaClean = String(printItem.BDB_TujuanNama || '').trim().toUpperCase();
+                            const matchedCabangByName = cabangList.find(
+                                c => String(c.agen_nama || c.AgenNama || '').trim().toUpperCase() === tujuanNamaClean
+                            );
+                            const cabangTujuanFix = matchedCabangByName
+                                ? String(matchedCabangByName.agen_nama || matchedCabangByName.AgenNama).trim().toUpperCase()
+                                : (printItem.CabangTujuanNama && printItem.CabangTujuanNama !== '-'
+                                    ? printItem.CabangTujuanNama
+                                    : (printItem.BDB_TujuanNama || printItem.BDB_TujuanAgenID || '-'));
+
                             return (
                                 <div
                                     key={lembar.no}
@@ -846,7 +867,7 @@ const MarketingBDB = () => {
                                             <div className="font-bold underline">{lembar.label}</div>
                                             <div>Tanggal Kirim : <b>{String(printItem.BDB_Tanggal || '').split('T')[0]}</b></div>
                                             <div>Cab. Pengirim : <b>{cabangAsal}</b></div>
-                                            <div>Cab. Tujuan : <b>{printItem.CabangTujuanNama || printItem.BDB_TujuanAgenID || '-'}</b></div>
+                                            <div>Cab. Tujuan : <b>{cabangTujuanFix}</b></div>
                                         </div>
                                     </div>
 
