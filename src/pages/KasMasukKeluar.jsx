@@ -907,7 +907,6 @@ const KasMasukKeluar = () => {
         });
     };
 
-
     const handlePrint = async (item) => {
         try {
             const token = localStorage.getItem('token');
@@ -944,8 +943,27 @@ const KasMasukKeluar = () => {
                 }
             };
 
-            if (item.cb_nojurnal && item.cb_nojurnal !== '-' && item.cb_nojurnal !== '') {
-                const jRes = await api.get(`/gl/jurnal/detail/${encodeURIComponent(item.cb_nojurnal)}${ptQuery}`, {
+            // 1. Cek nomor jurnal aktual di database bila pada item masih kosong / '-'
+            let noJurnal = String(item.cb_nojurnal || '').trim();
+            if ((!noJurnal || noJurnal === '-') && item.cb_id) {
+                try {
+                    const cbHeadRes = await api.get(`/gl/cashbank?no_trans=${encodeURIComponent(item.cb_id)}&limit=1`, {
+                        headers: { Authorization: `Bearer ${token}` }
+                    });
+                    const foundHead = (cbHeadRes.data?.data || []).find(
+                        r => String(r.cb_id).trim() === String(item.cb_id).trim()
+                    );
+                    if (foundHead?.cb_nojurnal && String(foundHead.cb_nojurnal).trim() !== '-') {
+                        noJurnal = String(foundHead.cb_nojurnal).trim();
+                    }
+                } catch {
+                    // abaikan, lanjut cek detail
+                }
+            }
+
+            if (noJurnal && noJurnal !== '-') {
+                // Ambil 100% dari jurnal yang tersimpan di database (gl_t_jurnald)
+                const jRes = await api.get(`/gl/jurnal/detail/${encodeURIComponent(noJurnal)}${ptQuery}`, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
 
@@ -956,11 +974,13 @@ const KasMasukKeluar = () => {
                     : jDetails.find(d => Number(d.tjurd_debet) > 0);
 
                 if (lawanRow) {
-                    lawanCode = lawanRow.tjurd_acccode || '';
+                    lawanCode = String(lawanRow.tjurd_acccode || '').trim();
                     lawanAgenId = lawanRow.tjurd_agenid || lawanAgenId;
-                    lawanName = (lawanRow.ca_name && lawanRow.ca_name !== '-')
+                    lawanName = (lawanRow.ca_name && lawanRow.ca_name !== '-' && lawanRow.ca_name !== lawanCode)
                         ? lawanRow.ca_name
-                        : await fetchNamaAkunCOA(lawanCode);
+                        : ((lawanRow.sakun_nama && lawanRow.sakun_nama !== '-' && lawanRow.sakun_nama !== lawanCode)
+                            ? lawanRow.sakun_nama
+                            : (await fetchNamaAkunCOA(lawanCode) || lawanCode));
                 }
 
                 const detailRows = item.cb_tipe === 'K'
@@ -968,10 +988,12 @@ const KasMasukKeluar = () => {
                     : jDetails.filter(d => Number(d.tjurd_kredit) > 0);
 
                 details = await Promise.all(detailRows.map(async (d) => {
-                    const accCode = d.tjurd_acccode || '';
-                    const namaAkun = (d.ca_name && d.ca_name !== '-')
+                    const accCode = String(d.tjurd_acccode || '').trim();
+                    const namaAkun = (d.ca_name && d.ca_name !== '-' && d.ca_name !== accCode)
                         ? d.ca_name
-                        : await fetchNamaAkunCOA(accCode);
+                        : ((d.sakun_nama && d.sakun_nama !== '-' && d.sakun_nama !== accCode)
+                            ? d.sakun_nama
+                            : (await fetchNamaAkunCOA(accCode) || accCode));
 
                     return {
                         code: accCode,
@@ -986,22 +1008,29 @@ const KasMasukKeluar = () => {
                     totalAmount = details.reduce((sum, d) => sum + Number(d.nominal), 0);
                 }
             } else {
+                // Ambil rincian item kas yang tersimpan di database (gl_t_cashbankdetil) tanpa hardcode akun
                 const cbRes = await api.get(`/gl/cashbank/detail?cb_id=${encodeURIComponent(item.cb_id)}`, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
                 const rawDetails = cbRes.data?.details || [];
+                const cbHeader = cbRes.data?.header || {};
+
                 if (rawDetails.length > 0) {
-                    details = rawDetails.map(d => ({
-                        code: d.item_owncaid || d.cbd_itemid,
-                        agenId: d.cbd_agenid || lawanAgenId || '1',
-                        nama: d.item_name || '',
-                        keterangan: d.cbd_ket || d.item_name || '',
-                        nominal: Number(d.cbd_quantity * d.cbd_hargasatuan) || 0
+                    details = await Promise.all(rawDetails.map(async (d) => {
+                        const accCode = String(d.item_owncaid || d.item_caid || d.cbd_itemid || '').trim();
+                        const namaAkun = d.ca_name || d.item_name || (await fetchNamaAkunCOA(accCode)) || d.cbd_ket || '';
+                        return {
+                            code: accCode,
+                            agenId: d.cbd_agenid || lawanAgenId,
+                            nama: namaAkun,
+                            keterangan: d.cbd_ket || d.item_name || '',
+                            nominal: Number(d.cbd_quantity * d.cbd_hargasatuan) || 0
+                        };
                     }));
                     totalAmount = details.reduce((sum, d) => sum + Number(d.nominal), 0);
-                    if (!lawanCode) lawanCode = 'A104010200';
-                    if (!lawanAgenId) lawanAgenId = rawDetails[0]?.cbd_agenid || '1';
-                    if (!lawanName) lawanName = 'UANG MUKA PERJALANAN DINAS';
+                    lawanCode = String(cbHeader.lawan_code || cbHeader.cb_acccode || '-').trim();
+                    lawanAgenId = cbHeader.cb_agenid || rawDetails[0]?.cbd_agenid || lawanAgenId;
+                    lawanName = cbHeader.lawan_name || (lawanCode !== '-' ? await fetchNamaAkunCOA(lawanCode) : '') || '-';
                 } else {
                     Swal.fire({
                         title: 'Data Belum Lengkap',
@@ -1017,7 +1046,9 @@ const KasMasukKeluar = () => {
             }
 
             setPrintData({
-                noTrans: (item.cb_nojurnal && item.cb_nojurnal !== '-') ? item.cb_nojurnal : item.cb_id,
+                noTrans: item.cb_tipe === 'T'
+                    ? ((noJurnal && noJurnal !== '-') ? noJurnal : item.cb_id)
+                    : item.cb_id,
                 tanggal: formatDate(item.cb_tanggal),
                 keterangan: item.cb_ket || '',
                 tipe: item.cb_tipe,
@@ -1679,7 +1710,7 @@ const KasMasukKeluar = () => {
                     <tbody>
                         {printData.tipe === 'T' ? (
                             <>
-                                {/* TERIMA KAS: BARIS ATAS = DEBET (ITEM / DROP KAS OPERASIONAL) */}
+                                {/* TERIMA KAS: BARIS ATAS = DEBET (ITEM / DROP KAS OPERASIONAL) - TIDAK BERUBAH */}
                                 {printData.details.map((d, i) => (
                                     <tr key={i} className="border-b border-slate-300">
                                         <td className="p-2 border-r border-slate-400">{d.code}</td>
@@ -1694,7 +1725,7 @@ const KasMasukKeluar = () => {
                                     </tr>
                                 ))}
 
-                                {/* TERIMA KAS: BARIS BAWAH = KREDIT (SUMBER DANA / BANK LAWAN) */}
+                                {/* TERIMA KAS: BARIS BAWAH = KREDIT (SUMBER DANA / BANK LAWAN) - TIDAK BERUBAH */}
                                 <tr className="border-b border-slate-300">
                                     <td className="p-2 border-r border-slate-400">{printData.lawanCode}</td>
                                     <td className="p-2 text-center border-r border-slate-400">{printData.lawanAgenId || '-'}</td>
@@ -1709,22 +1740,7 @@ const KasMasukKeluar = () => {
                             </>
                         ) : (
                             <>
-                                {/* KELUAR KAS: BARIS ATAS = DEBET (RINCIAN BIAYA / ITEM) */}
-                                {printData.details.map((d, i) => (
-                                    <tr key={i} className="border-b border-slate-300">
-                                        <td className="p-2 border-r border-slate-400">{d.code}</td>
-                                        <td className="p-2 text-center border-r border-slate-400">{d.agenId || '-'}</td>
-                                        <td className="p-2 border-r border-slate-400 font-bold uppercase">
-                                            {d.keterangan || d.nama || '-'}
-                                        </td>
-                                        <td className="p-2 text-right border-r border-slate-400">
-                                            {Number(d.nominal).toLocaleString('en-US', { minimumFractionDigits: 2 })}
-                                        </td>
-                                        <td className="p-2 text-right">0.00</td>
-                                    </tr>
-                                ))}
-
-                                {/* KELUAR KAS: BARIS BAWAH = KREDIT (AKUN BANK / SUMBER DANA) */}
+                                {/* KELUAR KAS: BARIS ATAS = KREDIT (AKUN BANK / SUMBER DANA) */}
                                 <tr className="border-b border-slate-300">
                                     <td className="p-2 border-r border-slate-400">{printData.lawanCode}</td>
                                     <td className="p-2 text-center border-r border-slate-400">{printData.lawanAgenId || '-'}</td>
@@ -1736,6 +1752,21 @@ const KasMasukKeluar = () => {
                                         {Number(printData.total).toLocaleString('en-US', { minimumFractionDigits: 2 })}
                                     </td>
                                 </tr>
+
+                                {/* KELUAR KAS: BARIS BAWAH = DEBET (UANG MUKA / RINCIAN BIAYA) */}
+                                {printData.details.map((d, i) => (
+                                    <tr key={i} className="border-b border-slate-300">
+                                        <td className="p-2 border-r border-slate-400">{d.code}</td>
+                                        <td className="p-2 text-center border-r border-slate-400">{d.agenId || '-'}</td>
+                                        <td className="p-2 border-r border-slate-400 font-bold uppercase">
+                                            {d.nama || d.keterangan || '-'}
+                                        </td>
+                                        <td className="p-2 text-right border-r border-slate-400">
+                                            {Number(d.nominal).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                        </td>
+                                        <td className="p-2 text-right">0.00</td>
+                                    </tr>
+                                ))}
                             </>
                         )}
                     </tbody>
@@ -1743,8 +1774,12 @@ const KasMasukKeluar = () => {
                     <tfoot>
                         <tr className="bg-slate-100 font-bold border-t-2 border-slate-500">
                             <td colSpan={3} className="p-2 text-right border-r border-slate-400">TOTAL</td>
-                            <td className="p-2 text-right border-r border-slate-400">{Number(printData.total).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-                            <td className="p-2 text-right">{Number(printData.total).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                            <td className="p-2 text-right border-r border-slate-400 font-mono">
+                                {Number(printData.totalDebet ?? printData.total ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </td>
+                            <td className="p-2 text-right font-mono">
+                                {Number(printData.totalKredit ?? printData.total ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </td>
                         </tr>
                     </tfoot>
                 </table>
