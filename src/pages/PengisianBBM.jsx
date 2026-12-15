@@ -48,9 +48,10 @@ const PengisianBBM = () => {
     // Modal Print States: 'bukti' | 'jurnal' | 'kaskeluar'
     const [printItem, setPrintItem] = useState(null);
     const [printType, setPrintType] = useState('bukti');
-    const [voucherPrintData, setVoucherPrintData] = useState(null);
     const [suratTugasList, setSuratTugasList] = useState([]);
     const [showStDropdown, setShowStDropdown] = useState(false);
+    const [paperSize, setPaperSize] = useState('A5'); // 'A5' | 'A4'
+    const [voucherPrintData, setVoucherPrintData] = useState(null);
 
     // Modal Entry/Edit States
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -388,6 +389,7 @@ const PengisianBBM = () => {
             const agen = getActiveAgen();
             const res = await api.post('/operasional/pengisian-bbm/posting', {
                 bbm_id: formData.bbm_id,
+                bbm_date: formData.bbm_date,
                 bbm_kendid: formData.bbm_kendid,
                 bbm_km: parseFloat(formData.bbm_km) || 0,
                 bbm_harga: parseFloat(formData.bbm_harga) || 0,
@@ -1191,14 +1193,14 @@ const PengisianBBM = () => {
                 document.body
             )}
 
-            {/* MODAL CETAK MODERN UKURAN A5 PORTRAIT (FONT DIPERBESAR & JELAS) */}
+            {/* MODAL CETAK MODERN UKURAN A5 / A4 PORTRAIT */}
             {printItem && ReactDOM.createPortal(
                 <div className="fixed inset-0 z-[999999] bg-slate-950/75 backdrop-blur-xs overflow-y-auto p-4 print:p-0 print:bg-white">
                     <style>{`
                         @media print {
                             @page {
-                                size: A5 portrait;
-                                margin: 5mm;
+                                size: ${paperSize === 'A4' ? 'A4 portrait' : 'A5 portrait'};
+                                margin: ${paperSize === 'A4' ? '10mm' : '5mm'};
                             }
                             body * {
                                 visibility: hidden !important;
@@ -1222,7 +1224,7 @@ const PengisianBBM = () => {
                     `}</style>
 
                     {/* Toolbar Preview (Sembunyi saat Print) */}
-                    <div className="w-full max-w-[148mm] mx-auto bg-white/95 rounded-xl px-4 py-2.5 mb-3 flex items-center justify-between shadow-lg border border-slate-200 print:hidden">
+                    <div className={`w-full ${paperSize === 'A4' ? 'max-w-[210mm]' : 'max-w-[148mm]'} mx-auto bg-white/95 rounded-xl px-4 py-2.5 mb-3 flex items-center justify-between shadow-lg border border-slate-200 print:hidden transition-all`}>
                         <button
                             type="button"
                             onClick={() => { setPrintItem(null); setVoucherPrintData(null); }}
@@ -1231,22 +1233,48 @@ const PengisianBBM = () => {
                             ← Tutup
                         </button>
                         <div className="text-center">
-                            <span className="text-[10px] font-bold text-slate-400 uppercase block">Format Kertas A5 Portrait</span>
+                            <span className="text-[10px] font-bold text-slate-400 uppercase block">
+                                Format Kertas {paperSize} Portrait
+                            </span>
                             <span className="font-mono font-black text-xs text-indigo-900 uppercase">
                                 {printType === 'jurnal' ? 'Voucher Pengeluaran Kas' : printType === 'kaskeluar' ? 'Tanda Bukti Kas Keluar' : 'Bukti Pengisian BBM'}
                             </span>
                         </div>
-                        <button
-                            type="button"
-                            onClick={() => window.print()}
-                            className="px-4 py-1.5 bg-indigo-900 hover:bg-indigo-800 text-white font-bold rounded-lg text-xs flex items-center gap-1.5 shadow cursor-pointer"
-                        >
-                            <Printer size={14} /> Cetak A5
-                        </button>
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setPaperSize('A5');
+                                    setTimeout(() => window.print(), 80);
+                                }}
+                                className={`px-3.5 py-1.5 font-bold rounded-lg text-xs flex items-center gap-1.5 shadow cursor-pointer transition ${paperSize === 'A5'
+                                    ? 'bg-indigo-900 hover:bg-indigo-800 text-white'
+                                    : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200'
+                                    }`}
+                            >
+                                <Printer size={14} /> Cetak A5
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setPaperSize('A4');
+                                    setTimeout(() => window.print(), 80);
+                                }}
+                                className={`px-3.5 py-1.5 font-bold rounded-lg text-xs flex items-center gap-1.5 shadow cursor-pointer transition ${paperSize === 'A4'
+                                    ? 'bg-sky-600 hover:bg-sky-700 text-white'
+                                    : 'bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200'
+                                    }`}
+                            >
+                                <Printer size={14} /> Cetak A4
+                            </button>
+                        </div>
                     </div>
 
-                    {/* KONTAINER UTAMA A5 PORTRAIT (148mm) */}
-                    <div id="bbm-print-area" className="w-full max-w-[148mm] mx-auto">
+                    {/* KONTAINER UTAMA A5 (148mm) / A4 (210mm) PORTRAIT */}
+                    <div
+                        id="bbm-print-area"
+                        className={`w-full ${paperSize === 'A4' ? 'max-w-[210mm]' : 'max-w-[148mm]'} mx-auto transition-all`}
+                    >
                         {/* FORMAT 1: VOUCHER PENGELUARAN KAS / JURNAL (A5 PORTRAIT - LARGE FONT) */}
                         {printType === 'jurnal' && voucherPrintData && (() => {
                             const cb = voucherPrintData.cashbank || {};
