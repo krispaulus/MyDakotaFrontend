@@ -631,21 +631,33 @@ const Jurnal = () => {
             render: (item) => <span className="font-mono font-bold text-emerald-600">Rp {(item.total_amount || 0).toLocaleString('en-US')}</span>
         },
         {
-            header: 'PRINT',
-            accessor: 'print_action',
+            header: 'ACTION',
+            accessor: 'tjurh_no',
             render: (item) => (
-                <div className="flex items-center justify-center gap-1">
+                <div className="flex items-center justify-center gap-1.5">
                     <button
-                        onClick={() => handlePrint(item, 'A4')}
-                        className="px-2 py-1 bg-sky-50 text-sky-600 border border-sky-200 rounded-md hover:bg-sky-100 transition cursor-pointer font-bold text-[10px] flex items-center gap-1"
+                        type="button"
+                        onClick={() => handlePrint(item)}
+                        className="p-1.5 bg-sky-50 text-sky-600 border border-sky-200 rounded-md hover:bg-sky-100 transition cursor-pointer"
+                        title="Cetak Jurnal"
                     >
-                        <Printer size={12} /> A4
+                        <Printer size={13} />
                     </button>
                     <button
-                        onClick={() => handlePrint(item, 'Letter')}
-                        className="px-2 py-1 bg-indigo-50 text-indigo-600 border border-indigo-200 rounded-md hover:bg-indigo-100 transition cursor-pointer font-bold text-[10px] flex items-center gap-1"
+                        type="button"
+                        onClick={() => handleEdit(item)}
+                        className="p-1.5 bg-blue-50 text-blue-600 border border-blue-200 rounded-md hover:bg-blue-100 transition cursor-pointer"
+                        title="Edit Jurnal"
                     >
-                        <Printer size={12} /> Letter
+                        <Edit size={13} />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => handleDelete(item)}
+                        className="p-1.5 bg-rose-50 text-rose-600 border border-rose-200 rounded-md hover:bg-rose-100 transition cursor-pointer"
+                        title="Batalkan / Hapus Jurnal"
+                    >
+                        <Trash2 size={13} />
                     </button>
                 </div>
             )
@@ -1065,7 +1077,7 @@ const Jurnal = () => {
     ) : null;
 
     // Print Voucher Handler
-    const handlePrint = async (item) => {
+    const handlePrint = async (item, paperFormat = 'A4') => {
         try {
             const token = localStorage.getItem('token');
             const ptId = localStorage.getItem('pt_id') || localStorage.getItem('selected_pt') || 'C';
@@ -1075,6 +1087,7 @@ const Jurnal = () => {
             });
 
             const jDetails = res.data?.details || [];
+            const agenInfo = res.data?.agen_info || {};
 
             if (jDetails.length === 0) {
                 Swal.fire({
@@ -1090,14 +1103,13 @@ const Jurnal = () => {
             }
 
             const creditRows = jDetails.filter(d => Number(d.tjurd_kredit) > 0);
-            const debitRows = jDetails.filter(d => Number(d.tjurd_debet) > 0);
-
             const mainCredit = creditRows[0] || {};
             const lawanCode = mainCredit.tjurd_acccode || '-';
             const lawanName = mainCredit.sakun_nama || mainCredit.ca_name || '-';
 
             const allRows = jDetails.map(d => ({
                 code: d.tjurd_acccode,
+                cc: d.tjurd_agenid || '1',
                 nama: d.sakun_nama || d.ca_name || d.tjurd_acccode,
                 keterangan: d.tjurd_keterangan || item.tjurh_keterangan,
                 debet: Number(d.tjurd_debet) || 0,
@@ -1107,7 +1119,18 @@ const Jurnal = () => {
             const totalDebetPrint = allRows.reduce((sum, r) => sum + r.debet, 0);
             const totalKreditPrint = allRows.reduce((sum, r) => sum + r.kredit, 0);
 
+            // Fallback alamat cabang dari cabangList jika agen_info dari backend kosong
+            const matchedCabang = cabangList.find(c =>
+                String(c.agen_nama || c.AgenNama || '').trim().toUpperCase() === String(item.agen_nama || '').trim().toUpperCase()
+            ) || {};
+
             setPrintData({
+                paperFormat,
+                ptNama: agenInfo.pt_nama || '',
+                agenNama: agenInfo.agen_nama || item.agen_nama || '',
+                agenAlamat: agenInfo.agen_alamat || matchedCabang.agen_alamat || matchedCabang.AgenAlamat || '',
+                agenKota: agenInfo.agen_kota || matchedCabang.agen_kota || matchedCabang.AgenKota || '',
+                agenPhone: agenInfo.agen_phone || matchedCabang.agen_phone1 || matchedCabang.agen_telp || '',
                 noTrans: item.tjurh_no,
                 tanggal: formatDate(item.tjurh_tanggal),
                 keterangan: item.tjurh_keterangan,
@@ -1237,8 +1260,6 @@ const Jurnal = () => {
                 loading={loading}
                 isDarkMode={isDarkMode}
                 onAdd={handleAdd}
-                onEdit={handleEdit}
-                onDelete={handleDelete}
                 onFilter={() => setShowFilter(prev => !prev)}
             />
 
@@ -1246,33 +1267,92 @@ const Jurnal = () => {
 
             {/* MODAL PRINT VOUCHER */}
             {isPrintOpen && printData && ReactDOM.createPortal(
-                <div className="fixed inset-0 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs transition-opacity" style={{ zIndex: 999999 }}>
-                    <div className="w-full max-w-4xl bg-white text-slate-800 rounded-2xl shadow-2xl overflow-hidden p-8 space-y-6">
-                        <div className="flex items-center justify-between border-b pb-3 border-slate-200">
+                <div className="fixed inset-0 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs transition-opacity print:p-0 print:bg-white" style={{ zIndex: 999999 }}>
+                    <style>{`
+                        @media print {
+                            @page {
+                                size: ${printData.paperFormat === 'Letter' ? 'letter portrait' : 'A4 portrait'};
+                                margin: 10mm;
+                            }
+                            body * {
+                                visibility: hidden !important;
+                            }
+                            #jurnal-print-area, #jurnal-print-area * {
+                                visibility: visible !important;
+                            }
+                            #jurnal-print-area {
+                                position: fixed !important;
+                                left: 0 !important;
+                                top: 0 !important;
+                                width: 100% !important;
+                                max-width: 100% !important;
+                                border: none !important;
+                                padding: 0 !important;
+                            }
+                        }
+                    `}</style>
+
+                    <div className="w-full max-w-4xl bg-white text-slate-800 rounded-2xl shadow-2xl overflow-hidden p-8 space-y-6 print:p-0 print:shadow-none print:rounded-none">
+                        <div className="flex items-center justify-between border-b pb-3 border-slate-200 print:hidden">
                             <button
                                 type="button"
                                 onClick={() => setIsPrintOpen(false)}
-                                className="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg transition text-xs"
+                                className="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg transition text-xs cursor-pointer"
                             >
                                 ← Tutup
                             </button>
-                            <button
-                                type="button"
-                                onClick={() => window.print()}
-                                className="px-5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-lg shadow transition text-xs flex items-center gap-1.5"
-                            >
-                                <Printer size={14} /> Print Voucher
-                            </button>
+                            <span className="text-[11px] font-bold uppercase text-slate-500">
+                                Format Kertas: {printData.paperFormat || 'A4'} Portrait
+                            </span>
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setPrintData(prev => ({ ...prev, paperFormat: 'A4' }));
+                                        setTimeout(() => window.print(), 80);
+                                    }}
+                                    className={`px-4 py-1.5 font-bold rounded-lg shadow transition text-xs flex items-center gap-1.5 cursor-pointer ${(printData.paperFormat || 'A4') === 'A4'
+                                            ? 'bg-sky-600 hover:bg-sky-700 text-white'
+                                            : 'bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200'
+                                        }`}
+                                >
+                                    <Printer size={14} /> Cetak A4
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setPrintData(prev => ({ ...prev, paperFormat: 'Letter' }));
+                                        setTimeout(() => window.print(), 80);
+                                    }}
+                                    className={`px-4 py-1.5 font-bold rounded-lg shadow transition text-xs flex items-center gap-1.5 cursor-pointer ${printData.paperFormat === 'Letter'
+                                            ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                                            : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200'
+                                        }`}
+                                >
+                                    <Printer size={14} /> Cetak Letter
+                                </button>
+                            </div>
                         </div>
 
                         {/* Layout Voucher */}
-                        <div className="border border-slate-300 rounded-xl p-8 space-y-6 bg-white text-xs">
+                        <div id="jurnal-print-area" className="border border-slate-300 rounded-xl p-8 space-y-6 bg-white text-xs">
                             <div className="flex justify-between items-start">
-                                <div>
-                                    <div className="font-black text-sm tracking-wider text-slate-900">DAKOTA LOGISTIK INDONESIA</div>
-                                    <div className="text-slate-600">Jl. Wibawa Mukti II No. 8 Jatiasih, Bekasi</div>
-                                    <div className="text-slate-600">BEKASI KOTA</div>
-                                    <div className="text-slate-600">(021) 8603278 / (021) 86608589</div>
+                                <div className="space-y-0.5">
+                                    {printData.ptNama && (
+                                        <div className="font-black text-sm tracking-wider text-slate-900 uppercase">{printData.ptNama}</div>
+                                    )}
+                                    {printData.agenNama && (
+                                        <div className="font-black text-xs text-slate-800 uppercase">{printData.agenNama}</div>
+                                    )}
+                                    {printData.agenAlamat && (
+                                        <div className="text-slate-600">{printData.agenAlamat}</div>
+                                    )}
+                                    {printData.agenKota && (
+                                        <div className="text-slate-600 uppercase">{printData.agenKota}</div>
+                                    )}
+                                    {printData.agenPhone && (
+                                        <div className="text-slate-600">{printData.agenPhone}</div>
+                                    )}
                                 </div>
                                 <div className="flex flex-col items-end">
                                     <img
@@ -1317,7 +1397,7 @@ const Jurnal = () => {
                                     {(printData.allRows || []).map((r, i) => (
                                         <tr key={i}>
                                             <td className="p-2 border border-slate-400 font-mono">{r.code}</td>
-                                            <td className="p-2 border border-slate-400 text-center">1</td>
+                                            <td className="p-2 border border-slate-400 text-center">{r.cc}</td>
                                             <td className="p-2 border border-slate-400 font-bold">{r.nama} : {r.keterangan}</td>
                                             <td className="p-2 border border-slate-400 text-right font-mono">
                                                 {r.debet.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -1339,7 +1419,6 @@ const Jurnal = () => {
                                         </td>
                                     </tr>
                                 </tfoot>
-
                             </table>
 
                             {/* Tanda Tangan */}

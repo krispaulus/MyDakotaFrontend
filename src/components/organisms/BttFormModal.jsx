@@ -51,14 +51,20 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
     const userRole = (localStorage.getItem('role_akses') || '').toUpperCase();
     const isSupervisor = userRole === 'SUPERVISOR' || userRole === 'MANAGER' || userRole === 'SUPERADMIN' || userRole === 'S';
 
-    const [canEditHarga, setCanEditHarga] = useState(false);
-    const [invoiceLockInfo, setInvoiceLockInfo] = useState({ isInvoiced: false, invoiceId: '', noKw: '' });
+    const [canEditHarga, setCanEditHarga] = useState(true);
+    const [invoiceLockInfo, setInvoiceLockInfo] = useState({
+        isInvoiced: false,
+        isFinance: false,
+        isLockedAll: false,
+        invoiceId: '',
+        noKw: ''
+    });
 
     useEffect(() => {
         if (!isOpen) return;
         if (!isEditMode) {
             setCanEditHarga(true);
-            setInvoiceLockInfo({ isInvoiced: false, invoiceId: '', noKw: '' });
+            setInvoiceLockInfo({ isInvoiced: false, isFinance: false, isLockedAll: false, invoiceId: '', noKw: '' });
             return;
         }
         const token = localStorage.getItem('token');
@@ -68,22 +74,27 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
         })
             .then(res => {
                 const isInv = Boolean(res.data?.is_invoiced);
+                const isFin = Boolean(res.data?.is_finance || res.data?.can_edit_harga);
                 const invNo = res.data?.no_kw || res.data?.invoice_id || '';
-                setCanEditHarga(Boolean(res.data?.can_edit_harga));
+                const lockedAll = isInv && !isFin;
+
+                setCanEditHarga(!lockedAll);
                 setInvoiceLockInfo({
                     isInvoiced: isInv,
+                    isFinance: isFin,
+                    isLockedAll: lockedAll,
                     invoiceId: res.data?.invoice_id || '',
                     noKw: invNo
                 });
 
-                if (isInv) {
+                if (lockedAll) {
                     Swal.fire({
                         icon: 'warning',
-                        title: 'BTT INI SUDAH DIBUAT INVOICE',
+                        title: 'BTT INI SUDAH MASUK INVOICE',
                         html: `
                             <div class="text-sm text-slate-700 space-y-2">
                                 <p class="font-bold text-rose-600">BTT <b>${currentBttId}</b> sudah terdaftar pada Invoice <b>${invNo}</b>.</p>
-                                <p class="text-xs text-slate-600">BTT tidak dapat direvisi selama masih terikat di Invoice. Keluarkan BTT terlebih dahulu dari menu <b>Edit Invoice</b> sebelum melakukan perubahan.</p>
+                                <p class="text-xs text-slate-600">Semua data pada BTT ini terkunci dan tidak dapat diedit kecuali oleh <b>Tim Finance</b>.</p>
                             </div>
                         `,
                         confirmButtonColor: '#004b84',
@@ -92,7 +103,10 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
                     });
                 }
             })
-            .catch(() => setCanEditHarga(false));
+            .catch(() => {
+                setCanEditHarga(true);
+                setInvoiceLockInfo({ isInvoiced: false, isFinance: false, isLockedAll: false, invoiceId: '', noKw: '' });
+            });
     }, [isOpen, isEditMode, initialData]);
 
     // Inisialisasi Data Form BTT
@@ -481,11 +495,11 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
     };
 
     const handleHitungTarif = async () => {
-        if (isEditMode && invoiceLockInfo.isInvoiced) {
+        if (isEditMode && invoiceLockInfo.isLockedAll) {
             Swal.fire({
                 icon: 'warning',
-                title: 'BTT INI SUDAH DIBUAT INVOICE',
-                text: `BTT ini sudah masuk ke Invoice (${invoiceLockInfo.noKw}). Keluarkan terlebih dahulu dari Invoice baru bisa direvisi!`,
+                title: 'BTT INI SUDAH MASUK INVOICE',
+                text: `BTT ini sudah masuk ke Invoice (${invoiceLockInfo.noKw}). Semua data terkunci kecuali untuk Tim Finance!`,
                 confirmButtonColor: '#004b84',
                 customClass: { container: 'z-[999999]' }
             });
@@ -766,11 +780,11 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if (isEditMode && invoiceLockInfo.isInvoiced) {
+        if (isEditMode && invoiceLockInfo.isLockedAll) {
             Swal.fire({
                 icon: 'warning',
-                title: 'BTT INI SUDAH DIBUAT INVOICE',
-                text: `BTT ini sudah masuk ke Invoice (${invoiceLockInfo.noKw}). Keluarkan terlebih dahulu dari Invoice baru bisa direvisi!`,
+                title: 'BTT INI SUDAH MASUK INVOICE',
+                text: `BTT ini sudah masuk ke Invoice (${invoiceLockInfo.noKw}). Semua data terkunci kecuali untuk Tim Finance!`,
                 confirmButtonColor: '#004b84',
                 customClass: { container: 'z-[999999]' }
             });
@@ -1224,1071 +1238,1078 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
                 </div>
 
                 {isEditMode && invoiceLockInfo.isInvoiced && (
-                    <div className="px-6 py-2.5 bg-rose-50 border-b border-rose-200 text-rose-700 flex items-center justify-between text-xs font-bold">
+                    <div className={`px-6 py-2.5 border-b flex items-center justify-between text-xs font-bold ${invoiceLockInfo.isLockedAll
+                        ? 'bg-rose-50 border-rose-200 text-rose-700'
+                        : 'bg-amber-50 border-amber-200 text-amber-800'
+                        }`}>
                         <span>
-                            ⚠️ BTT INI SUDAH DIBUAT INVOICE ({invoiceLockInfo.noKw}) — Keluarkan BTT dari Invoice terlebih dahulu untuk melakukan revisi!
+                            {invoiceLockInfo.isLockedAll
+                                ? `🔒 BTT INI SUDAH MASUK INVOICE (${invoiceLockInfo.noKw}) — Semua data terkunci dan hanya dapat diubah oleh Tim Finance.`
+                                : `🔓 BTT INI SUDAH MASUK INVOICE (${invoiceLockInfo.noKw}) — Mode Khusus Tim Finance aktif (dapat merevisi data & harga).`}
                         </span>
                     </div>
                 )}
 
                 {/* 🎯 2. BODY KONTEN FORM */}
                 <div className="p-6 overflow-y-auto space-y-5 text-xs text-slate-800">
+                    <fieldset disabled={isEditMode && invoiceLockInfo.isLockedAll} className="space-y-5 disabled:opacity-75">
+                        {/* CARD 1: PENGIRIM, PENERIMA & TANGGAL PENGIRIMAN */}
+                        <div className="p-5 bg-white border border-slate-200 rounded-xl shadow-2xs space-y-4">
 
-                    {/* CARD 1: PENGIRIM, PENERIMA & TANGGAL PENGIRIMAN */}
-                    <div className="p-5 bg-white border border-slate-200 rounded-xl shadow-2xs space-y-4">
-
-                        {/* Baris Tanggal Pengiriman */}
-                        <div className="flex flex-wrap items-center gap-3 pb-3 border-b border-slate-100">
-                            <label className="text-[11px] font-bold text-red-600 tracking-tight uppercase">
-                                * TANGGAL PENGIRIMAN :
-                            </label>
-                            <input
-                                type="date"
-                                name="bttt_tanggal"
-                                value={formData.bttt_tanggal}
-                                onChange={handleChange}
-                                min={isEditMode ? undefined : minDate}
-                                max={isEditMode ? undefined : maxDate}
-                                className="p-1.5 border border-slate-300 rounded-lg font-bold outline-none text-xs shadow-2xs text-sky-800 bg-white focus:border-sky-500"
-                            />
-                            {isEditMode ? (
-                                <span className="text-[11px] text-amber-700 font-semibold italic">
-                                    (Mode Edit: Jika tidak diubah, tanggal tetap sesuai tanggal pembuatan BTT)
-                                </span>
-                            ) : isLayananPaket ? (
-                                <span className="text-[11px] text-emerald-700 font-semibold italic">
-                                    (Layanan Paket: bisa pilih H-1 kemarin atau hari ini)
-                                </span>
-                            ) : (
-                                <span className="text-[11px] text-amber-700 font-semibold italic">
-                                    (Layanan Carter: hanya bisa memilih tanggal hari ini)
-                                </span>
-                            )}
-                        </div>
-
-                        {/* Grid Informasi Pengirim vs Penerima */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-                            {/* KOLOM KIRI: INFORMASI PENGIRIM */}
-                            <div className="space-y-3">
-                                <div className="text-center font-bold text-slate-700 text-xs tracking-wider uppercase pb-1 border-b border-slate-200">
-                                    INFORMASI PENGIRIM BARANG
-                                </div>
-
-                                <div className="grid grid-cols-2 gap-3">
-                                    {/* Pelanggan Autocomplete */}
-                                    <div className="relative">
-                                        <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">CUSTOMER :</label>
-                                        <input
-                                            type="text"
-                                            className="w-full p-2 border border-slate-300 rounded-lg font-bold uppercase text-slate-800 bg-white outline-none focus:border-sky-500"
-                                            value={keywordCustomer}
-                                            onFocus={() => {
-                                                const token = localStorage.getItem('token');
-                                                const activeAgen = localStorage.getItem('active_agen_id') || localStorage.getItem('active_agen_nama') || '';
-                                                api.get(`/btt/search-customer?search=${encodeURIComponent(keywordCustomer === 'UMUM' ? '' : keywordCustomer)}&agen_id=${encodeURIComponent(activeAgen)}`, {
-                                                    headers: { Authorization: `Bearer ${token}` }
-                                                }).then(res => {
-                                                    if (res.data?.status === 'success') setRekomendasiCustomer(res.data.data || []);
-                                                });
-                                            }}
-                                            onChange={(e) => {
-                                                const val = e.target.value;
-                                                setKeywordCustomer(val);
-                                            }}
-                                            placeholder="Cari Pelanggan..."
-                                        />
-                                        {Array.isArray(rekomendasiCustomer) && rekomendasiCustomer.length > 0 && (
-                                            <div className="absolute top-[58px] left-0 w-full bg-white border border-sky-400 rounded-lg shadow-xl z-50 max-h-40 overflow-y-auto text-xs">
-                                                {rekomendasiCustomer.map((cust, idx) => (
-                                                    <div
-                                                        key={idx}
-                                                        className="p-2 hover:bg-sky-50 cursor-pointer border-b last:border-b-0 font-bold text-slate-800"
-                                                        onClick={() => {
-                                                            const namaTerpilih = cust.cust_name ? cust.cust_name.toUpperCase() : '';
-                                                            setIsCustomerSelected(true);
-                                                            if (namaTerpilih === 'UMUM' || namaTerpilih === '') {
-                                                                setKeywordCustomer('UMUM');
-                                                                setFormData(prev => ({ ...prev, bttt_asalname: 'UMUM' }));
-                                                                pemicuGenerateID();
-                                                            } else {
-                                                                const fixName = cust.cust_name || cust.cust_nama || "";
-                                                                const fixAlamat = cust.cust_alamat1 || cust.CustAlamat1 || "";
-                                                                const fixKota = cust.cust_kotaid || cust.CustKotaID || "";
-                                                                const fixTelp = cust.cust_telp1 || cust.CustTelp1 || "";
-                                                                const fixTelp2 = cust.cust_telp2 || cust.CustTelp2 || "";
-
-                                                                setKeywordCustomer(fixName);
-                                                                setEmailError('');
-                                                                setFormData(prev => {
-                                                                    const pengirimSaatIni = (prev.bttt_asalname || '').trim().toUpperCase();
-                                                                    const custLama = (initialData?.customer_nama || '').trim().toUpperCase();
-                                                                    const bolehGantiPengirim = !isEditMode || pengirimSaatIni === '' || pengirimSaatIni === 'UMUM' || pengirimSaatIni === custLama;
-                                                                    const namaPengirimFinal = bolehGantiPengirim ? fixName.toUpperCase() : prev.bttt_asalname;
-
-                                                                    return {
-                                                                        ...prev,
-                                                                        bttt_asalname: namaPengirimFinal,
-                                                                        bttt_asalcustid: String(cust.cust_id || '').trim(),
-                                                                        bttt_asalalamat: fixAlamat ? fixAlamat.toUpperCase() : prev.bttt_asalalamat,
-                                                                        bttt_asalkota: fixKota ? fixKota.toUpperCase() : prev.bttt_asalkota,
-                                                                        bttt_asaltelp: fixTelp || prev.bttt_asaltelp,
-                                                                        bttt_asaltelp2: fixTelp2 || prev.bttt_asaltelp2,
-                                                                        bttt_asalemail: '', // Dikosongkan agar tidak error validasi multi-email CC
-                                                                        bttt_up: namaPengirimFinal
-                                                                    };
-                                                                });
-                                                            }
-                                                            setRekomendasiCustomer([]);
-                                                        }}
-                                                    >
-                                                        🏢 {cust.cust_name} <span className="text-red-600 font-mono">[{cust.cust_id}]</span>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Cust ID */}
-                                    <div>
-                                        <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">CUST ID :</label>
-                                        <input
-                                            type="text"
-                                            readOnly
-                                            className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-mono font-bold text-red-600 cursor-not-allowed outline-none"
-                                            value={formData.bttt_asalcustid}
-                                            placeholder="Generate ID..."
-                                        />
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">NAMA PENGIRIM / UP :</label>
-                                    <input
-                                        type="text"
-                                        className={`w-full p-2 border rounded-lg font-bold uppercase text-slate-800 ${formErrors.bttt_up ? 'border-rose-500 bg-rose-50/50' : 'border-slate-300'
-                                            }`}
-                                        value={formData.bttt_asalname || formData.bttt_up || ""}
-                                        onChange={(e) => {
-                                            const val = e.target.value.toUpperCase();
-                                            setFormData(prev => ({ ...prev, bttt_asalname: val, bttt_up: val }));
-                                            if (formErrors.bttt_up) setFormErrors(prev => ({ ...prev, bttt_up: false }));
-                                        }}
-                                    />
-                                </div>
-
-                                <div>
-                                    <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">ALAMAT LENGKAP PENGIRIM :</label>
-                                    <textarea
-                                        name="bttt_asalalamat"
-                                        value={formData.bttt_asalalamat || ""}
-                                        onChange={handleChange}
-                                        className="w-full p-2 border border-slate-300 rounded-lg uppercase text-slate-800 bg-white outline-none focus:border-sky-500 text-xs"
-                                        rows="2"
-                                        placeholder="Alamat gudang/kantor pengirim..."
-                                    />
-                                </div>
-
-                                <div className="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">KOTA ASAL :</label>
-                                        <input
-                                            type="text"
-                                            name="bttt_asalkota"
-                                            value={formData.bttt_asalkota || ""}
-                                            onChange={handleChange}
-                                            className="w-full p-2 border border-slate-300 rounded-lg font-bold uppercase text-slate-800 bg-white outline-none focus:border-sky-500"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">TELEPON PENGIRIM :</label>
-                                        <input
-                                            type="text"
-                                            name="bttt_asaltelp"
-                                            value={formData.bttt_asaltelp || ""}
-                                            onChange={handleChange}
-                                            className="w-full p-2 border border-slate-300 rounded-lg font-semibold text-slate-800 bg-white outline-none focus:border-sky-500"
-                                            placeholder="08xxxxxxxxxx"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">TELEPON 2 :</label>
-                                        <input
-                                            type="text"
-                                            name="bttt_asaltelp2"
-                                            value={formData.bttt_asaltelp2 || ""}
-                                            onChange={handleChange}
-                                            className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 bg-white outline-none focus:border-sky-500"
-                                            placeholder="Opsional"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">EMAIL PENGIRIM :</label>
-                                        <input
-                                            type="email"
-                                            name="bttt_asalemail"
-                                            value={formData.bttt_asalemail || ''}
-                                            onChange={handleChange}
-                                            placeholder="pengirim@email.com"
-                                            className={`w-full px-3 py-2 border rounded-lg text-sm transition-colors ${emailError ? 'border-red-500 bg-red-50 focus:ring-red-500' : 'border-gray-300 focus:ring-indigo-500'
-                                                }`}
-                                        />
-                                        {emailError && (
-                                            <p className="text-red-500 text-xs mt-1 font-semibold">{emailError}</p>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* KOLOM KANAN: INFORMASI PENERIMA */}
-                            <div className="space-y-3">
-                                <div className="text-center font-bold text-slate-700 text-xs tracking-wider uppercase pb-1 border-b border-slate-200">
-                                    INFORMASI PENERIMA BARANG
-                                </div>
-
-                                <div className="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">PENERIMA :</label>
-                                        <input
-                                            type="text"
-                                            name="bttt_tujuannama"
-                                            value={formData.bttt_tujuannama}
-                                            onChange={handleChange}
-                                            className="w-full p-2 border border-slate-300 rounded-lg font-bold uppercase text-slate-800 bg-white outline-none focus:border-sky-500"
-                                            placeholder="Nama Perusahaan/Toko..."
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">UP / NAMA :</label>
-                                        <input
-                                            type="text"
-                                            name="bttt_up_penerima"
-                                            value={formData.bttt_up_penerima}
-                                            onChange={handleChange}
-                                            className="w-full p-2 border border-slate-300 rounded-lg font-bold uppercase text-slate-800 bg-white outline-none focus:border-sky-500"
-                                            placeholder="Nama Penerima..."
-                                        />
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">EMAIL PENERIMA :</label>
-                                    <input
-                                        type="email"
-                                        name="bttt_tujuanemail"
-                                        value={formData.bttt_tujuanemail || ''}
-                                        onChange={handleChange}
-                                        placeholder="penerima@email.com"
-                                        className={`w-full px-3 py-2 border rounded-lg text-sm transition-colors ${emailPenerimaError ? 'border-red-500 bg-red-50 focus:ring-red-500' : 'border-gray-300 focus:ring-indigo-500'
-                                            }`}
-                                    />
-                                    {emailPenerimaError && (
-                                        <p className="text-red-500 text-xs mt-1 font-semibold">{emailPenerimaError}</p>
-                                    )}
-                                </div>
-
-                                <div>
-                                    <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">* ALAMAT LENGKAP PENERIMA :</label>
-                                    <textarea
-                                        name="bttt_tujuanalamat"
-                                        value={formData.bttt_tujuanalamat || ""}
-                                        onChange={handleChange}
-                                        className="w-full p-2 border border-slate-300 rounded-lg uppercase text-slate-800 bg-white outline-none focus:border-sky-500 text-xs"
-                                        rows="2"
-                                        placeholder="Nama Jalan, Blok, No Rumah, RT/RW..."
-                                    />
-                                </div>
-
-                                <div className="grid grid-cols-3 gap-3">
-                                    <div>
-                                        <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">TELEPON 1 :</label>
-                                        <input
-                                            type="text"
-                                            inputMode="numeric"
-                                            name="bttt_tujuantelp"
-                                            value={formData.bttt_tujuantelp || ''}
-                                            onChange={handleChange}
-                                            placeholder="08xxxxxxxxxx"
-                                            maxLength={15}
-                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-indigo-500"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">TELEPON 2 :</label>
-                                        <input
-                                            type="text"
-                                            name="bttt_tujuantelp2"
-                                            value={formData.bttt_tujuantelp2 || ""}
-                                            onChange={handleChange}
-                                            className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 bg-white outline-none focus:border-sky-500"
-                                            placeholder="Opsional"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">TELEPON 3 :</label>
-                                        <input
-                                            type="text"
-                                            name="bttt_tujuantelp3"
-                                            value={formData.bttt_tujuantelp3 || ""}
-                                            onChange={handleChange}
-                                            className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 bg-white outline-none focus:border-sky-500"
-                                            placeholder="Opsional"
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* CARD 2: TUJUAN AREA KIRIM */}
-                    <div className="p-5 bg-white border border-slate-200 rounded-xl shadow-2xs space-y-4">
-                        <div className="text-center font-bold text-[#004b84] text-xs tracking-wider uppercase pb-1 border-b border-slate-200">
-                            INFORMASI TUJUAN AREA KIRIM
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 relative">
-                            {/* Kecamatan Utama */}
-                            <div className="relative">
-                                <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">KECAMATAN :</label>
+                            {/* Baris Tanggal Pengiriman */}
+                            <div className="flex flex-wrap items-center gap-3 pb-3 border-b border-slate-100">
+                                <label className="text-[11px] font-bold text-red-600 tracking-tight uppercase">
+                                    * TANGGAL PENGIRIMAN :
+                                </label>
                                 <input
-                                    type="text"
-                                    className="w-full p-2 border border-slate-300 rounded-lg font-bold text-slate-800 bg-white outline-none focus:border-sky-500 uppercase"
-                                    placeholder="Ketik kecamatan..."
-                                    value={formData.bttt_tujuankecamatan || ''}
-                                    onChange={(e) => handleLiveSearchGeo('bttt_tujuankecamatan', e.target.value)}
-                                    onFocus={() => setFocusedField('bttt_tujuankecamatan')}
+                                    type="date"
+                                    name="bttt_tanggal"
+                                    value={formData.bttt_tanggal}
+                                    onChange={handleChange}
+                                    min={isEditMode ? undefined : minDate}
+                                    max={isEditMode ? undefined : maxDate}
+                                    className="p-1.5 border border-slate-300 rounded-lg font-bold outline-none text-xs shadow-2xs text-sky-800 bg-white focus:border-sky-500"
                                 />
-                                {focusedField === 'bttt_tujuankecamatan' && Array.isArray(geoSuggestions) && geoSuggestions.length > 0 && <RenderDropdownMelayang />}
-                            </div>
-
-                            {/* Provinsi */}
-                            <div>
-                                <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">PROVINSI :</label>
-                                <input
-                                    type="text"
-                                    readOnly
-                                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold text-slate-700 cursor-not-allowed outline-none"
-                                    placeholder="Otomatis..."
-                                    value={formData.bttt_tujuanpropinsi || ''}
-                                />
-                            </div>
-
-                            {/* Kota / Kabupaten */}
-                            <div>
-                                <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">KOTA / KABUPATEN :</label>
-                                <input
-                                    type="text"
-                                    readOnly
-                                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold text-slate-700 cursor-not-allowed outline-none"
-                                    placeholder="Otomatis..."
-                                    value={formData.bttt_tujuankota || ''}
-                                />
-                            </div>
-
-                            {/* Kelurahan */}
-                            <div className="relative">
-                                <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">KELURAHAN :</label>
-                                <input
-                                    type="text"
-                                    className="w-full p-2 border border-slate-300 rounded-lg font-bold text-slate-800 bg-white outline-none focus:border-sky-500 uppercase"
-                                    placeholder="Pilih kelurahan..."
-                                    value={formData.bttt_tujuankelurahan || ''}
-                                    onChange={(e) => {
-                                        const val = e.target.value.toUpperCase();
-                                        setFormData(prev => ({ ...prev, bttt_tujuankelurahan: val }));
-                                        setFocusedField('bttt_tujuankelurahan');
-                                    }}
-                                    onFocus={() => setFocusedField('bttt_tujuankelurahan')}
-                                />
-                                {focusedField === 'bttt_tujuankelurahan' && Array.isArray(kelurahanSuggestions) && kelurahanSuggestions.length > 0 && (
-                                    <div className="absolute left-0 right-0 top-[58px] bg-white border border-sky-400 text-slate-900 rounded-lg shadow-xl z-50 max-h-48 overflow-y-auto text-xs">
-                                        {kelurahanSuggestions
-                                            .filter(item => (item?.kelurahan || '').toUpperCase().includes((formData.bttt_tujuankelurahan || '').toUpperCase()))
-                                            .map((subItem, idx) => (
-                                                <div
-                                                    key={idx}
-                                                    onClick={() => handleSelectKelurahan(subItem)}
-                                                    className="p-2 hover:bg-sky-50 cursor-pointer border-b last:border-b-0 font-bold text-slate-800"
-                                                >
-                                                    🏘️ {subItem?.kelurahan} - <span className="text-slate-500">[{subItem?.kodepos}]</span>
-                                                </div>
-                                            ))}
-                                    </div>
+                                {isEditMode ? (
+                                    <span className="text-[11px] text-amber-700 font-semibold italic">
+                                        (Mode Edit: Jika tidak diubah, tanggal tetap sesuai tanggal pembuatan BTT)
+                                    </span>
+                                ) : isLayananPaket ? (
+                                    <span className="text-[11px] text-emerald-700 font-semibold italic">
+                                        (Layanan Paket: bisa pilih H-1 kemarin atau hari ini)
+                                    </span>
+                                ) : (
+                                    <span className="text-[11px] text-amber-700 font-semibold italic">
+                                        (Layanan Carter: hanya bisa memilih tanggal hari ini)
+                                    </span>
                                 )}
                             </div>
-                        </div>
 
-                        {/* Rincian Pos dan Cabang */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
-                            <div>
-                                <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">KODE POS :</label>
-                                <input
-                                    type="text"
-                                    readOnly
-                                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-mono font-bold text-slate-700 cursor-not-allowed outline-none"
-                                    value={formData.bttt_tujuankodepos || ''}
-                                    placeholder="Otomatis..."
-                                />
-                            </div>
-                            <div>
-                                <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">CABANG / AGEN TUJUAN :</label>
-                                <input
-                                    type="text"
-                                    readOnly
-                                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold text-slate-700 cursor-not-allowed outline-none"
-                                    value={formData.bttt_tujuanagenid || ''}
-                                />
-                            </div>
-                            <div>
-                                <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">KODE CABANG :</label>
-                                <input
-                                    type="text"
-                                    readOnly
-                                    className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-mono font-bold text-slate-700 cursor-not-allowed outline-none"
-                                    value={formData.bttt_kodecabangagen || ''}
-                                />
-                            </div>
-                        </div>
-                    </div>
+                            {/* Grid Informasi Pengirim vs Penerima */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
-                    {/* CARD 3: INFORMASI KIRIMAN & LAYANAN (MODERN & CLEAN) */}
-                    <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                            <div className="flex items-center gap-2">
-                                <Layers className="text-[#004b84]" size={16} />
-                                <span className="font-black text-[#004b84] text-xs uppercase tracking-wider">
-                                    Informasi Kiriman & Layanan
-                                </span>
-                            </div>
-                            <span className="text-[10px] text-slate-400 font-medium">
-                                Tentukan jenis pelayanan, moda transportasi, serta fisik kiriman
-                            </span>
-                        </div>
-
-                        {/* Baris 1: Jenis Pelayanan, Pilih Carter, Layanan (Darat/Laut/Udara), Jenis Kiriman */}
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                            <div>
-                                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                                    Jenis Pelayanan :
-                                </label>
-                                <div className="flex items-center space-x-5 pt-1.5">
-                                    <label className="flex items-center text-xs font-bold text-slate-700 cursor-pointer">
-                                        <input
-                                            type="radio"
-                                            name="jenis_pelayanan_radio"
-                                            checked={formData.bttt_paketyn === 'Y' && !formData.bttt_pilihcarter}
-                                            onChange={() => {
-                                                setFormData(prev => ({ ...prev, bttt_pilihcarter: '', bttt_paketyn: 'Y' }));
-                                                fetchTarifOtomatis();
-                                            }}
-                                            className="w-4 h-4 text-[#004b84] focus:ring-[#004b84] cursor-pointer mr-2"
-                                        />
-                                        PAKET
-                                    </label>
-                                    <label className="flex items-center text-xs font-bold text-slate-700 cursor-pointer">
-                                        <input
-                                            type="radio"
-                                            name="jenis_pelayanan_radio"
-                                            checked={formData.bttt_paketyn === 'N' || formData.bttt_pilihcarter !== ''}
-                                            onChange={() => {
-                                                setFormData(prev => ({ ...prev, bttt_pilihcarter: 'BUILD UP', bttt_paketyn: 'N', bttt_layanan_nama: 'Darat' }));
-                                                fetchTarifOtomatis();
-                                            }}
-                                            className="w-4 h-4 text-[#004b84] focus:ring-[#004b84] cursor-pointer mr-2"
-                                        />
-                                        CARTER
-                                    </label>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                                    Pilih Carter :
-                                </label>
-                                <select
-                                    name="bttt_pilihcarter"
-                                    value={formData.bttt_pilihcarter}
-                                    onChange={handleChange}
-                                    disabled={formData.bttt_paketyn === 'Y' && !formData.bttt_pilihcarter}
-                                    className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs font-bold outline-none focus:border-sky-500 disabled:bg-slate-100 disabled:text-slate-400 cursor-pointer transition"
-                                >
-                                    <option value="">-- BUKAN CARTER (PAKET AKTIF) --</option>
-                                    <option value="BUILD UP">1. BUILD UP</option>
-                                    <option value="COLT DIESEL">2. COLT DIESEL</option>
-                                    <option value="FUSO">3. FUSO</option>
-                                    <option value="FREEZER BOX">4. FREEZER BOX</option>
-                                    <option value="TRONTON">5. TRONTON</option>
-                                    <option value="WING BOX">6. WING BOX</option>
-                                </select>
-                            </div>
-
-                            <div>
-                                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                                    Layanan :
-                                </label>
-                                <select
-                                    disabled={formData.bttt_paketyn === "N"}
-                                    value={formData.bttt_layanan_nama || "Darat"}
-                                    onChange={(e) => {
-                                        const val = e.target.value;
-                                        let kode = '1';
-                                        if (val === 'Laut') kode = '2';
-                                        if (val === 'Udara') kode = '3';
-
-                                        setFormData(prev => ({
-                                            ...prev,
-                                            bttt_layanan_nama: val,
-                                            bttt_kodelayanan: kode,
-                                            bttt_servid: kode,
-                                            bttt_nosmu: val !== 'Udara' ? '' : prev.bttt_nosmu
-                                        }));
-                                    }}
-                                    className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-500 disabled:bg-slate-100 cursor-pointer transition"
-                                >
-                                    <option value="Darat">Darat</option>
-                                    <option value="Laut">Laut</option>
-                                    <option value="Udara">Udara</option>
-                                </select>
-                            </div>
-
-                            <div>
-                                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                                    Jenis Kiriman :
-                                </label>
-                                <select
-                                    name="bttt_jeniskiriman"
-                                    value={formData.bttt_jeniskiriman}
-                                    onChange={handleChange}
-                                    className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-500 cursor-pointer transition"
-                                >
-                                    <option value="BERAT">BERAT</option>
-                                    <option value="UNIT">UNIT</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        {/* Baris Khusus Jika Layanan Udara Dipilih */}
-                        {formData.bttt_layanan_nama === "Udara" && (
-                            <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl flex flex-col md:flex-row gap-4 items-start md:items-center">
-                                <div className="flex-1">
-                                    <label className="block text-xs font-bold text-blue-900 uppercase mb-1">
-                                        NO. SMU (Surat Muatan Udara) : <span className="text-gray-500 font-normal text-[11px]">(Opsional)</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        placeholder="Masukkan Nomor SMU Maskapai..."
-                                        value={formData.bttt_nosmu || ""}
-                                        onChange={(e) => setFormData(prev => ({ ...prev, bttt_nosmu: e.target.value }))}
-                                        className="w-full px-3 py-2 border border-blue-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-blue-500 bg-white"
-                                    />
-                                </div>
-                                {formData.bttt_kodebandara && (
-                                    <div className="bg-white px-3 py-2 rounded-lg border border-blue-200 text-xs shadow-sm">
-                                        <span className="text-gray-500 block">Kode Bandara:</span>
-                                        <span className="font-bold text-blue-700 text-sm">{formData.bttt_kodebandara}</span>
+                                {/* KOLOM KIRI: INFORMASI PENGIRIM */}
+                                <div className="space-y-3">
+                                    <div className="text-center font-bold text-slate-700 text-xs tracking-wider uppercase pb-1 border-b border-slate-200">
+                                        INFORMASI PENGIRIM BARANG
                                     </div>
-                                )}
-                            </div>
-                        )}
 
-                        {/* Baris 2: Isi Kiriman, No. Surat Jalan, Keterangan */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
-                            <div>
-                                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                                    Isi Kiriman : <span className="text-red-500">*</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    value={formData.bttt_isikiriman || ""}
-                                    onChange={(e) => {
-                                        setFormData(prev => ({ ...prev, bttt_isikiriman: e.target.value }));
-                                        if (formErrors.bttt_isikiriman) setFormErrors(prev => ({ ...prev, bttt_isikiriman: false }));
-                                    }}
-                                    placeholder="Isi Kiriman..."
-                                    className={`w-full px-3 py-2 border rounded-lg text-xs font-bold uppercase ${formErrors.bttt_isikiriman ? 'border-rose-500 bg-rose-50/50' : 'border-slate-300'
-                                        }`}
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                                    No. Surat Jalan :
-                                </label>
-                                <input
-                                    type="text"
-                                    name="bttt_nosuratjalan"
-                                    value={formData.bttt_nosuratjalan}
-                                    onChange={(e) => {
-                                        const val = e.target.value;
-                                        setFormData(prev => ({
-                                            ...prev,
-                                            bttt_nosuratjalan: val,
-                                            bttt_ket: (!isEditMode && val.trim() !== "") ? "SURAT JALAN KEMBALI" : prev.bttt_ket
-                                        }));
-                                    }}
-                                    placeholder="Masukkan nomor surat jalan..."
-                                    className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold outline-none focus:border-sky-500"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
-                                    Keterangan :
-                                </label>
-                                <input
-                                    type="text"
-                                    name="bttt_ket"
-                                    value={formData.bttt_ket}
-                                    onChange={handleChange}
-                                    className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs uppercase outline-none focus:border-sky-500"
-                                    placeholder="SURAT JALAN KEMBALI"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Baris 3: Rincian Dimensi & Berat (Card Bersih Tanpa Border Kasar) */}
-                        <div className="p-4 bg-slate-50/70 border border-slate-200 rounded-xl space-y-3">
-                            <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
-                                <span className="font-black text-slate-700 text-xs uppercase flex items-center gap-1.5">
-                                    <Package size={14} className="text-[#004b84]" /> RINCIAN KOLI & BERAT KIRIMAN
-                                </span>
-                                <span className="text-[11px] text-slate-500 font-medium">
-                                    *Rumus Otomatis: <b className="text-slate-700">Berat Vol = (P × L × T) ÷ 4.000</b>
-                                </span>
-                            </div>
-
-                            <div className="grid grid-cols-2 md:grid-cols-7 gap-3">
-                                <div>
-                                    <label className="block font-bold text-slate-600 text-[11px] uppercase mb-1">Jml Koli :</label>
-                                    <input
-                                        type="number"
-                                        min="1"
-                                        name="bttt_jmlkoli"
-                                        value={formData.bttt_jmlkoli}
-                                        onChange={handleChange}
-                                        className="w-full p-2 bg-white border border-slate-300 rounded-lg font-black text-center text-slate-800 outline-none focus:border-sky-500"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block font-bold text-slate-600 text-[11px] uppercase mb-1">
-                                        Berat Asli (Kg) : <span className="text-red-500">*</span>
-                                    </label>
-                                    <input
-                                        type="number"
-                                        step="0.01"
-                                        name="bttt_berat"
-                                        value={formData.bttt_berat}
-                                        onChange={handleChange}
-                                        className={`w-full p-2 border rounded-lg font-black text-right text-sky-900 outline-none ${formErrors.bttt_berat ? 'border-rose-500 bg-rose-50/50' : 'border-sky-400'
-                                            }`}
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block font-bold text-slate-600 text-[11px] uppercase mb-1">Panjang (cm) :</label>
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        name="bttt_panjang"
-                                        value={formData.bttt_panjang || 0}
-                                        onChange={handleChange}
-                                        className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold text-center text-slate-800 outline-none focus:border-sky-500"
-                                        placeholder="0"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block font-bold text-slate-600 text-[11px] uppercase mb-1">Lebar (cm) :</label>
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        name="bttt_lebar"
-                                        value={formData.bttt_lebar || 0}
-                                        onChange={handleChange}
-                                        className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold text-center text-slate-800 outline-none focus:border-sky-500"
-                                        placeholder="0"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block font-bold text-slate-600 text-[11px] uppercase mb-1">Tinggi (cm) :</label>
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        name="bttt_tinggi"
-                                        value={formData.bttt_tinggi || 0}
-                                        onChange={handleChange}
-                                        className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold text-center text-slate-800 outline-none focus:border-sky-500"
-                                        placeholder="0"
-                                    />
-                                </div>
-
-                                {/* ✅ KODE BARU (Hybrid Input: Otomatis jika ada P,L,T; Manual jika kosong): */}
-                                {(() => {
-                                    const isAutoVol = (parseFloat(formData.bttt_panjang) || 0) > 0 &&
-                                        (parseFloat(formData.bttt_lebar) || 0) > 0 &&
-                                        (parseFloat(formData.bttt_tinggi) || 0) > 0;
-
-                                    return (
-                                        <div>
-                                            <div className="flex items-center justify-between mb-1">
-                                                <label className="block font-bold text-slate-600 text-[11px] uppercase">
-                                                    Berat Vol (Kg) :
-                                                </label>
-                                                {isAutoVol ? (
-                                                    <span className="text-[9px] bg-sky-100 text-sky-800 px-1 py-0.2 rounded font-bold">
-                                                        Auto
-                                                    </span>
-                                                ) : (
-                                                    <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1 py-0.2 rounded font-bold">
-                                                        Manual
-                                                    </span>
-                                                )}
-                                            </div>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        {/* Pelanggan Autocomplete */}
+                                        <div className="relative">
+                                            <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">CUSTOMER :</label>
                                             <input
                                                 type="text"
-                                                inputMode="decimal"
-                                                name="bttt_beratvol"
-                                                readOnly={isAutoVol}
-                                                value={formData.bttt_beratvol !== undefined && formData.bttt_beratvol !== null ? formData.bttt_beratvol : ''}
+                                                className="w-full p-2 border border-slate-300 rounded-lg font-bold uppercase text-slate-800 bg-white outline-none focus:border-sky-500"
+                                                value={keywordCustomer}
+                                                onFocus={() => {
+                                                    const token = localStorage.getItem('token');
+                                                    const activeAgen = localStorage.getItem('active_agen_id') || localStorage.getItem('active_agen_nama') || '';
+                                                    api.get(`/btt/search-customer?search=${encodeURIComponent(keywordCustomer === 'UMUM' ? '' : keywordCustomer)}&agen_id=${encodeURIComponent(activeAgen)}`, {
+                                                        headers: { Authorization: `Bearer ${token}` }
+                                                    }).then(res => {
+                                                        if (res.data?.status === 'success') setRekomendasiCustomer(res.data.data || []);
+                                                    });
+                                                }}
                                                 onChange={(e) => {
-                                                    if (!isAutoVol) {
-                                                        // Izinkan angka, titik (.), dan koma (,)
-                                                        let raw = e.target.value.replace(',', '.').replace(/[^0-9.]/g, '');
-                                                        // Cegah lebih dari satu titik desimal
-                                                        const parts = raw.split('.');
-                                                        if (parts.length > 2) {
-                                                            raw = parts[0] + '.' + parts.slice(1).join('');
-                                                        }
-                                                        setFormData(prev => ({ ...prev, bttt_beratvol: raw }));
-                                                    }
+                                                    const val = e.target.value;
+                                                    setKeywordCustomer(val);
                                                 }}
-                                                onBlur={() => {
-                                                    if (!isAutoVol && formData.bttt_beratvol !== '') {
-                                                        const num = parseFloat(String(formData.bttt_beratvol).replace(',', '.'));
-                                                        setFormData(prev => ({
-                                                            ...prev,
-                                                            bttt_beratvol: isNaN(num) ? 0 : Number(num.toFixed(3))
-                                                        }));
-                                                    }
-                                                }}
-                                                placeholder="0.000"
-                                                className={`w-full p-2 border rounded-lg font-black text-right outline-none transition ${isAutoVol
-                                                    ? 'bg-slate-100 border-slate-300 text-amber-700 cursor-not-allowed'
-                                                    : 'bg-white border-slate-300 text-slate-800 focus:border-sky-500 focus:ring-1 focus:ring-sky-200'
-                                                    }`}
+                                                placeholder="Cari Pelanggan..."
+                                            />
+                                            {Array.isArray(rekomendasiCustomer) && rekomendasiCustomer.length > 0 && (
+                                                <div className="absolute top-[58px] left-0 w-full bg-white border border-sky-400 rounded-lg shadow-xl z-50 max-h-40 overflow-y-auto text-xs">
+                                                    {rekomendasiCustomer.map((cust, idx) => (
+                                                        <div
+                                                            key={idx}
+                                                            className="p-2 hover:bg-sky-50 cursor-pointer border-b last:border-b-0 font-bold text-slate-800"
+                                                            onClick={() => {
+                                                                const namaTerpilih = cust.cust_name ? cust.cust_name.toUpperCase() : '';
+                                                                setIsCustomerSelected(true);
+                                                                if (namaTerpilih === 'UMUM' || namaTerpilih === '') {
+                                                                    setKeywordCustomer('UMUM');
+                                                                    setFormData(prev => ({ ...prev, bttt_asalname: 'UMUM' }));
+                                                                    pemicuGenerateID();
+                                                                } else {
+                                                                    const fixName = cust.cust_name || cust.cust_nama || "";
+                                                                    const fixAlamat = cust.cust_alamat1 || cust.CustAlamat1 || "";
+                                                                    const fixKota = cust.cust_kotaid || cust.CustKotaID || "";
+                                                                    const fixTelp = cust.cust_telp1 || cust.CustTelp1 || "";
+                                                                    const fixTelp2 = cust.cust_telp2 || cust.CustTelp2 || "";
+
+                                                                    setKeywordCustomer(fixName);
+                                                                    setEmailError('');
+                                                                    setFormData(prev => {
+                                                                        const pengirimSaatIni = (prev.bttt_asalname || '').trim().toUpperCase();
+                                                                        const custLama = (initialData?.customer_nama || '').trim().toUpperCase();
+                                                                        const bolehGantiPengirim = !isEditMode || pengirimSaatIni === '' || pengirimSaatIni === 'UMUM' || pengirimSaatIni === custLama;
+                                                                        const namaPengirimFinal = bolehGantiPengirim ? fixName.toUpperCase() : prev.bttt_asalname;
+
+                                                                        return {
+                                                                            ...prev,
+                                                                            bttt_asalname: namaPengirimFinal,
+                                                                            bttt_asalcustid: String(cust.cust_id || '').trim(),
+                                                                            bttt_asalalamat: fixAlamat ? fixAlamat.toUpperCase() : prev.bttt_asalalamat,
+                                                                            bttt_asalkota: fixKota ? fixKota.toUpperCase() : prev.bttt_asalkota,
+                                                                            bttt_asaltelp: fixTelp || prev.bttt_asaltelp,
+                                                                            bttt_asaltelp2: fixTelp2 || prev.bttt_asaltelp2,
+                                                                            bttt_asalemail: '', // Dikosongkan agar tidak error validasi multi-email CC
+                                                                            bttt_up: namaPengirimFinal
+                                                                        };
+                                                                    });
+                                                                }
+                                                                setRekomendasiCustomer([]);
+                                                            }}
+                                                        >
+                                                            🏢 {cust.cust_name} <span className="text-red-600 font-mono">[{cust.cust_id}]</span>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Cust ID */}
+                                        <div>
+                                            <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">CUST ID :</label>
+                                            <input
+                                                type="text"
+                                                readOnly
+                                                className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-mono font-bold text-red-600 cursor-not-allowed outline-none"
+                                                value={formData.bttt_asalcustid}
+                                                placeholder="Generate ID..."
                                             />
                                         </div>
-                                    );
-                                })()}
+                                    </div>
 
-                                <div>
-                                    <label className="block font-bold text-slate-600 text-[11px] uppercase mb-1">Kubikasi (m³) :</label>
-                                    <input
-                                        type="number"
-                                        step="any"
-                                        name="bttt_ukuran"
-                                        value={formData.bttt_ukuran !== undefined && formData.bttt_ukuran !== null ? formData.bttt_ukuran : ''}
-                                        onChange={handleChange}
-                                        className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold text-center text-slate-800 outline-none focus:border-sky-500"
-                                        placeholder="0.000"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                                    <div>
+                                        <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">NAMA PENGIRIM / UP :</label>
+                                        <input
+                                            type="text"
+                                            className={`w-full p-2 border rounded-lg font-bold uppercase text-slate-800 ${formErrors.bttt_up ? 'border-rose-500 bg-rose-50/50' : 'border-slate-300'
+                                                }`}
+                                            value={formData.bttt_asalname || formData.bttt_up || ""}
+                                            onChange={(e) => {
+                                                const val = e.target.value.toUpperCase();
+                                                setFormData(prev => ({ ...prev, bttt_asalname: val, bttt_up: val }));
+                                                if (formErrors.bttt_up) setFormErrors(prev => ({ ...prev, bttt_up: false }));
+                                            }}
+                                        />
+                                    </div>
 
-                    {/* CARD 4: TABEL INFORMASI TARIF DASAR (MODERN DAKOTA TABLE) */}
-                    <div className="relative bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 overflow-hidden">
+                                    <div>
+                                        <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">ALAMAT LENGKAP PENGIRIM :</label>
+                                        <textarea
+                                            name="bttt_asalalamat"
+                                            value={formData.bttt_asalalamat || ""}
+                                            onChange={handleChange}
+                                            className="w-full p-2 border border-slate-300 rounded-lg uppercase text-slate-800 bg-white outline-none focus:border-sky-500 text-xs"
+                                            rows="2"
+                                            placeholder="Alamat gudang/kantor pengirim..."
+                                        />
+                                    </div>
 
-                        {/* Header Judul Rute & Indikator Loading */}
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                            <div className="flex items-center gap-2">
-                                <Layers className="text-[#004b84]" size={16} />
-                                <span className="font-black text-[#004b84] text-xs uppercase tracking-wider">
-                                    Informasi Tarif Dasar (Rute: {formData.bttt_asalkota || localStorage.getItem('active_agen_nama') || 'PUSAT'} ➡ {formData.bttt_tujuankecamatan || '-'})
-                                </span>
-                            </div>
-                            {loadingTarif && (
-                                <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-300 text-amber-700 text-[10px] font-bold animate-pulse">
-                                    <Loader2 size={12} className="animate-spin text-amber-600" />
-                                    <span>MENGHITUNG TARIF...</span>
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Popup Modal Animasi Loading Saat Hitung Tarif */}
-                        {loadingTarif && (
-                            <div className="absolute inset-0 bg-white/70 backdrop-blur-[1px] z-20 flex flex-col items-center justify-center gap-2">
-                                <div className="p-4 bg-white shadow-xl rounded-2xl border border-slate-200 flex items-center gap-3 animate-in fade-in zoom-in-95 duration-150">
-                                    <Loader2 size={24} className="animate-spin text-[#004b84]" />
-                                    <div className="text-left">
-                                        <div className="text-xs font-black text-slate-800 uppercase tracking-wide">
-                                            MENGHITUNG TARIF DAKOTA...
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">KOTA ASAL :</label>
+                                            <input
+                                                type="text"
+                                                name="bttt_asalkota"
+                                                value={formData.bttt_asalkota || ""}
+                                                onChange={handleChange}
+                                                className="w-full p-2 border border-slate-300 rounded-lg font-bold uppercase text-slate-800 bg-white outline-none focus:border-sky-500"
+                                            />
                                         </div>
-                                        <div className="text-[10px] text-slate-500 font-medium">
-                                            Mengkalkulasi berat & jarak rute tujuan
+                                        <div>
+                                            <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">TELEPON PENGIRIM :</label>
+                                            <input
+                                                type="text"
+                                                name="bttt_asaltelp"
+                                                value={formData.bttt_asaltelp || ""}
+                                                onChange={handleChange}
+                                                className="w-full p-2 border border-slate-300 rounded-lg font-semibold text-slate-800 bg-white outline-none focus:border-sky-500"
+                                                placeholder="08xxxxxxxxxx"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">TELEPON 2 :</label>
+                                            <input
+                                                type="text"
+                                                name="bttt_asaltelp2"
+                                                value={formData.bttt_asaltelp2 || ""}
+                                                onChange={handleChange}
+                                                className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 bg-white outline-none focus:border-sky-500"
+                                                placeholder="Opsional"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">EMAIL PENGIRIM :</label>
+                                            <input
+                                                type="email"
+                                                name="bttt_asalemail"
+                                                value={formData.bttt_asalemail || ''}
+                                                onChange={handleChange}
+                                                placeholder="pengirim@email.com"
+                                                className={`w-full px-3 py-2 border rounded-lg text-sm transition-colors ${emailError ? 'border-red-500 bg-red-50 focus:ring-red-500' : 'border-gray-300 focus:ring-indigo-500'
+                                                    }`}
+                                            />
+                                            {emailError && (
+                                                <p className="text-red-500 text-xs mt-1 font-semibold">{emailError}</p>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* KOLOM KANAN: INFORMASI PENERIMA */}
+                                <div className="space-y-3">
+                                    <div className="text-center font-bold text-slate-700 text-xs tracking-wider uppercase pb-1 border-b border-slate-200">
+                                        INFORMASI PENERIMA BARANG
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">PENERIMA :</label>
+                                            <input
+                                                type="text"
+                                                name="bttt_tujuannama"
+                                                value={formData.bttt_tujuannama}
+                                                onChange={handleChange}
+                                                className="w-full p-2 border border-slate-300 rounded-lg font-bold uppercase text-slate-800 bg-white outline-none focus:border-sky-500"
+                                                placeholder="Nama Perusahaan/Toko..."
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">UP / NAMA :</label>
+                                            <input
+                                                type="text"
+                                                name="bttt_up_penerima"
+                                                value={formData.bttt_up_penerima}
+                                                onChange={handleChange}
+                                                className="w-full p-2 border border-slate-300 rounded-lg font-bold uppercase text-slate-800 bg-white outline-none focus:border-sky-500"
+                                                placeholder="Nama Penerima..."
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">EMAIL PENERIMA :</label>
+                                        <input
+                                            type="email"
+                                            name="bttt_tujuanemail"
+                                            value={formData.bttt_tujuanemail || ''}
+                                            onChange={handleChange}
+                                            placeholder="penerima@email.com"
+                                            className={`w-full px-3 py-2 border rounded-lg text-sm transition-colors ${emailPenerimaError ? 'border-red-500 bg-red-50 focus:ring-red-500' : 'border-gray-300 focus:ring-indigo-500'
+                                                }`}
+                                        />
+                                        {emailPenerimaError && (
+                                            <p className="text-red-500 text-xs mt-1 font-semibold">{emailPenerimaError}</p>
+                                        )}
+                                    </div>
+
+                                    <div>
+                                        <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">* ALAMAT LENGKAP PENERIMA :</label>
+                                        <textarea
+                                            name="bttt_tujuanalamat"
+                                            value={formData.bttt_tujuanalamat || ""}
+                                            onChange={handleChange}
+                                            className="w-full p-2 border border-slate-300 rounded-lg uppercase text-slate-800 bg-white outline-none focus:border-sky-500 text-xs"
+                                            rows="2"
+                                            placeholder="Nama Jalan, Blok, No Rumah, RT/RW..."
+                                        />
+                                    </div>
+
+                                    <div className="grid grid-cols-3 gap-3">
+                                        <div>
+                                            <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">TELEPON 1 :</label>
+                                            <input
+                                                type="text"
+                                                inputMode="numeric"
+                                                name="bttt_tujuantelp"
+                                                value={formData.bttt_tujuantelp || ''}
+                                                onChange={handleChange}
+                                                placeholder="08xxxxxxxxxx"
+                                                maxLength={15}
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-indigo-500"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">TELEPON 2 :</label>
+                                            <input
+                                                type="text"
+                                                name="bttt_tujuantelp2"
+                                                value={formData.bttt_tujuantelp2 || ""}
+                                                onChange={handleChange}
+                                                className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 bg-white outline-none focus:border-sky-500"
+                                                placeholder="Opsional"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">TELEPON 3 :</label>
+                                            <input
+                                                type="text"
+                                                name="bttt_tujuantelp3"
+                                                value={formData.bttt_tujuantelp3 || ""}
+                                                onChange={handleChange}
+                                                className="w-full p-2 border border-slate-300 rounded-lg text-slate-800 bg-white outline-none focus:border-sky-500"
+                                                placeholder="Opsional"
+                                            />
                                         </div>
                                     </div>
                                 </div>
                             </div>
-                        )}
-
-                        {/* 🟣 BLOK LAYANAN : DARAT REGULER */}
-                        <div className="space-y-1.5">
-                            <div className="flex items-center justify-between">
-                                <span className="text-[11px] font-black uppercase text-purple-700 tracking-wider">
-                                    🟣 BLOK LAYANAN : DARAT REGULER
-                                </span>
-                                <span className="text-[10px] text-slate-400 font-semibold">Reguler Standard Courier</span>
-                            </div>
-
-                            <div className="overflow-x-auto rounded-xl border border-slate-200">
-                                <table className="w-full text-left border-collapse min-w-[1300px]">
-                                    <thead className="bg-[#004b84] text-white text-[11px] font-bold uppercase tracking-wider">
-                                        <tr>
-                                            <th className="p-2.5 text-center w-12">PILIH</th>
-                                            <th className="p-2.5 text-center w-12">LT</th>
-                                            <th className="p-2.5 text-right">DASAR</th>
-                                            <th className="p-2.5 text-center">KG MIN</th>
-                                            <th className="p-2.5 text-center">KG NEXT</th>
-                                            <th className="p-2.5 text-center">AMBIL SDR</th>
-                                            <th className="p-2.5 text-center text-purple-200">DISKON-1 KG</th>
-                                            <th className="p-2.5 text-right text-purple-200">DISKON-1 RP</th>
-                                            <th className="p-2.5 text-center text-indigo-200">DISKON-2 KG</th>
-                                            <th className="p-2.5 text-right text-indigo-200">DISKON-2 RP</th>
-                                            <th className="p-2.5 text-center text-teal-200">DISKON-3 KG</th>
-                                            <th className="p-2.5 text-right text-teal-200">DISKON-3 RP</th>
-                                            <th className="p-2.5 text-center">KET</th>
-                                            <th className="p-2.5 text-right text-amber-200">HARGA PENERUS</th>
-                                            <th className="p-2.5 text-center text-amber-200">KG.MIN PENERUS</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="text-xs font-semibold text-slate-800 divide-y divide-slate-100">
-                                        <tr className="hover:bg-slate-50/70 transition-colors">
-                                            <td className="p-2 text-center">
-                                                <input
-                                                    type="radio"
-                                                    name="pilih_tarif_layanan_bersama"
-                                                    checked={formData.bttt_paketyn === 'Y'}
-                                                    onChange={() => {
-                                                        const hargaReg = tarifRegulerData?.hargapokok || 0;
-                                                        setFormData(prev => ({
-                                                            ...prev,
-                                                            bttt_paketyn: 'Y',
-                                                            bttt_harga: hargaReg,
-                                                            original_harga: hargaReg
-                                                        }));
-                                                    }}
-                                                    className="w-4 h-4 text-purple-600 focus:ring-purple-500 cursor-pointer"
-                                                />
-                                            </td>
-                                            <td className="p-1.5 text-center font-bold">{tarifRegulerData?.estimasihari || 0}</td>
-                                            <td className="p-1.5 text-right font-mono font-bold text-slate-900">Rp {Math.round(tarifRegulerData?.hargapokok || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-1.5 text-center font-bold text-indigo-700">{tarifRegulerData?.minimalkg || 0}</td>
-                                            <td className="p-1.5 text-center font-mono font-bold">Rp {Math.round(tarifRegulerData?.hargakgselanjutnya || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-1.5 text-center font-mono text-slate-500">{tarifRegulerData?.flag_ds || 'N'}</td>
-                                            <td className="p-1.5 text-center text-purple-700">{tarifRegulerData?.bypass1kg || 0}</td>
-                                            <td className="p-1.5 text-right font-mono text-purple-700">Rp {Math.round(tarifRegulerData?.harga1kg || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-1.5 text-center text-indigo-700">{tarifRegulerData?.bypass2kg || 0}</td>
-                                            <td className="p-1.5 text-right font-mono text-indigo-700">Rp {Math.round(tarifRegulerData?.harga2kg || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-1.5 text-center text-teal-700">{tarifRegulerData?.bypass3kg || 0}</td>
-                                            <td className="p-1.5 text-right font-mono text-teal-700">Rp {Math.round(tarifRegulerData?.harga3kg || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-1.5 text-center text-slate-400 font-mono">{tarifRegulerData?.keterangan || '---'}</td>
-                                            <td className="p-1.5 text-right font-mono font-black text-amber-600">Rp {Math.round(tarifRegulerData?.biayatambahan || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-1.5 text-center text-slate-500">0</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
                         </div>
 
-                        {/* 🟢 BLOK LAYANAN : DARAT EKONOMIS */}
-                        <div className="space-y-1.5 pt-2">
-                            <div className="flex items-center justify-between">
-                                <span className="text-[11px] font-black uppercase text-emerald-700 tracking-wider">
-                                    🟢 BLOK LAYANAN : DARAT EKONOMIS
-                                </span>
-                                <span className="text-[10px] text-slate-400 font-semibold">Ekonomis Freight Solution</span>
+                        {/* CARD 2: TUJUAN AREA KIRIM */}
+                        <div className="p-5 bg-white border border-slate-200 rounded-xl shadow-2xs space-y-4">
+                            <div className="text-center font-bold text-[#004b84] text-xs tracking-wider uppercase pb-1 border-b border-slate-200">
+                                INFORMASI TUJUAN AREA KIRIM
                             </div>
 
-                            <div className="overflow-x-auto rounded-xl border border-slate-200">
-                                <table className="w-full text-left border-collapse min-w-[1300px]">
-                                    <thead className="bg-[#004b84] text-white text-[11px] font-bold uppercase tracking-wider">
-                                        <tr>
-                                            <th className="p-2.5 text-center w-12">PILIH</th>
-                                            <th className="p-2.5 text-center w-12">LT</th>
-                                            <th className="p-2.5 text-right">DASAR</th>
-                                            <th className="p-2.5 text-center">KG MIN</th>
-                                            <th className="p-2.5 text-center">KG NEXT</th>
-                                            <th className="p-2.5 text-center">AMBIL SDR</th>
-                                            <th className="p-2.5 text-center text-emerald-200">DISKON-1 KG</th>
-                                            <th className="p-2.5 text-right text-emerald-200">DISKON-1 RP</th>
-                                            <th className="p-2.5 text-center text-indigo-200">DISKON-2 KG</th>
-                                            <th className="p-2.5 text-right text-indigo-200">DISKON-2 RP</th>
-                                            <th className="p-2.5 text-center text-teal-200">DISKON-3 KG</th>
-                                            <th className="p-2.5 text-right text-teal-200">DISKON-3 RP</th>
-                                            <th className="p-2.5 text-center">KET</th>
-                                            <th className="p-2.5 text-right text-amber-200">HARGA PENERUS</th>
-                                            <th className="p-2.5 text-center text-amber-200">KG.MIN PENERUS</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="text-xs font-semibold text-slate-800 divide-y divide-slate-100">
-                                        <tr className="hover:bg-slate-50/70 transition-colors">
-                                            <td className="p-2 text-center">
-                                                <input
-                                                    type="radio"
-                                                    name="pilih_tarif_layanan_bersama"
-                                                    checked={formData.bttt_paketyn === 'N'}
-                                                    onChange={() => {
-                                                        const hargaEko = tarifEkonomisData?.hargapokok || 0;
-                                                        setFormData(prev => ({
-                                                            ...prev,
-                                                            bttt_paketyn: 'N',
-                                                            bttt_harga: hargaEko,
-                                                            original_harga: hargaEko
-                                                        }));
-                                                    }}
-                                                    className="w-4 h-4 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
-                                                />
-                                            </td>
-                                            <td className="p-1.5 text-center font-bold">{tarifEkonomisData?.estimasihari || 0}</td>
-                                            <td className="p-1.5 text-right font-mono font-bold text-slate-900">Rp {Math.round(tarifEkonomisData?.hargapokok || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-1.5 text-center font-bold text-emerald-700">{tarifEkonomisData?.minimalkg || 0}</td>
-                                            <td className="p-1.5 text-center font-mono font-bold">Rp {Math.round(tarifEkonomisData?.hargakgselanjutnya || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-1.5 text-center font-mono text-slate-500">{tarifEkonomisData?.flag_ds || 'N'}</td>
-                                            <td className="p-1.5 text-center text-emerald-700">{tarifEkonomisData?.bypass1kg || 0}</td>
-                                            <td className="p-1.5 text-right font-mono text-emerald-700">Rp {Math.round(tarifEkonomisData?.harga1kg || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-1.5 text-center text-indigo-700">{tarifEkonomisData?.bypass2kg || 0}</td>
-                                            <td className="p-1.5 text-right font-mono text-indigo-700">Rp {Math.round(tarifEkonomisData?.harga2kg || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-1.5 text-center text-teal-700">{tarifEkonomisData?.bypass3kg || 0}</td>
-                                            <td className="p-1.5 text-right font-mono text-teal-700">Rp {Math.round(tarifEkonomisData?.harga3kg || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-1.5 text-center text-slate-400 font-mono">{tarifEkonomisData?.keterangan || '---'}</td>
-                                            <td className="p-1.5 text-right font-mono font-black text-amber-600">Rp {Math.round(tarifEkonomisData?.biayatambahan || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-1.5 text-center text-slate-500">0</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* CARD 5: INFORMASI PEMBAYARAN & PACKING */}
-                    <div className="p-5 bg-white border border-slate-200 rounded-xl shadow-2xs space-y-4">
-                        <div className="text-center font-bold text-[#004b84] text-xs tracking-wider uppercase pb-1 border-b border-slate-200">
-                            INFORMASI PEMBAYARAN & PACKING
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                            <div>
-                                <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">METODE PEMBAYARAN :</label>
-                                <select
-                                    value={formData.bttt_jenisharga}
-                                    onChange={(e) => setFormData(prev => ({ ...prev, bttt_jenisharga: e.target.value }))}
-                                    className="w-full p-2 border border-slate-300 rounded-lg font-bold text-slate-800 bg-white outline-none focus:border-sky-500"
-                                >
-                                    <option value="0">TUNAI (CASH)</option>
-                                    <option value="2">KREDIT (TEMPO)</option>
-                                    <option value="1">TAGIH TUJUAN (COD)</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">
-                                    BIAYA KIRIM :{' '}
-                                    {isEditMode && !canEditHarga ? (
-                                        <span className="text-[10px] text-rose-600 font-bold">(Terkunci - Khusus Keuangan)</span>
-                                    ) : (
-                                        <span className="text-[10px] text-sky-600 font-normal">(Bisa Edit Manual)</span>
-                                    )}
-                                </label>
-                                <input
-                                    type="number"
-                                    min="0"
-                                    step="1"
-                                    name="bttt_harga"
-                                    disabled={isEditMode && !canEditHarga}
-                                    readOnly={isEditMode && !canEditHarga}
-                                    value={formData.bttt_harga ?? 0}
-                                    onChange={(e) => {
-                                        if (isEditMode && !canEditHarga) return;
-                                        const val = e.target.value === '' ? 0 : parseFloat(e.target.value) || 0;
-                                        setFormData(prev => ({
-                                            ...prev,
-                                            bttt_harga: val
-                                        }));
-                                    }}
-                                    className={`w-full p-2 border rounded-lg font-mono font-black outline-none ${isEditMode && !canEditHarga
-                                        ? 'bg-slate-100 border-slate-300 text-slate-500 cursor-not-allowed select-none'
-                                        : 'bg-white border-sky-400 text-slate-900 focus:border-sky-600 focus:ring-2 focus:ring-sky-100'
-                                        }`}
-                                />
-                            </div>
-
-                            <div>
-                                <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">
-                                    BIAYA PENERUS / LAIN :{' '}
-                                    {isEditMode && !canEditHarga && (
-                                        <span className="text-[10px] text-rose-600 font-bold">(Terkunci)</span>
-                                    )}
-                                </label>
-                                <input
-                                    type="number"
-                                    name="bttt_biayapenerus"
-                                    disabled={isEditMode && !canEditHarga}
-                                    readOnly={isEditMode && !canEditHarga}
-                                    value={formData.bttt_biayapenerus || 0}
-                                    onChange={(e) => {
-                                        if (isEditMode && !canEditHarga) return;
-                                        handleChange(e);
-                                    }}
-                                    className={`w-full p-2 border rounded-lg font-bold outline-none ${isEditMode && !canEditHarga
-                                        ? 'bg-slate-100 border-slate-300 text-slate-500 cursor-not-allowed select-none'
-                                        : 'bg-white border-slate-300 text-slate-800 focus:border-sky-500'
-                                        }`}
-                                />
-                            </div>
-
-                            <div>
-                                <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">BIAYA PACKING :</label>
-                                <div className="flex gap-1.5">
+                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4 relative">
+                                {/* Kecamatan Utama */}
+                                <div className="relative">
+                                    <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">KECAMATAN :</label>
                                     <input
-                                        type="number"
-                                        name="bttt_biayapacking"
-                                        value={formData.bttt_biayapacking || 0}
-                                        onChange={handleChange}
-                                        className="w-full p-2 border border-slate-300 rounded-lg font-bold text-slate-800 bg-white outline-none focus:border-sky-500"
+                                        type="text"
+                                        className="w-full p-2 border border-slate-300 rounded-lg font-bold text-slate-800 bg-white outline-none focus:border-sky-500 uppercase"
+                                        placeholder="Ketik kecamatan..."
+                                        value={formData.bttt_tujuankecamatan || ''}
+                                        onChange={(e) => handleLiveSearchGeo('bttt_tujuankecamatan', e.target.value)}
+                                        onFocus={() => setFocusedField('bttt_tujuankecamatan')}
                                     />
-                                    <button
-                                        type="button"
-                                        onClick={() => setIsPopUpPackingOpen(true)}
-                                        className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg font-bold text-[10px] uppercase text-slate-700 transition cursor-pointer"
-                                    >
-                                        PILIH
-                                    </button>
+                                    {focusedField === 'bttt_tujuankecamatan' && Array.isArray(geoSuggestions) && geoSuggestions.length > 0 && <RenderDropdownMelayang />}
+                                </div>
+
+                                {/* Provinsi */}
+                                <div>
+                                    <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">PROVINSI :</label>
+                                    <input
+                                        type="text"
+                                        readOnly
+                                        className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold text-slate-700 cursor-not-allowed outline-none"
+                                        placeholder="Otomatis..."
+                                        value={formData.bttt_tujuanpropinsi || ''}
+                                    />
+                                </div>
+
+                                {/* Kota / Kabupaten */}
+                                <div>
+                                    <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">KOTA / KABUPATEN :</label>
+                                    <input
+                                        type="text"
+                                        readOnly
+                                        className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold text-slate-700 cursor-not-allowed outline-none"
+                                        placeholder="Otomatis..."
+                                        value={formData.bttt_tujuankota || ''}
+                                    />
+                                </div>
+
+                                {/* Kelurahan */}
+                                <div className="relative">
+                                    <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">KELURAHAN :</label>
+                                    <input
+                                        type="text"
+                                        className="w-full p-2 border border-slate-300 rounded-lg font-bold text-slate-800 bg-white outline-none focus:border-sky-500 uppercase"
+                                        placeholder="Pilih kelurahan..."
+                                        value={formData.bttt_tujuankelurahan || ''}
+                                        onChange={(e) => {
+                                            const val = e.target.value.toUpperCase();
+                                            setFormData(prev => ({ ...prev, bttt_tujuankelurahan: val }));
+                                            setFocusedField('bttt_tujuankelurahan');
+                                        }}
+                                        onFocus={() => setFocusedField('bttt_tujuankelurahan')}
+                                    />
+                                    {focusedField === 'bttt_tujuankelurahan' && Array.isArray(kelurahanSuggestions) && kelurahanSuggestions.length > 0 && (
+                                        <div className="absolute left-0 right-0 top-[58px] bg-white border border-sky-400 text-slate-900 rounded-lg shadow-xl z-50 max-h-48 overflow-y-auto text-xs">
+                                            {kelurahanSuggestions
+                                                .filter(item => (item?.kelurahan || '').toUpperCase().includes((formData.bttt_tujuankelurahan || '').toUpperCase()))
+                                                .map((subItem, idx) => (
+                                                    <div
+                                                        key={idx}
+                                                        onClick={() => handleSelectKelurahan(subItem)}
+                                                        className="p-2 hover:bg-sky-50 cursor-pointer border-b last:border-b-0 font-bold text-slate-800"
+                                                    >
+                                                        🏘️ {subItem?.kelurahan} - <span className="text-slate-500">[{subItem?.kodepos}]</span>
+                                                    </div>
+                                                ))}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Rincian Pos dan Cabang */}
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
+                                <div>
+                                    <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">KODE POS :</label>
+                                    <input
+                                        type="text"
+                                        readOnly
+                                        className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-mono font-bold text-slate-700 cursor-not-allowed outline-none"
+                                        value={formData.bttt_tujuankodepos || ''}
+                                        placeholder="Otomatis..."
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">CABANG / AGEN TUJUAN :</label>
+                                    <input
+                                        type="text"
+                                        readOnly
+                                        className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-bold text-slate-700 cursor-not-allowed outline-none"
+                                        value={formData.bttt_tujuanagenid || ''}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">KODE CABANG :</label>
+                                    <input
+                                        type="text"
+                                        readOnly
+                                        className="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-mono font-bold text-slate-700 cursor-not-allowed outline-none"
+                                        value={formData.bttt_kodecabangagen || ''}
+                                    />
                                 </div>
                             </div>
                         </div>
 
-                        {/* Perhitungan Total & Tombol Kalkulasi */}
-                        <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-100">
-                            <div>
-                                <span className="text-xl font-black text-emerald-600">
-                                    Rp {((parseFloat(formData.bttt_harga) || 0) + (parseFloat(formData.bttt_biayapenerus) || 0) + (parseFloat(formData.bttt_biayapacking) || 0)).toLocaleString('id-ID')}
+                        {/* CARD 3: INFORMASI KIRIMAN & LAYANAN (MODERN & CLEAN) */}
+                        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                                <div className="flex items-center gap-2">
+                                    <Layers className="text-[#004b84]" size={16} />
+                                    <span className="font-black text-[#004b84] text-xs uppercase tracking-wider">
+                                        Informasi Kiriman & Layanan
+                                    </span>
+                                </div>
+                                <span className="text-[10px] text-slate-400 font-medium">
+                                    Tentukan jenis pelayanan, moda transportasi, serta fisik kiriman
                                 </span>
                             </div>
 
-                            {(!isEditMode || canEditHarga) && (
-                                <button
-                                    type="button"
-                                    onClick={handleHitungTarif}
-                                    disabled={loadingTarif}
-                                    className="px-5 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl uppercase text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer"
-                                >
-                                    <Calculator size={14} />
-                                    {loadingTarif ? 'MENGHITUNG...' : 'HITUNG TARIF OTOMATIS'}
-                                </button>
+                            {/* Baris 1: Jenis Pelayanan, Pilih Carter, Layanan (Darat/Laut/Udara), Jenis Kiriman */}
+                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                <div>
+                                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                                        Jenis Pelayanan :
+                                    </label>
+                                    <div className="flex items-center space-x-5 pt-1.5">
+                                        <label className="flex items-center text-xs font-bold text-slate-700 cursor-pointer">
+                                            <input
+                                                type="radio"
+                                                name="jenis_pelayanan_radio"
+                                                checked={formData.bttt_paketyn === 'Y' && !formData.bttt_pilihcarter}
+                                                onChange={() => {
+                                                    setFormData(prev => ({ ...prev, bttt_pilihcarter: '', bttt_paketyn: 'Y' }));
+                                                    fetchTarifOtomatis();
+                                                }}
+                                                className="w-4 h-4 text-[#004b84] focus:ring-[#004b84] cursor-pointer mr-2"
+                                            />
+                                            PAKET
+                                        </label>
+                                        <label className="flex items-center text-xs font-bold text-slate-700 cursor-pointer">
+                                            <input
+                                                type="radio"
+                                                name="jenis_pelayanan_radio"
+                                                checked={formData.bttt_paketyn === 'N' || formData.bttt_pilihcarter !== ''}
+                                                onChange={() => {
+                                                    setFormData(prev => ({ ...prev, bttt_pilihcarter: 'BUILD UP', bttt_paketyn: 'N', bttt_layanan_nama: 'Darat' }));
+                                                    fetchTarifOtomatis();
+                                                }}
+                                                className="w-4 h-4 text-[#004b84] focus:ring-[#004b84] cursor-pointer mr-2"
+                                            />
+                                            CARTER
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                                        Pilih Carter :
+                                    </label>
+                                    <select
+                                        name="bttt_pilihcarter"
+                                        value={formData.bttt_pilihcarter}
+                                        onChange={handleChange}
+                                        disabled={formData.bttt_paketyn === 'Y' && !formData.bttt_pilihcarter}
+                                        className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs font-bold outline-none focus:border-sky-500 disabled:bg-slate-100 disabled:text-slate-400 cursor-pointer transition"
+                                    >
+                                        <option value="">-- BUKAN CARTER (PAKET AKTIF) --</option>
+                                        <option value="BUILD UP">1. BUILD UP</option>
+                                        <option value="COLT DIESEL">2. COLT DIESEL</option>
+                                        <option value="FUSO">3. FUSO</option>
+                                        <option value="FREEZER BOX">4. FREEZER BOX</option>
+                                        <option value="TRONTON">5. TRONTON</option>
+                                        <option value="WING BOX">6. WING BOX</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                                        Layanan :
+                                    </label>
+                                    <select
+                                        disabled={formData.bttt_paketyn === "N"}
+                                        value={formData.bttt_layanan_nama || "Darat"}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            let kode = '1';
+                                            if (val === 'Laut') kode = '2';
+                                            if (val === 'Udara') kode = '3';
+
+                                            setFormData(prev => ({
+                                                ...prev,
+                                                bttt_layanan_nama: val,
+                                                bttt_kodelayanan: kode,
+                                                bttt_servid: kode,
+                                                bttt_nosmu: val !== 'Udara' ? '' : prev.bttt_nosmu
+                                            }));
+                                        }}
+                                        className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-500 disabled:bg-slate-100 cursor-pointer transition"
+                                    >
+                                        <option value="Darat">Darat</option>
+                                        <option value="Laut">Laut</option>
+                                        <option value="Udara">Udara</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                                        Jenis Kiriman :
+                                    </label>
+                                    <select
+                                        name="bttt_jeniskiriman"
+                                        value={formData.bttt_jeniskiriman}
+                                        onChange={handleChange}
+                                        className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-800 outline-none focus:border-sky-500 cursor-pointer transition"
+                                    >
+                                        <option value="BERAT">BERAT</option>
+                                        <option value="UNIT">UNIT</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            {/* Baris Khusus Jika Layanan Udara Dipilih */}
+                            {formData.bttt_layanan_nama === "Udara" && (
+                                <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl flex flex-col md:flex-row gap-4 items-start md:items-center">
+                                    <div className="flex-1">
+                                        <label className="block text-xs font-bold text-blue-900 uppercase mb-1">
+                                            NO. SMU (Surat Muatan Udara) : <span className="text-gray-500 font-normal text-[11px]">(Opsional)</span>
+                                        </label>
+                                        <input
+                                            type="text"
+                                            placeholder="Masukkan Nomor SMU Maskapai..."
+                                            value={formData.bttt_nosmu || ""}
+                                            onChange={(e) => setFormData(prev => ({ ...prev, bttt_nosmu: e.target.value }))}
+                                            className="w-full px-3 py-2 border border-blue-300 rounded-lg text-xs font-medium focus:ring-2 focus:ring-blue-500 bg-white"
+                                        />
+                                    </div>
+                                    {formData.bttt_kodebandara && (
+                                        <div className="bg-white px-3 py-2 rounded-lg border border-blue-200 text-xs shadow-sm">
+                                            <span className="text-gray-500 block">Kode Bandara:</span>
+                                            <span className="font-bold text-blue-700 text-sm">{formData.bttt_kodebandara}</span>
+                                        </div>
+                                    )}
+                                </div>
                             )}
+
+                            {/* Baris 2: Isi Kiriman, No. Surat Jalan, Keterangan */}
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+                                <div>
+                                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                                        Isi Kiriman : <span className="text-red-500">*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={formData.bttt_isikiriman || ""}
+                                        onChange={(e) => {
+                                            setFormData(prev => ({ ...prev, bttt_isikiriman: e.target.value }));
+                                            if (formErrors.bttt_isikiriman) setFormErrors(prev => ({ ...prev, bttt_isikiriman: false }));
+                                        }}
+                                        placeholder="Isi Kiriman..."
+                                        className={`w-full px-3 py-2 border rounded-lg text-xs font-bold uppercase ${formErrors.bttt_isikiriman ? 'border-rose-500 bg-rose-50/50' : 'border-slate-300'
+                                            }`}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                                        No. Surat Jalan :
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="bttt_nosuratjalan"
+                                        value={formData.bttt_nosuratjalan}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            setFormData(prev => ({
+                                                ...prev,
+                                                bttt_nosuratjalan: val,
+                                                bttt_ket: (!isEditMode && val.trim() !== "") ? "SURAT JALAN KEMBALI" : prev.bttt_ket
+                                            }));
+                                        }}
+                                        placeholder="Masukkan nomor surat jalan..."
+                                        className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs font-mono font-bold outline-none focus:border-sky-500"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">
+                                        Keterangan :
+                                    </label>
+                                    <input
+                                        type="text"
+                                        name="bttt_ket"
+                                        value={formData.bttt_ket}
+                                        onChange={handleChange}
+                                        className="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs uppercase outline-none focus:border-sky-500"
+                                        placeholder="SURAT JALAN KEMBALI"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Baris 3: Rincian Dimensi & Berat (Card Bersih Tanpa Border Kasar) */}
+                            <div className="p-4 bg-slate-50/70 border border-slate-200 rounded-xl space-y-3">
+                                <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
+                                    <span className="font-black text-slate-700 text-xs uppercase flex items-center gap-1.5">
+                                        <Package size={14} className="text-[#004b84]" /> RINCIAN KOLI & BERAT KIRIMAN
+                                    </span>
+                                    <span className="text-[11px] text-slate-500 font-medium">
+                                        *Rumus Otomatis: <b className="text-slate-700">Berat Vol = (P × L × T) ÷ 4.000</b>
+                                    </span>
+                                </div>
+
+                                <div className="grid grid-cols-2 md:grid-cols-7 gap-3">
+                                    <div>
+                                        <label className="block font-bold text-slate-600 text-[11px] uppercase mb-1">Jml Koli :</label>
+                                        <input
+                                            type="number"
+                                            min="1"
+                                            name="bttt_jmlkoli"
+                                            value={formData.bttt_jmlkoli}
+                                            onChange={handleChange}
+                                            className="w-full p-2 bg-white border border-slate-300 rounded-lg font-black text-center text-slate-800 outline-none focus:border-sky-500"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block font-bold text-slate-600 text-[11px] uppercase mb-1">
+                                            Berat Asli (Kg) : <span className="text-red-500">*</span>
+                                        </label>
+                                        <input
+                                            type="number"
+                                            step="0.01"
+                                            name="bttt_berat"
+                                            value={formData.bttt_berat}
+                                            onChange={handleChange}
+                                            className={`w-full p-2 border rounded-lg font-black text-right text-sky-900 outline-none ${formErrors.bttt_berat ? 'border-rose-500 bg-rose-50/50' : 'border-sky-400'
+                                                }`}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block font-bold text-slate-600 text-[11px] uppercase mb-1">Panjang (cm) :</label>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            name="bttt_panjang"
+                                            value={formData.bttt_panjang || 0}
+                                            onChange={handleChange}
+                                            className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold text-center text-slate-800 outline-none focus:border-sky-500"
+                                            placeholder="0"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block font-bold text-slate-600 text-[11px] uppercase mb-1">Lebar (cm) :</label>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            name="bttt_lebar"
+                                            value={formData.bttt_lebar || 0}
+                                            onChange={handleChange}
+                                            className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold text-center text-slate-800 outline-none focus:border-sky-500"
+                                            placeholder="0"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block font-bold text-slate-600 text-[11px] uppercase mb-1">Tinggi (cm) :</label>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            name="bttt_tinggi"
+                                            value={formData.bttt_tinggi || 0}
+                                            onChange={handleChange}
+                                            className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold text-center text-slate-800 outline-none focus:border-sky-500"
+                                            placeholder="0"
+                                        />
+                                    </div>
+
+                                    {/* ✅ KODE BARU (Hybrid Input: Otomatis jika ada P,L,T; Manual jika kosong): */}
+                                    {(() => {
+                                        const isAutoVol = (parseFloat(formData.bttt_panjang) || 0) > 0 &&
+                                            (parseFloat(formData.bttt_lebar) || 0) > 0 &&
+                                            (parseFloat(formData.bttt_tinggi) || 0) > 0;
+
+                                        return (
+                                            <div>
+                                                <div className="flex items-center justify-between mb-1">
+                                                    <label className="block font-bold text-slate-600 text-[11px] uppercase">
+                                                        Berat Vol (Kg) :
+                                                    </label>
+                                                    {isAutoVol ? (
+                                                        <span className="text-[9px] bg-sky-100 text-sky-800 px-1 py-0.2 rounded font-bold">
+                                                            Auto
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1 py-0.2 rounded font-bold">
+                                                            Manual
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <input
+                                                    type="text"
+                                                    inputMode="decimal"
+                                                    name="bttt_beratvol"
+                                                    readOnly={isAutoVol}
+                                                    value={formData.bttt_beratvol !== undefined && formData.bttt_beratvol !== null ? formData.bttt_beratvol : ''}
+                                                    onChange={(e) => {
+                                                        if (!isAutoVol) {
+                                                            // Izinkan angka, titik (.), dan koma (,)
+                                                            let raw = e.target.value.replace(',', '.').replace(/[^0-9.]/g, '');
+                                                            // Cegah lebih dari satu titik desimal
+                                                            const parts = raw.split('.');
+                                                            if (parts.length > 2) {
+                                                                raw = parts[0] + '.' + parts.slice(1).join('');
+                                                            }
+                                                            setFormData(prev => ({ ...prev, bttt_beratvol: raw }));
+                                                        }
+                                                    }}
+                                                    onBlur={() => {
+                                                        if (!isAutoVol && formData.bttt_beratvol !== '') {
+                                                            const num = parseFloat(String(formData.bttt_beratvol).replace(',', '.'));
+                                                            setFormData(prev => ({
+                                                                ...prev,
+                                                                bttt_beratvol: isNaN(num) ? 0 : Number(num.toFixed(3))
+                                                            }));
+                                                        }
+                                                    }}
+                                                    placeholder="0.000"
+                                                    className={`w-full p-2 border rounded-lg font-black text-right outline-none transition ${isAutoVol
+                                                        ? 'bg-slate-100 border-slate-300 text-amber-700 cursor-not-allowed'
+                                                        : 'bg-white border-slate-300 text-slate-800 focus:border-sky-500 focus:ring-1 focus:ring-sky-200'
+                                                        }`}
+                                                />
+                                            </div>
+                                        );
+                                    })()}
+
+                                    <div>
+                                        <label className="block font-bold text-slate-600 text-[11px] uppercase mb-1">Kubikasi (m³) :</label>
+                                        <input
+                                            type="number"
+                                            step="any"
+                                            name="bttt_ukuran"
+                                            value={formData.bttt_ukuran !== undefined && formData.bttt_ukuran !== null ? formData.bttt_ukuran : ''}
+                                            onChange={handleChange}
+                                            className="w-full p-2 bg-white border border-slate-300 rounded-lg font-bold text-center text-slate-800 outline-none focus:border-sky-500"
+                                            placeholder="0.000"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                    {/* CARD 5 END: INFORMASI PEMBAYARAN & PACKING */}
+
+                        {/* CARD 4: TABEL INFORMASI TARIF DASAR (MODERN DAKOTA TABLE) */}
+                        <div className="relative bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 overflow-hidden">
+
+                            {/* Header Judul Rute & Indikator Loading */}
+                            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                                <div className="flex items-center gap-2">
+                                    <Layers className="text-[#004b84]" size={16} />
+                                    <span className="font-black text-[#004b84] text-xs uppercase tracking-wider">
+                                        Informasi Tarif Dasar (Rute: {formData.bttt_asalkota || localStorage.getItem('active_agen_nama') || 'PUSAT'} ➡ {formData.bttt_tujuankecamatan || '-'})
+                                    </span>
+                                </div>
+                                {loadingTarif && (
+                                    <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-300 text-amber-700 text-[10px] font-bold animate-pulse">
+                                        <Loader2 size={12} className="animate-spin text-amber-600" />
+                                        <span>MENGHITUNG TARIF...</span>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Popup Modal Animasi Loading Saat Hitung Tarif */}
+                            {loadingTarif && (
+                                <div className="absolute inset-0 bg-white/70 backdrop-blur-[1px] z-20 flex flex-col items-center justify-center gap-2">
+                                    <div className="p-4 bg-white shadow-xl rounded-2xl border border-slate-200 flex items-center gap-3 animate-in fade-in zoom-in-95 duration-150">
+                                        <Loader2 size={24} className="animate-spin text-[#004b84]" />
+                                        <div className="text-left">
+                                            <div className="text-xs font-black text-slate-800 uppercase tracking-wide">
+                                                MENGHITUNG TARIF DAKOTA...
+                                            </div>
+                                            <div className="text-[10px] text-slate-500 font-medium">
+                                                Mengkalkulasi berat & jarak rute tujuan
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* 🟣 BLOK LAYANAN : DARAT REGULER */}
+                            <div className="space-y-1.5">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-[11px] font-black uppercase text-purple-700 tracking-wider">
+                                        🟣 BLOK LAYANAN : DARAT REGULER
+                                    </span>
+                                    <span className="text-[10px] text-slate-400 font-semibold">Reguler Standard Courier</span>
+                                </div>
+
+                                <div className="overflow-x-auto rounded-xl border border-slate-200">
+                                    <table className="w-full text-left border-collapse min-w-[1300px]">
+                                        <thead className="bg-[#004b84] text-white text-[11px] font-bold uppercase tracking-wider">
+                                            <tr>
+                                                <th className="p-2.5 text-center w-12">PILIH</th>
+                                                <th className="p-2.5 text-center w-12">LT</th>
+                                                <th className="p-2.5 text-right">DASAR</th>
+                                                <th className="p-2.5 text-center">KG MIN</th>
+                                                <th className="p-2.5 text-center">KG NEXT</th>
+                                                <th className="p-2.5 text-center">AMBIL SDR</th>
+                                                <th className="p-2.5 text-center text-purple-200">DISKON-1 KG</th>
+                                                <th className="p-2.5 text-right text-purple-200">DISKON-1 RP</th>
+                                                <th className="p-2.5 text-center text-indigo-200">DISKON-2 KG</th>
+                                                <th className="p-2.5 text-right text-indigo-200">DISKON-2 RP</th>
+                                                <th className="p-2.5 text-center text-teal-200">DISKON-3 KG</th>
+                                                <th className="p-2.5 text-right text-teal-200">DISKON-3 RP</th>
+                                                <th className="p-2.5 text-center">KET</th>
+                                                <th className="p-2.5 text-right text-amber-200">HARGA PENERUS</th>
+                                                <th className="p-2.5 text-center text-amber-200">KG.MIN PENERUS</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="text-xs font-semibold text-slate-800 divide-y divide-slate-100">
+                                            <tr className="hover:bg-slate-50/70 transition-colors">
+                                                <td className="p-2 text-center">
+                                                    <input
+                                                        type="radio"
+                                                        name="pilih_tarif_layanan_bersama"
+                                                        checked={formData.bttt_paketyn === 'Y'}
+                                                        onChange={() => {
+                                                            const hargaReg = tarifRegulerData?.hargapokok || 0;
+                                                            setFormData(prev => ({
+                                                                ...prev,
+                                                                bttt_paketyn: 'Y',
+                                                                bttt_harga: hargaReg,
+                                                                original_harga: hargaReg
+                                                            }));
+                                                        }}
+                                                        className="w-4 h-4 text-purple-600 focus:ring-purple-500 cursor-pointer"
+                                                    />
+                                                </td>
+                                                <td className="p-1.5 text-center font-bold">{tarifRegulerData?.estimasihari || 0}</td>
+                                                <td className="p-1.5 text-right font-mono font-bold text-slate-900">Rp {Math.round(tarifRegulerData?.hargapokok || 0).toLocaleString('id-ID')}</td>
+                                                <td className="p-1.5 text-center font-bold text-indigo-700">{tarifRegulerData?.minimalkg || 0}</td>
+                                                <td className="p-1.5 text-center font-mono font-bold">Rp {Math.round(tarifRegulerData?.hargakgselanjutnya || 0).toLocaleString('id-ID')}</td>
+                                                <td className="p-1.5 text-center font-mono text-slate-500">{tarifRegulerData?.flag_ds || 'N'}</td>
+                                                <td className="p-1.5 text-center text-purple-700">{tarifRegulerData?.bypass1kg || 0}</td>
+                                                <td className="p-1.5 text-right font-mono text-purple-700">Rp {Math.round(tarifRegulerData?.harga1kg || 0).toLocaleString('id-ID')}</td>
+                                                <td className="p-1.5 text-center text-indigo-700">{tarifRegulerData?.bypass2kg || 0}</td>
+                                                <td className="p-1.5 text-right font-mono text-indigo-700">Rp {Math.round(tarifRegulerData?.harga2kg || 0).toLocaleString('id-ID')}</td>
+                                                <td className="p-1.5 text-center text-teal-700">{tarifRegulerData?.bypass3kg || 0}</td>
+                                                <td className="p-1.5 text-right font-mono text-teal-700">Rp {Math.round(tarifRegulerData?.harga3kg || 0).toLocaleString('id-ID')}</td>
+                                                <td className="p-1.5 text-center text-slate-400 font-mono">{tarifRegulerData?.keterangan || '---'}</td>
+                                                <td className="p-1.5 text-right font-mono font-black text-amber-600">Rp {Math.round(tarifRegulerData?.biayatambahan || 0).toLocaleString('id-ID')}</td>
+                                                <td className="p-1.5 text-center text-slate-500">0</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            {/* 🟢 BLOK LAYANAN : DARAT EKONOMIS */}
+                            <div className="space-y-1.5 pt-2">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-[11px] font-black uppercase text-emerald-700 tracking-wider">
+                                        🟢 BLOK LAYANAN : DARAT EKONOMIS
+                                    </span>
+                                    <span className="text-[10px] text-slate-400 font-semibold">Ekonomis Freight Solution</span>
+                                </div>
+
+                                <div className="overflow-x-auto rounded-xl border border-slate-200">
+                                    <table className="w-full text-left border-collapse min-w-[1300px]">
+                                        <thead className="bg-[#004b84] text-white text-[11px] font-bold uppercase tracking-wider">
+                                            <tr>
+                                                <th className="p-2.5 text-center w-12">PILIH</th>
+                                                <th className="p-2.5 text-center w-12">LT</th>
+                                                <th className="p-2.5 text-right">DASAR</th>
+                                                <th className="p-2.5 text-center">KG MIN</th>
+                                                <th className="p-2.5 text-center">KG NEXT</th>
+                                                <th className="p-2.5 text-center">AMBIL SDR</th>
+                                                <th className="p-2.5 text-center text-emerald-200">DISKON-1 KG</th>
+                                                <th className="p-2.5 text-right text-emerald-200">DISKON-1 RP</th>
+                                                <th className="p-2.5 text-center text-indigo-200">DISKON-2 KG</th>
+                                                <th className="p-2.5 text-right text-indigo-200">DISKON-2 RP</th>
+                                                <th className="p-2.5 text-center text-teal-200">DISKON-3 KG</th>
+                                                <th className="p-2.5 text-right text-teal-200">DISKON-3 RP</th>
+                                                <th className="p-2.5 text-center">KET</th>
+                                                <th className="p-2.5 text-right text-amber-200">HARGA PENERUS</th>
+                                                <th className="p-2.5 text-center text-amber-200">KG.MIN PENERUS</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="text-xs font-semibold text-slate-800 divide-y divide-slate-100">
+                                            <tr className="hover:bg-slate-50/70 transition-colors">
+                                                <td className="p-2 text-center">
+                                                    <input
+                                                        type="radio"
+                                                        name="pilih_tarif_layanan_bersama"
+                                                        checked={formData.bttt_paketyn === 'N'}
+                                                        onChange={() => {
+                                                            const hargaEko = tarifEkonomisData?.hargapokok || 0;
+                                                            setFormData(prev => ({
+                                                                ...prev,
+                                                                bttt_paketyn: 'N',
+                                                                bttt_harga: hargaEko,
+                                                                original_harga: hargaEko
+                                                            }));
+                                                        }}
+                                                        className="w-4 h-4 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                                                    />
+                                                </td>
+                                                <td className="p-1.5 text-center font-bold">{tarifEkonomisData?.estimasihari || 0}</td>
+                                                <td className="p-1.5 text-right font-mono font-bold text-slate-900">Rp {Math.round(tarifEkonomisData?.hargapokok || 0).toLocaleString('id-ID')}</td>
+                                                <td className="p-1.5 text-center font-bold text-emerald-700">{tarifEkonomisData?.minimalkg || 0}</td>
+                                                <td className="p-1.5 text-center font-mono font-bold">Rp {Math.round(tarifEkonomisData?.hargakgselanjutnya || 0).toLocaleString('id-ID')}</td>
+                                                <td className="p-1.5 text-center font-mono text-slate-500">{tarifEkonomisData?.flag_ds || 'N'}</td>
+                                                <td className="p-1.5 text-center text-emerald-700">{tarifEkonomisData?.bypass1kg || 0}</td>
+                                                <td className="p-1.5 text-right font-mono text-emerald-700">Rp {Math.round(tarifEkonomisData?.harga1kg || 0).toLocaleString('id-ID')}</td>
+                                                <td className="p-1.5 text-center text-indigo-700">{tarifEkonomisData?.bypass2kg || 0}</td>
+                                                <td className="p-1.5 text-right font-mono text-indigo-700">Rp {Math.round(tarifEkonomisData?.harga2kg || 0).toLocaleString('id-ID')}</td>
+                                                <td className="p-1.5 text-center text-teal-700">{tarifEkonomisData?.bypass3kg || 0}</td>
+                                                <td className="p-1.5 text-right font-mono text-teal-700">Rp {Math.round(tarifEkonomisData?.harga3kg || 0).toLocaleString('id-ID')}</td>
+                                                <td className="p-1.5 text-center text-slate-400 font-mono">{tarifEkonomisData?.keterangan || '---'}</td>
+                                                <td className="p-1.5 text-right font-mono font-black text-amber-600">Rp {Math.round(tarifEkonomisData?.biayatambahan || 0).toLocaleString('id-ID')}</td>
+                                                <td className="p-1.5 text-center text-slate-500">0</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* CARD 5: INFORMASI PEMBAYARAN & PACKING */}
+                        <div className="p-5 bg-white border border-slate-200 rounded-xl shadow-2xs space-y-4">
+                            <div className="text-center font-bold text-[#004b84] text-xs tracking-wider uppercase pb-1 border-b border-slate-200">
+                                INFORMASI PEMBAYARAN & PACKING
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                <div>
+                                    <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">METODE PEMBAYARAN :</label>
+                                    <select
+                                        value={formData.bttt_jenisharga}
+                                        onChange={(e) => setFormData(prev => ({ ...prev, bttt_jenisharga: e.target.value }))}
+                                        className="w-full p-2 border border-slate-300 rounded-lg font-bold text-slate-800 bg-white outline-none focus:border-sky-500"
+                                    >
+                                        <option value="0">TUNAI (CASH)</option>
+                                        <option value="2">KREDIT (TEMPO)</option>
+                                        <option value="1">TAGIH TUJUAN (COD)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">
+                                        BIAYA KIRIM :{' '}
+                                        {isEditMode && !canEditHarga ? (
+                                            <span className="text-[10px] text-rose-600 font-bold">(Terkunci - Khusus Keuangan)</span>
+                                        ) : (
+                                            <span className="text-[10px] text-sky-600 font-normal">(Bisa Edit Manual)</span>
+                                        )}
+                                    </label>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        step="1"
+                                        name="bttt_harga"
+                                        disabled={isEditMode && !canEditHarga}
+                                        readOnly={isEditMode && !canEditHarga}
+                                        value={formData.bttt_harga ?? 0}
+                                        onChange={(e) => {
+                                            if (isEditMode && !canEditHarga) return;
+                                            const val = e.target.value === '' ? 0 : parseFloat(e.target.value) || 0;
+                                            setFormData(prev => ({
+                                                ...prev,
+                                                bttt_harga: val
+                                            }));
+                                        }}
+                                        className={`w-full p-2 border rounded-lg font-mono font-black outline-none ${isEditMode && !canEditHarga
+                                            ? 'bg-slate-100 border-slate-300 text-slate-500 cursor-not-allowed select-none'
+                                            : 'bg-white border-sky-400 text-slate-900 focus:border-sky-600 focus:ring-2 focus:ring-sky-100'
+                                            }`}
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">
+                                        BIAYA PENERUS / LAIN :{' '}
+                                        {isEditMode && !canEditHarga && (
+                                            <span className="text-[10px] text-rose-600 font-bold">(Terkunci)</span>
+                                        )}
+                                    </label>
+                                    <input
+                                        type="number"
+                                        name="bttt_biayapenerus"
+                                        disabled={isEditMode && !canEditHarga}
+                                        readOnly={isEditMode && !canEditHarga}
+                                        value={formData.bttt_biayapenerus || 0}
+                                        onChange={(e) => {
+                                            if (isEditMode && !canEditHarga) return;
+                                            handleChange(e);
+                                        }}
+                                        className={`w-full p-2 border rounded-lg font-bold outline-none ${isEditMode && !canEditHarga
+                                            ? 'bg-slate-100 border-slate-300 text-slate-500 cursor-not-allowed select-none'
+                                            : 'bg-white border-slate-300 text-slate-800 focus:border-sky-500'
+                                            }`}
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="text-[11px] font-bold text-slate-700 uppercase block mb-1">BIAYA PACKING :</label>
+                                    <div className="flex gap-1.5">
+                                        <input
+                                            type="number"
+                                            name="bttt_biayapacking"
+                                            value={formData.bttt_biayapacking || 0}
+                                            onChange={handleChange}
+                                            className="w-full p-2 border border-slate-300 rounded-lg font-bold text-slate-800 bg-white outline-none focus:border-sky-500"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsPopUpPackingOpen(true)}
+                                            className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg font-bold text-[10px] uppercase text-slate-700 transition cursor-pointer"
+                                        >
+                                            PILIH
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Perhitungan Total & Tombol Kalkulasi */}
+                            <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-100">
+                                <div>
+                                    <span className="text-xl font-black text-emerald-600">
+                                        Rp {((parseFloat(formData.bttt_harga) || 0) + (parseFloat(formData.bttt_biayapenerus) || 0) + (parseFloat(formData.bttt_biayapacking) || 0)).toLocaleString('id-ID')}
+                                    </span>
+                                </div>
+
+                                {(!isEditMode || canEditHarga) && (
+                                    <button
+                                        type="button"
+                                        onClick={handleHitungTarif}
+                                        disabled={loadingTarif}
+                                        className="px-5 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl uppercase text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer"
+                                    >
+                                        <Calculator size={14} />
+                                        {loadingTarif ? 'MENGHITUNG...' : 'HITUNG TARIF OTOMATIS'}
+                                    </button>
+                                )}
+                            </div>
+
+                        </div>
+                        {/* CARD 5 END: INFORMASI PEMBAYARAN & PACKING */}
+                    </fieldset>
                 </div>
 
                 {/* 🎯 FOOTER TOMBOL AKSI */}
@@ -2303,8 +2324,8 @@ const BttFormModal = ({ isOpen, onClose, onSave, isDarkMode, isEditMode = false,
                     <button
                         type="button"
                         onClick={handleSubmit}
-                        disabled={loadingTarif || (isEditMode && invoiceLockInfo.isInvoiced)}
-                        className={`px-6 py-2 rounded-xl uppercase text-xs shadow-xs transition flex items-center gap-2 font-bold ${isEditMode && invoiceLockInfo.isInvoiced
+                        disabled={loadingTarif || (isEditMode && invoiceLockInfo.isLockedAll)}
+                        className={`px-6 py-2 rounded-xl uppercase text-xs shadow-xs transition flex items-center gap-2 font-bold ${isEditMode && invoiceLockInfo.isLockedAll
                             ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
                             : isEditMode
                                 ? 'bg-amber-600 hover:bg-amber-700 text-white cursor-pointer'
