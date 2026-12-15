@@ -1267,12 +1267,18 @@ const Jurnal = () => {
 
             {/* MODAL PRINT VOUCHER */}
             {isPrintOpen && printData && ReactDOM.createPortal(
-                <div className="fixed inset-0 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs transition-opacity print:p-0 print:bg-white" style={{ zIndex: 999999 }}>
+                <div className="fixed inset-0 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs transition-opacity print:p-0 print:bg-white print:static" style={{ zIndex: 999999 }}>
                     <style>{`
                         @media print {
                             @page {
-                                size: ${printData.paperFormat === 'Letter' ? 'letter portrait' : 'A4 portrait'};
                                 margin: 10mm;
+                            }
+                            html, body {
+                                background: #ffffff !important;
+                                margin: 0 !important;
+                                padding: 0 !important;
+                                height: auto !important;
+                                overflow: visible !important;
                             }
                             body * {
                                 visibility: hidden !important;
@@ -1281,18 +1287,22 @@ const Jurnal = () => {
                                 visibility: visible !important;
                             }
                             #jurnal-print-area {
-                                position: fixed !important;
+                                position: absolute !important;
                                 left: 0 !important;
                                 top: 0 !important;
                                 width: 100% !important;
                                 max-width: 100% !important;
+                                box-sizing: border-box !important;
                                 border: none !important;
-                                padding: 0 !important;
+                                border-radius: 0 !important;
+                                padding: 4mm 6mm !important;
+                                margin: 0 !important;
+                                box-shadow: none !important;
                             }
                         }
                     `}</style>
 
-                    <div className="w-full max-w-4xl bg-white text-slate-800 rounded-2xl shadow-2xl overflow-hidden p-8 space-y-6 print:p-0 print:shadow-none print:rounded-none">
+                    <div className="w-full max-w-4xl bg-white text-slate-800 rounded-2xl shadow-2xl overflow-hidden p-8 space-y-6 max-h-[92vh] overflow-y-auto print:max-h-none print:overflow-visible print:p-0 print:shadow-none print:rounded-none">
                         <div className="flex items-center justify-between border-b pb-3 border-slate-200 print:hidden">
                             <button
                                 type="button"
@@ -1302,41 +1312,20 @@ const Jurnal = () => {
                                 ← Tutup
                             </button>
                             <span className="text-[11px] font-bold uppercase text-slate-500">
-                                Format Kertas: {printData.paperFormat || 'A4'} Portrait
+                                Preview Cetak Voucher (Atur Kertas & Skala di Dialog Print)
                             </span>
-                            <div className="flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setPrintData(prev => ({ ...prev, paperFormat: 'A4' }));
-                                        setTimeout(() => window.print(), 80);
-                                    }}
-                                    className={`px-4 py-1.5 font-bold rounded-lg shadow transition text-xs flex items-center gap-1.5 cursor-pointer ${(printData.paperFormat || 'A4') === 'A4'
-                                            ? 'bg-sky-600 hover:bg-sky-700 text-white'
-                                            : 'bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200'
-                                        }`}
-                                >
-                                    <Printer size={14} /> Cetak A4
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setPrintData(prev => ({ ...prev, paperFormat: 'Letter' }));
-                                        setTimeout(() => window.print(), 80);
-                                    }}
-                                    className={`px-4 py-1.5 font-bold rounded-lg shadow transition text-xs flex items-center gap-1.5 cursor-pointer ${printData.paperFormat === 'Letter'
-                                            ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
-                                            : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200'
-                                        }`}
-                                >
-                                    <Printer size={14} /> Cetak Letter
-                                </button>
-                            </div>
+                            <button
+                                type="button"
+                                onClick={() => window.print()}
+                                className="px-5 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-lg shadow transition text-xs flex items-center gap-1.5 cursor-pointer"
+                            >
+                                <Printer size={14} /> Print Voucher
+                            </button>
                         </div>
 
                         {/* Layout Voucher */}
                         <div id="jurnal-print-area" className="border border-slate-300 rounded-xl p-8 space-y-6 bg-white text-xs">
-                            <div className="flex justify-between items-start">
+                            <div className="flex justify-between items-start gap-4">
                                 <div className="space-y-0.5">
                                     {printData.ptNama && (
                                         <div className="font-black text-sm tracking-wider text-slate-900 uppercase">{printData.ptNama}</div>
@@ -1354,7 +1343,7 @@ const Jurnal = () => {
                                         <div className="text-slate-600">{printData.agenPhone}</div>
                                     )}
                                 </div>
-                                <div className="flex flex-col items-end">
+                                <div className="flex flex-col items-end shrink-0">
                                     <img
                                         src={logoDakota}
                                         alt="Dakota Cargo"

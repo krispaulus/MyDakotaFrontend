@@ -15,8 +15,23 @@ const Loper = () => {
     const [loperList, setLoperList] = useState([]);
     const [loading, setLoading] = useState(false);
 
-    const today = new Date().toISOString().split('T')[0];
-    const [filterTgla, setFilterTgla] = useState('2025-01-01');
+    const now = new Date();
+    const formatDateLocal = (d) => {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    };
+
+    const today = formatDateLocal(now);
+
+    // 1 bulan sebelum bulan sekarang di tahun yang sama (misal Des 2026 -> Nov 2026)
+    const prevMonthDate = now.getMonth() === 0
+        ? new Date(now.getFullYear(), 0, 1)
+        : new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
+    const defaultStartDate = formatDateLocal(prevMonthDate);
+
+    const [filterTgla, setFilterTgla] = useState(defaultStartDate);
     const [filterTgle, setFilterTgle] = useState(today);
     const [filterNoLoper, setFilterNoLoper] = useState('');
     const [globalSearch, setGlobalSearch] = useState('');
