@@ -2,13 +2,32 @@ import React, { useState, useEffect } from 'react';
 import api from '../api/axios';
 import DataTableTemplate from '../components/organisms/DataTableTemplate';
 import { useDarkMode } from '../context/DarkModeContext';
-import { Search, CheckCircle2, Clock, X } from 'lucide-react';
+import {
+    Search, X, RefreshCw, Plus, Printer,
+    FileSpreadsheet, Download, PackagePlus, LogOut
+} from 'lucide-react';
 import Swal from 'sweetalert2';
+import { exportDataToExcel, exportDataToCSV } from '../utils/exportTableHelper';
+
+const formatNum = (val) => {
+    const num = Number(val);
+    if (isNaN(num)) return '0';
+    return Number.isInteger(num)
+        ? num.toLocaleString('en-US')
+        : num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+};
 
 const LaporanLSBPV2 = () => {
     const { isDarkMode } = useDarkMode();
     const [dataList, setDataList] = useState([]);
+    const [customerList, setCustomerList] = useState([]);
     const [loading, setLoading] = useState(false);
+
+    const currentUsername = (
+        localStorage.getItem('user_nama') ||
+        localStorage.getItem('username') ||
+        'ADMIN'
+    ).toUpperCase();
 
     // Filter States V2
     const today = new Date();
@@ -25,20 +44,39 @@ const LaporanLSBPV2 = () => {
     const [filterStatus, setFilterStatus] = useState('');
     const [globalSearch, setGlobalSearch] = useState('');
 
-    // Modal Form States
+    // Modal Input / Edit Header LSPB V2
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isEditMode, setIsEditMode] = useState(false);
+    const [saving, setSaving] = useState(false);
     const [formData, setFormData] = useState({
-        id: 0,
-        cust_name: 'AA - ROBERT BOSCH - DB SCH',
+        is_edit: false,
+        original_nodo: '',
+        original_nobtt: '',
+        customer_id: '',
+        cust_name: '',
         nodo: '',
         tanggal_handover: today.toISOString().split('T')[0],
         noskb: '',
         pickup_from: 'WH MARUNDA',
-        keterangan: ''
+        keterangan: '',
+        tanggal_berangkat: '',
+        tanggal_diterima: '',
+        nama_penerima: ''
     });
 
-    // 1. FETCH DATA LAPORAN LSBP V2
+    // Modal Edit Detail Cargo (opr_t_lspb_detail_v2.asp: Koli, Berat Vol, Volume, Berat per DN)
+    const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
+    const [savingDetail, setSavingDetail] = useState(false);
+    const [detailForm, setDetailForm] = useState({
+        dn_od_sj: '',
+        nomorbtt: '',
+        cust_name: '',
+        jumlah_koli: 0,
+        berat_volume: 0,
+        volume: 0,
+        berat: 0
+    });
+
     const fetchReport = async () => {
         setLoading(true);
         try {
@@ -56,11 +94,9 @@ const LaporanLSBPV2 = () => {
                 },
                 headers: { Authorization: `Bearer ${token}` }
             });
-
-            const data = res.data?.data;
-            setDataList(Array.isArray(data) ? data : []);
+            setDataList(Array.isArray(res.data?.data) ? res.data.data : []);
         } catch (err) {
-            console.error("Gagal memuat Laporan LSBP V2:", err);
+            console.error("Gagal memuat Laporan LSPB V2:", err);
             setDataList([]);
             Swal.fire('Gagal', err.response?.data?.message || 'Terjadi kesalahan sistem saat memuat V2', 'error');
         } finally {
@@ -68,66 +104,132 @@ const LaporanLSBPV2 = () => {
         }
     };
 
+    const fetchCustomers = async () => {
+        try {
+            const token = localStorage.getItem('token');
+            const res = await api.get('/operasional/laporan-lspb/customers', {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (Array.isArray(res.data?.data)) {
+                setCustomerList(res.data.data);
+            }
+        } catch (err) {
+            console.warn("Gagal memuat daftar customer:", err);
+        }
+    };
+
     useEffect(() => {
         fetchReport();
+        fetchCustomers();
     }, []);
 
-    // ➕ OPEN MODAL TAMBAH
+    // Modal Tambah Header
     const handleAdd = () => {
         setIsEditMode(false);
         setFormData({
-            id: 0,
-            cust_name: 'AA - ROBERT BOSCH - DB SCH',
+            is_edit: false,
+            original_nodo: '',
+            original_nobtt: '',
+            customer_id: customerList[0]?.cust_id || '',
+            cust_name: customerList[0]?.cust_name || '',
             nodo: '',
             tanggal_handover: new Date().toISOString().split('T')[0],
             noskb: '',
             pickup_from: 'WH MARUNDA',
-            keterangan: ''
+            keterangan: '',
+            tanggal_berangkat: new Date().toISOString().split('T')[0],
+            tanggal_diterima: '',
+            nama_penerima: ''
         });
         setIsModalOpen(true);
     };
 
-    // 📝 OPEN MODAL EDIT
+    // Modal Edit Header
     const handleEdit = (item) => {
         setIsEditMode(true);
         setFormData({
-            id: item.id || 0,
-            cust_name: item.cust_name || 'AA - ROBERT BOSCH - DB SCH',
+            is_edit: true,
+            original_nodo: item.dn_od_sj || '',
+            original_nobtt: item.nomorbtt || '',
+            customer_id: item.customer_id || '',
+            cust_name: item.cust_name || '',
             nodo: item.dn_od_sj || '',
             tanggal_handover: item.tanggal_handover ? item.tanggal_handover.split(' ')[0] : '',
-            noskb: item.nomorbtt || item.no_skb || '',
+            noskb: item.nomorbtt || '',
             pickup_from: item.pickup_from || 'WH MARUNDA',
-            keterangan: item.keterangan || ''
+            keterangan: item.keterangan || '',
+            tanggal_berangkat: item.tanggal_berangkat ? item.tanggal_berangkat.split(' ')[0] : '',
+            tanggal_diterima: item.tanggal_diterima ? item.tanggal_diterima.split(' ')[0] : '',
+            nama_penerima: item.nama_penerima || ''
         });
         setIsModalOpen(true);
     };
 
-    // 💾 SUBMIT SAVE / UPDATE
+    // Modal Edit Detail Koli/Berat/Volume per DN (opr_t_lspb_detail_v2.asp)
+    const handleOpenDetailCargo = (item) => {
+        setDetailForm({
+            dn_od_sj: item.dn_od_sj || '',
+            nomorbtt: item.nomorbtt || '',
+            cust_name: item.cust_name || '',
+            jumlah_koli: Number(item.bttt_jml_unit) || 0,
+            berat_volume: Number(item.bttt_berat_vol) || 0,
+            volume: Number(item.bttt_ukuran) || 0,
+            berat: Number(item.bttt_berat) || 0
+        });
+        setIsDetailModalOpen(true);
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!formData.nodo.trim()) {
             return Swal.fire('Peringatan', 'DN / OD / SJ Number wajib diisi!', 'warning');
         }
-
+        setSaving(true);
         try {
             const token = localStorage.getItem('token');
             await api.post('/operasional/laporan-lspb/save', formData, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-
             Swal.fire('Sukses', `LSPB V2 Nomor ${formData.nodo} berhasil disimpan!`, 'success');
             setIsModalOpen(false);
             fetchReport();
         } catch (err) {
             Swal.fire('Gagal', err.response?.data?.message || 'Gagal menyimpan data', 'error');
+        } finally {
+            setSaving(false);
         }
     };
 
-    // 🗑️ DELETE DATA LSBP V2
+    const handleSubmitDetailCargo = async (e) => {
+        e.preventDefault();
+        if (!detailForm.dn_od_sj.trim()) return;
+        setSavingDetail(true);
+        try {
+            const token = localStorage.getItem('token');
+            await api.post('/operasional/laporan-lspb-v2/detail-save', {
+                dn_od_sj: detailForm.dn_od_sj,
+                nomorbtt: detailForm.nomorbtt,
+                jumlah_koli: Number(detailForm.jumlah_koli) || 0,
+                berat_volume: Number(detailForm.berat_volume) || 0,
+                volume: Number(detailForm.volume) || 0,
+                berat: Number(detailForm.berat) || 0
+            }, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            Swal.fire('Sukses', `Detail cargo DN ${detailForm.dn_od_sj} berhasil diperbarui!`, 'success');
+            setIsDetailModalOpen(false);
+            fetchReport();
+        } catch (err) {
+            Swal.fire('Gagal', err.response?.data?.message || 'Gagal menyimpan detail cargo', 'error');
+        } finally {
+            setSavingDetail(false);
+        }
+    };
+
     const handleDelete = (item) => {
         const nodo = item.dn_od_sj;
         Swal.fire({
-            title: 'Hapus Data LSBP V2?',
+            title: 'Hapus Data LSPB V2?',
             text: `Apakah Anda yakin ingin menghapus data No. DN/OD/SJ: ${nodo}?`,
             icon: 'warning',
             showCancelButton: true,
@@ -137,11 +239,10 @@ const LaporanLSBPV2 = () => {
             if (result.isConfirmed) {
                 try {
                     const token = localStorage.getItem('token');
-                    await api.delete(`/operasional/laporan-lspb/delete/${nodo}`, {
+                    await api.delete(`/operasional/laporan-lspb/delete/${encodeURIComponent(nodo)}`, {
                         headers: { Authorization: `Bearer ${token}` }
                     });
-
-                    Swal.fire('Sukses', 'Data LSBP V2 berhasil dihapus', 'success');
+                    Swal.fire('Sukses', 'Data LSPB V2 berhasil dihapus', 'success');
                     fetchReport();
                 } catch (err) {
                     Swal.fire('Gagal', err.response?.data?.message || 'Gagal menghapus data', 'error');
@@ -150,91 +251,93 @@ const LaporanLSBPV2 = () => {
         });
     };
 
-    // DEFINISI KOLOM TABEL V2
+    // 37 KOLOM LENGKAP SESUAI opr_t_lspb_v2.asp & opr_t_lspb_v2_print.asp
     const columns = [
         {
-            header: 'DN / OD / SJ',
+            header: 'DN OD SJ',
             accessor: 'dn_od_sj',
-            render: (item) => <span className="font-mono font-bold text-indigo-600">{item.dn_od_sj || '-'}</span>
-        },
-        {
-            header: 'NAMA CUSTOMER',
-            accessor: 'cust_name',
-            render: (item) => <span className="font-bold text-slate-800 uppercase">{item.cust_name || '-'}</span>
-        },
-        {
-            header: 'TGL HANDOVER',
-            accessor: 'tanggal_handover',
-            render: (item) => <span className="font-mono text-slate-600">{item.tanggal_handover || '-'}</span>
-        },
-        {
-            header: 'NO. BTT',
-            accessor: 'nomorbtt',
-            render: (item) => <span className="font-mono font-bold text-slate-800">{item.nomorbtt || '-'}</span>
-        },
-        {
-            header: 'KOTA TUJUAN',
-            accessor: 'bttt_tujuan_kota',
-            render: (item) => <span className="font-semibold text-slate-700 uppercase">{item.bttt_tujuan_kota || '-'}</span>
-        },
-        {
-            header: 'SERVICE',
-            accessor: 'serv_name',
-            render: (item) => <span className="font-bold text-indigo-900 uppercase">{item.serv_name || '-'}</span>
-        },
-        {
-            header: 'NO. MOBIL',
-            accessor: 'no_mobil',
-            render: (item) => <span className="font-mono font-bold text-slate-700 uppercase">{item.no_mobil || '-'}</span>
-        },
-        {
-            header: 'JAM MASUK',
-            accessor: 'jam_mobil_masuk',
-            render: (item) => <span className="font-mono">{item.jam_mobil_masuk || '-'}</span>
-        },
-        {
-            header: 'JAM KELUAR',
-            accessor: 'jam_mobil_keluar',
-            render: (item) => <span className="font-mono">{item.jam_mobil_keluar || '-'}</span>
-        },
-        {
-            header: 'JAM TIBA',
-            accessor: 'jam_mobil_tiba',
-            render: (item) => <span className="font-mono">{item.jam_mobil_tiba || '-'}</span>
-        },
-        {
-            header: 'KOLI',
-            accessor: 'bttt_jml_unit',
-            render: (item) => <span className="font-bold text-slate-800">{item.bttt_jml_unit}</span>
-        },
-        {
-            header: 'BERAT',
-            accessor: 'bttt_berat',
-            render: (item) => <span className="font-bold text-indigo-700">{item.bttt_berat}</span>
-        },
-        {
-            header: 'STATUS KIRIMAN',
-            accessor: 'status_pengiriman',
-            render: (item) => (
-                item.tanggal_diterima ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold text-emerald-700 bg-emerald-100 rounded-full uppercase">
-                        <CheckCircle2 size={12} /> DELIVERED
-                    </span>
-                ) : (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold text-amber-700 bg-amber-100 rounded-full uppercase">
-                        <Clock size={12} /> IN TRANSIT
-                    </span>
-                )
+            render: (r) => (
+                <button
+                    type="button"
+                    onClick={() => handleOpenDetailCargo(r)}
+                    title="Klik untuk Edit Detail Koli/Berat/Volume (V2)"
+                    className="font-mono font-bold text-white bg-sky-600 hover:bg-sky-700 px-2.5 py-1 rounded-md shadow-2xs cursor-pointer transition"
+                >
+                    {r.dn_od_sj || '-'}
+                </button>
             )
         },
+        { header: 'CUSTOMER NAME', accessor: 'cust_name', render: (r) => <span className="font-bold uppercase">{r.cust_name || '-'}</span> },
+        { header: 'TANGGAL HANDOVER', accessor: 'tanggal_handover' },
+        { header: 'NO. BTT', accessor: 'nomorbtt', render: (r) => <span className="font-mono font-bold">{r.nomorbtt || '-'}</span> },
+        { header: 'PICKUP FROM', accessor: 'pickup_from' },
+        { header: 'TUJUAN KEPADA', accessor: 'bttt_tujuan_nama', render: (r) => <span className="font-bold">{r.bttt_tujuan_nama || '-'}</span> },
+        { header: 'TUJUAN KOTA', accessor: 'bttt_tujuan_kota', render: (r) => <span className="font-bold uppercase">{r.bttt_tujuan_kota || '-'}</span> },
+        { header: 'SERV', accessor: 'serv_name', render: (r) => <span className="font-bold text-indigo-900">{r.serv_name || '-'}</span> },
+        { header: 'TANGGAL BERANGKAT', accessor: 'tanggal_berangkat' },
+        { header: 'DARAT', accessor: 'darat', align: 'center' },
+        { header: 'LAUT', accessor: 'laut', align: 'center' },
+        { header: 'UDARA', accessor: 'udara', align: 'center' },
+        { header: 'HARI LIBUR', accessor: 'hari_libur', align: 'center' },
+        { header: 'TANGGAL DITERIMA', accessor: 'tanggal_diterima' },
+        { header: 'ESTIMASI TIBA', accessor: 'tanggal_sampai_harusnya' },
         {
-            header: 'PENERIMA',
-            accessor: 'nama_penerima',
-            render: (item) => <span className="font-bold text-slate-700 uppercase">{item.nama_penerima || '-'}</span>
+            header: 'REALISASI TIBA',
+            accessor: 'realisasi_hari',
+            align: 'center',
+            render: (r) => (r.realisasi_hari !== null && r.realisasi_hari !== undefined && r.tanggal_diterima) ? r.realisasi_hari : ''
         },
+        {
+            header: 'ONTIME',
+            accessor: 'on_time',
+            align: 'center',
+            render: (r) => Number(r.on_time) === 1 ? <span className="text-emerald-700 font-black">1</span> : '0'
+        },
+        {
+            header: 'MISS',
+            accessor: 'miss_lead_time',
+            align: 'center',
+            render: (r) => Number(r.miss_lead_time) === 1 ? <span className="text-rose-600 font-black">1</span> : '0'
+        },
+        {
+            header: 'GAGAL',
+            accessor: 'gagal',
+            align: 'center',
+            render: (r) => Number(r.gagal) === 1 ? <span className="text-rose-700 font-black">1</span> : '0'
+        },
+        {
+            header: 'DALAM PENGIRIMAN',
+            accessor: 'dalam_pengiriman',
+            align: 'center',
+            render: (r) => Number(r.dalam_pengiriman) === 1 ? <span className="text-amber-600 font-black">1</span> : '0'
+        },
+        { header: 'NAMA PENERIMA', accessor: 'nama_penerima' },
+        { header: 'KETERANGAN', accessor: 'keterangan' },
+        { header: 'TANGGAL DOKUMEN WAJIB KEMBALI', accessor: 'tgl_dokumen_wajib_kembali' },
+        { header: 'TANGGAL DOKUMEN KEMBALI', accessor: 'tgl_dokumen_kembali' },
+        { header: 'HARI LIBUR PENGEMBALIAN DO', accessor: 'hari_libur_do', align: 'center' },
+        { header: 'NOMOR SPB', accessor: 'spb_id' },
+        {
+            header: 'NO. KWITANSI',
+            accessor: 'artih_nokw',
+            render: (r) => r.artih_nokw ? (
+                <span className="font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded text-[11px] whitespace-nowrap">
+                    {r.artih_nokw}
+                </span>
+            ) : '-'
+        },
+        { header: 'NO MOBIL', accessor: 'no_mobil', render: (r) => <span className="font-mono font-bold">{r.no_mobil || '-'}</span> },
+        { header: 'JAM MOBIL MASUK', accessor: 'jam_mobil_masuk', align: 'center' },
+        { header: 'JAM MOBIL KELUAR', accessor: 'jam_mobil_keluar', align: 'center' },
+        { header: 'JAM MOBIL TIBA', accessor: 'jam_mobil_tiba', align: 'center' },
+        { header: 'TANGGAL INV DISETUJUI', accessor: 'artih_tgl_acc', align: 'center' },
+        { header: 'JUMLAH KOLI', accessor: 'bttt_jml_unit', align: 'right', render: (r) => formatNum(r.bttt_jml_unit) },
+        { header: 'BERAT VOLUME', accessor: 'bttt_berat_vol', align: 'right', render: (r) => formatNum(r.bttt_berat_vol) },
+        { header: 'VOLUME', accessor: 'bttt_ukuran', align: 'right', render: (r) => formatNum(r.bttt_ukuran) },
+        { header: 'BERAT', accessor: 'bttt_berat', align: 'right', render: (r) => formatNum(r.bttt_berat) },
+        { header: 'NO SKB', accessor: 'no_skb', render: (r) => <span className="font-mono">{r.no_skb || '-'}</span> }
     ];
 
-    // Filter Client Search
     const filteredData = dataList.filter(item => {
         if (!globalSearch.trim()) return true;
         const q = globalSearch.toLowerCase();
@@ -243,9 +346,105 @@ const LaporanLSBPV2 = () => {
             (item.cust_name && item.cust_name.toLowerCase().includes(q)) ||
             (item.nomorbtt && item.nomorbtt.toLowerCase().includes(q)) ||
             (item.bttt_tujuan_kota && item.bttt_tujuan_kota.toLowerCase().includes(q)) ||
+            (item.nama_penerima && item.nama_penerima.toLowerCase().includes(q)) ||
             (item.no_mobil && item.no_mobil.toLowerCase().includes(q))
         );
     });
+
+    // Print Lanskap A4 sesuai opr_t_lspb_v2_print.asp
+    const handlePrintV2 = () => {
+        const printWin = window.open('', '_blank', 'width=1360,height=800');
+        if (!printWin) return;
+
+        const rowsHtml = filteredData.map(r => `
+            <tr>
+                <td>${r.dn_od_sj || ''}</td>
+                <td>${r.cust_name || ''}</td>
+                <td>${r.tanggal_handover || ''}</td>
+                <td>${r.nomorbtt || ''}</td>
+                <td>${r.pickup_from || ''}</td>
+                <td>${r.bttt_tujuan_nama || ''}</td>
+                <td>${r.bttt_tujuan_kota || ''}</td>
+                <td>${r.serv_name || ''}</td>
+                <td>${r.tanggal_berangkat || ''}</td>
+                <td style="text-align:center;">${r.darat ?? 0}</td>
+                <td style="text-align:center;">${r.laut ?? 0}</td>
+                <td style="text-align:center;">${r.udara ?? 0}</td>
+                <td style="text-align:center;">${r.hari_libur ?? 0}</td>
+                <td>${r.tanggal_diterima || ''}</td>
+                <td>${r.tanggal_sampai_harusnya || ''}</td>
+                <td style="text-align:center;">${r.tanggal_diterima && r.realisasi_hari !== null ? r.realisasi_hari : ''}</td>
+                <td style="text-align:center;">${r.on_time ?? 0}</td>
+                <td style="text-align:center;">${r.miss_lead_time ?? 0}</td>
+                <td style="text-align:center;">${r.gagal ?? 0}</td>
+                <td style="text-align:center;">${r.dalam_pengiriman ?? 0}</td>
+                <td>${r.nama_penerima || ''}</td>
+                <td>${r.keterangan || ''}</td>
+                <td>${r.tgl_dokumen_wajib_kembali || ''}</td>
+                <td>${r.tgl_dokumen_kembali || ''}</td>
+                <td style="text-align:center;">${r.hari_libur_do ?? 0}</td>
+                <td>${r.spb_id || ''}</td>
+                <td>${r.artih_nokw || ''}</td>
+                <td>${r.no_mobil || ''}</td>
+                <td>${r.jam_mobil_masuk || ''}</td>
+                <td>${r.jam_mobil_keluar || ''}</td>
+                <td>${r.jam_mobil_tiba || ''}</td>
+                <td>${r.artih_tgl_acc || ''}</td>
+                <td style="text-align:right;">${formatNum(r.bttt_jml_unit)}</td>
+                <td style="text-align:right;">${formatNum(r.bttt_berat_vol)}</td>
+                <td style="text-align:right;">${formatNum(r.bttt_ukuran)}</td>
+                <td style="text-align:right;">${formatNum(r.bttt_berat)}</td>
+                <td>${r.no_skb || ''}</td>
+            </tr>
+        `).join('');
+
+        printWin.document.write(`
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <title>CETAK INFORMASI LSPB V2</title>
+                <style>
+                    @page { size: A4 landscape; margin: 8mm; }
+                    body { font-family: Arial, sans-serif; font-size: 7.5pt; margin: 0; padding: 8px; }
+                    .print-header { text-align: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #333; }
+                    .print-header h1 { margin: 4px 0; font-size: 15pt; }
+                    .print-info { font-size: 8.5pt; }
+                    table { width: 100%; border-collapse: collapse; font-size: 6.5pt; }
+                    th { background: #1e1b4b; color: #fff; padding: 5px 4px; text-align: left; border: 1px solid #cbd5e1; white-space: nowrap; }
+                    td { padding: 4px; border: 1px solid #e2e8f0; white-space: nowrap; }
+                </style>
+            </head>
+            <body onload="window.print()">
+                <div class="print-header">
+                    <h1>INFORMASI LSPB V2</h1>
+                    <div class="print-info">
+                        <strong>Periode:</strong> ${filterTgla} s/d ${filterTgle}
+                        ${filterCustomer ? ` | <strong>Customer:</strong> ${filterCustomer.toUpperCase()}` : ''}
+                        | <strong>Dicetak:</strong> ${new Date().toLocaleString('id-ID')} oleh ${currentUsername}
+                    </div>
+                </div>
+                <table>
+                    <thead>
+                        <tr>${columns.map(c => `<th>${c.header}</th>`).join('')}</tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+            </body>
+            </html>
+        `);
+        printWin.document.close();
+    };
+
+    const handleExportExcelV2 = () => {
+        exportDataToExcel({
+            filename: `INFORMASI_LSPB_V2_${filterTgla}_sd_${filterTgle}.xls`,
+            sheetName: 'Informasi LSPB V2',
+            title: 'INFORMASI LSPB V2',
+            customerName: filterCustomer ? filterCustomer.toUpperCase() : '',
+            columns: columns.map(c => ({ header: c.header, key: c.accessor, align: c.align || 'left' })),
+            data: filteredData
+        });
+    };
 
     return (
         <div className="space-y-4 font-sans">
@@ -326,20 +525,88 @@ const LaporanLSBPV2 = () => {
                             <option value="3">UDARA</option>
                         </select>
                     </div>
-                    <div className="col-span-3 flex items-end">
-                        <button
-                            onClick={fetchReport}
-                            className="w-full h-[42px] bg-indigo-900 hover:bg-indigo-950 text-white font-bold rounded-lg flex items-center justify-center gap-2 transition uppercase cursor-pointer"
+                    <div className="col-span-3">
+                        <label className="block mb-1 text-slate-500 uppercase">STATUS KIRIMAN</label>
+                        <select
+                            className="w-full p-2.5 border border-slate-200 rounded-lg bg-white outline-none font-medium cursor-pointer"
+                            value={filterStatus}
+                            onChange={e => setFilterStatus(e.target.value)}
                         >
-                            <Search size={14} /> CARI V2 / REFRESH
-                        </button>
+                            <option value="">SEMUA STATUS</option>
+                            <option value="SHIPPED">DALAM PENGIRIMAN</option>
+                            <option value="DELIVERED">DELIVERED</option>
+                        </select>
                     </div>
                 </div>
             </div>
 
-            {/* TABLE TEMPLATE V2 */}
+            {/* BARIS TOMBOL AKSI V2 (Sesuai opr_t_lspb_v2.asp) */}
+            <div className="flex flex-wrap items-center gap-2 p-3 bg-white rounded-2xl border border-slate-200 shadow-xs">
+                <button
+                    type="button"
+                    onClick={fetchReport}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs uppercase flex items-center gap-1.5 transition cursor-pointer"
+                >
+                    <RefreshCw size={13} className={loading ? 'animate-spin' : ''} /> REFRESH
+                </button>
+
+                <button
+                    type="button"
+                    onClick={handleAdd}
+                    className="px-4 py-2 bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold rounded-xl text-xs uppercase flex items-center gap-1.5 transition cursor-pointer"
+                >
+                    <Plus size={13} /> TAMBAH
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => handleOpenDetailCargo({})}
+                    className="px-4 py-2 bg-indigo-700 hover:bg-indigo-800 text-white font-bold rounded-xl text-xs uppercase flex items-center gap-1.5 transition cursor-pointer"
+                >
+                    <PackagePlus size={13} /> TAMBAH DETAIL
+                </button>
+
+                <button
+                    type="button"
+                    onClick={handlePrintV2}
+                    className="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white font-bold rounded-xl text-xs uppercase flex items-center gap-1.5 transition cursor-pointer"
+                >
+                    <Printer size={13} /> PRINT V2
+                </button>
+
+                <button
+                    type="button"
+                    onClick={handleExportExcelV2}
+                    className="px-4 py-2 bg-[#217346] hover:bg-[#1a5c37] text-white font-bold rounded-xl text-xs uppercase flex items-center gap-1.5 transition cursor-pointer"
+                >
+                    <FileSpreadsheet size={13} /> EXPORT EXCEL
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => exportDataToCSV({
+                        filename: `LSPB_V2_Report_${filterTgla}.csv`,
+                        columns,
+                        data: filteredData,
+                        delimiter: ','
+                    })}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs uppercase flex items-center gap-1.5 transition cursor-pointer"
+                >
+                    <Download size={13} /> EXPORT CSV
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => window.history.back()}
+                    className="ml-auto px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs uppercase flex items-center gap-1.5 transition cursor-pointer"
+                >
+                    <LogOut size={13} /> KELUAR
+                </button>
+            </div>
+
+            {/* TABLE TEMPLATE V2 (37 KOLOM LENGKAP) */}
             <DataTableTemplate
-                title="INFORMASI & LAPORAN LSBP V2"
+                title="INFORMASI & LAPORAN LSPB V2"
                 columns={columns}
                 data={filteredData}
                 loading={loading}
@@ -349,9 +616,10 @@ const LaporanLSBPV2 = () => {
                 onAdd={handleAdd}
                 onEdit={(item) => handleEdit(item)}
                 onDelete={(item) => handleDelete(item)}
+                onExport={handleExportExcelV2}
             />
 
-            {/* MODAL INPUT / EDIT LSPB V2 */}
+            {/* MODAL INPUT / EDIT HEADER LSPB V2 */}
             {isModalOpen && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
                     <div className="w-full max-w-xl bg-white rounded-2xl shadow-2xl border flex flex-col overflow-hidden my-8">
@@ -370,11 +638,22 @@ const LaporanLSBPV2 = () => {
                                 <select
                                     className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 bg-white outline-none focus:border-indigo-600"
                                     value={formData.cust_name}
-                                    onChange={e => setFormData({ ...formData, cust_name: e.target.value })}
+                                    onChange={e => {
+                                        const selectedName = e.target.value;
+                                        const found = customerList.find(c => c.cust_name === selectedName);
+                                        setFormData({
+                                            ...formData,
+                                            cust_name: selectedName,
+                                            customer_id: found ? found.cust_id : formData.customer_id
+                                        });
+                                    }}
                                 >
-                                    <option value="AA - ROBERT BOSCH - DB SCH">AA - ROBERT BOSCH - DB SCH</option>
-                                    <option value="PT KIMIA FARMA / CUSTOMER">PT KIMIA FARMA / CUSTOMER</option>
-                                    <option value="PT MERCK INDONESIA">PT MERCK INDONESIA</option>
+                                    {formData.cust_name && !customerList.some(c => c.cust_name === formData.cust_name) && (
+                                        <option value={formData.cust_name}>{formData.cust_name}</option>
+                                    )}
+                                    {customerList.map((cust, idx) => (
+                                        <option key={idx} value={cust.cust_name}>{cust.cust_name}</option>
+                                    ))}
                                 </select>
                             </div>
 
@@ -385,8 +664,7 @@ const LaporanLSBPV2 = () => {
                                         type="text"
                                         required
                                         maxLength={50}
-                                        readOnly={isEditMode}
-                                        className={`w-full p-2.5 border rounded-lg text-xs font-mono font-black ${isEditMode ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-amber-50 text-indigo-900 focus:border-indigo-600'}`}
+                                        className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono font-black bg-white text-indigo-900 focus:border-indigo-600"
                                         placeholder="50 CHARACTERS MAX..."
                                         value={formData.nodo}
                                         onChange={e => setFormData({ ...formData, nodo: e.target.value })}
@@ -411,7 +689,7 @@ const LaporanLSBPV2 = () => {
                                         className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono uppercase"
                                         placeholder="NOMOR BTT..."
                                         value={formData.noskb}
-                                        onChange={e => setFormData({ ...formData, noskb: e.target.value })}
+                                        onChange={e => setFormData({ ...formData, noskb: e.target.value.toUpperCase() })}
                                     />
                                 </div>
                                 <div>
@@ -422,6 +700,28 @@ const LaporanLSBPV2 = () => {
                                         placeholder="LOKASI PICKUP..."
                                         value={formData.pickup_from}
                                         onChange={e => setFormData({ ...formData, pickup_from: e.target.value.toUpperCase() })}
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block mb-1 text-slate-600 uppercase">TANGGAL DITERIMA</label>
+                                    <input
+                                        type="date"
+                                        className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white"
+                                        value={formData.tanggal_diterima}
+                                        onChange={e => setFormData({ ...formData, tanggal_diterima: e.target.value })}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block mb-1 text-slate-600 uppercase">NAMA PENERIMA</label>
+                                    <input
+                                        type="text"
+                                        className="w-full p-2.5 border border-slate-300 rounded-lg text-xs uppercase"
+                                        placeholder="NAMA PENERIMA..."
+                                        value={formData.nama_penerima}
+                                        onChange={e => setFormData({ ...formData, nama_penerima: e.target.value.toUpperCase() })}
                                     />
                                 </div>
                             </div>
@@ -447,9 +747,116 @@ const LaporanLSBPV2 = () => {
                                 </button>
                                 <button
                                     type="submit"
-                                    className="px-6 py-2.5 bg-indigo-900 hover:bg-indigo-950 text-white font-bold rounded-lg uppercase shadow-md cursor-pointer"
+                                    disabled={saving}
+                                    className="px-6 py-2.5 bg-indigo-900 hover:bg-indigo-950 text-white font-bold rounded-lg uppercase shadow-md cursor-pointer disabled:opacity-60"
                                 >
-                                    SIMPAN V2
+                                    {saving ? 'MENYIMPAN...' : 'SIMPAN V2'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* MODAL EDIT DETAIL CARGO PER DN (opr_t_lspb_detail_v2.asp) */}
+            {isDetailModalOpen && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+                    <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border flex flex-col overflow-hidden">
+                        <div className="p-4 bg-sky-700 text-white flex items-center justify-between">
+                            <h4 className="font-black text-sm uppercase tracking-wide">
+                                DETAIL CARGO LSPB V2 (PER DN / OD / SJ)
+                            </h4>
+                            <button onClick={() => setIsDetailModalOpen(false)} className="text-white hover:text-slate-200 cursor-pointer">
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleSubmitDetailCargo} className="p-6 space-y-4 text-xs font-bold text-slate-700">
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block mb-1 text-slate-600 uppercase">NO. DN / OD / SJ *</label>
+                                    <input
+                                        type="text"
+                                        required
+                                        className="w-full p-2.5 border border-slate-300 rounded-lg font-mono font-black uppercase bg-sky-50 text-sky-900"
+                                        value={detailForm.dn_od_sj}
+                                        onChange={e => setDetailForm({ ...detailForm, dn_od_sj: e.target.value })}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block mb-1 text-slate-600 uppercase">NO. BTT</label>
+                                    <input
+                                        type="text"
+                                        className="w-full p-2.5 border border-slate-300 rounded-lg font-mono uppercase"
+                                        value={detailForm.nomorbtt}
+                                        onChange={e => setDetailForm({ ...detailForm, nomorbtt: e.target.value.toUpperCase() })}
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="block mb-1 text-slate-600 uppercase">JUMLAH KOLI</label>
+                                    <input
+                                        type="number"
+                                        step="any"
+                                        className="w-full p-2.5 border border-slate-300 rounded-lg font-mono text-right"
+                                        value={detailForm.jumlah_koli}
+                                        onChange={e => setDetailForm({ ...detailForm, jumlah_koli: e.target.value })}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block mb-1 text-slate-600 uppercase">BERAT VOLUME</label>
+                                    <input
+                                        type="number"
+                                        step="any"
+                                        className="w-full p-2.5 border border-slate-300 rounded-lg font-mono text-right"
+                                        value={detailForm.berat_volume}
+                                        onChange={e => setDetailForm({ ...detailForm, berat_volume: e.target.value })}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block mb-1 text-slate-600 uppercase">VOLUME</label>
+                                    <input
+                                        type="number"
+                                        step="any"
+                                        className="w-full p-2.5 border border-slate-300 rounded-lg font-mono text-right"
+                                        value={detailForm.volume}
+                                        onChange={e => setDetailForm({ ...detailForm, volume: e.target.value })}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block mb-1 text-slate-600 uppercase">BERAT (KG)</label>
+                                    <input
+                                        type="number"
+                                        step="any"
+                                        className="w-full p-2.5 border border-slate-300 rounded-lg font-mono text-right"
+                                        value={detailForm.berat}
+                                        onChange={e => setDetailForm({ ...detailForm, berat: e.target.value })}
+                                    />
+                                </div>
+                            </div>
+
+                            {String(detailForm.cust_name).toUpperCase().includes('MERCK') && (
+                                <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-[11px] text-amber-800">
+                                    * Sesuai aturan LSPB V2, berat untuk customer <b>MERCK / MCLS</b> otomatis ditampilkan sebagai <b>1</b> pada laporan &amp; cetakan.
+                                </div>
+                            )}
+
+                            <div className="flex justify-end gap-2 pt-3 border-t">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsDetailModalOpen(false)}
+                                    className="px-5 py-2.5 border text-slate-600 font-bold rounded-lg uppercase cursor-pointer hover:bg-slate-100"
+                                >
+                                    BATAL
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={savingDetail}
+                                    className="px-6 py-2.5 bg-sky-700 hover:bg-sky-800 text-white font-bold rounded-lg uppercase shadow-md cursor-pointer disabled:opacity-60"
+                                >
+                                    {savingDetail ? 'MENYIMPAN...' : 'SIMPAN DETAIL'}
                                 </button>
                             </div>
                         </form>
