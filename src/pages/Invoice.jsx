@@ -234,7 +234,7 @@ const Invoice = () => {
 
     // Filter Utama Dashboard
     // const [startDate, setStartDate] = useState(firstDay);
-    const [startDate, setStartDate] = useState(threeDaysAgo);
+    const [startDate, setStartDate] = useState(firstDay);
     const [endDate, setEndDate] = useState(today);
     const [bypassTanggal, setBypassTanggal] = useState(false);
     const [selectedCabang, setSelectedCabang] = useState(isHoldingUser ? '' : currentActiveAgen.id);
@@ -1205,8 +1205,10 @@ const Invoice = () => {
                         artih_journalid: newJournalId
                     }) : prev);
 
-                    // 3. Refresh data tabel utama
+                    // 3. Tutup modal jika sedang terbuka & refresh data tabel utama
+                    setIsAddModalOpen(false);
                     fetchInvoiceList();
+
                 } catch (err) {
                     Swal.fire('Gagal!', err.response?.data?.message || 'Gagal memposting invoice.', 'error');
                 }
