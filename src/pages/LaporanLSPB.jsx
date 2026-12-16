@@ -105,6 +105,7 @@ const LaporanLSPB = () => {
 
     const [filterTgla, setFilterTgla] = useState(firstDay);
     const [filterTgle, setFilterTgle] = useState(lastDay);
+    const [bypassTanggal, setBypassTanggal] = useState(false);
     const [filterCustomer, setFilterCustomer] = useState('');
     const [filterNobtt, setFilterNobtt] = useState('');
     const [filterSpb, setFilterSpb] = useState('');
@@ -130,7 +131,7 @@ const LaporanLSPB = () => {
         nodo: '',
         tanggal_handover: today.toISOString().split('T')[0],
         noskb: '',
-        pickup_from: 'WH MARUNDA',
+        pickup_from: '',
         keterangan: '',
         tanggal_berangkat: '',
         tanggal_kendaraan_tiba: '',
@@ -151,8 +152,9 @@ const LaporanLSPB = () => {
             const token = localStorage.getItem('token');
             const res = await api.get('/operasional/laporan-lspb/list', {
                 params: {
-                    tgla: filterTgla,
-                    tgle: filterTgle,
+                    tgla: bypassTanggal ? '' : filterTgla,
+                    tgle: bypassTanggal ? '' : filterTgle,
+                    bypass_tanggal: bypassTanggal ? 'Y' : 'N',
                     customer: filterCustomer,
                     nobtt: filterNobtt,
                     spb: filterSpb,
@@ -244,7 +246,7 @@ const LaporanLSPB = () => {
             nodo: '',
             tanggal_handover: new Date().toISOString().split('T')[0],
             noskb: '',
-            pickup_from: 'WH MARUNDA',
+            pickup_from: '',
             keterangan: '',
             tanggal_berangkat: new Date().toISOString().split('T')[0],
             tanggal_kendaraan_tiba: '',
@@ -275,7 +277,7 @@ const LaporanLSPB = () => {
             nodo: nodoVal,
             tanggal_handover: normalizeDateForInput(item.tanggal_handover),
             noskb: bttVal,
-            pickup_from: (item.pickup_from || 'WH MARUNDA').trim(),
+            pickup_from: (item.pickup_from || '').trim(),
             keterangan: item.keterangan && item.keterangan !== '-' ? item.keterangan : '',
             tanggal_berangkat: normalizeDateForInput(item.tanggal_berangkat),
             tanggal_kendaraan_tiba: normalizeDateForInput(item.tanggal_kendaraan_tiba),
@@ -515,8 +517,9 @@ const LaporanLSPB = () => {
                         <label className="block mb-1 text-slate-500 uppercase">TGL HANDOVER AWAL</label>
                         <input
                             type="date"
+                            disabled={bypassTanggal}
                             onClick={openDatePicker}
-                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600 cursor-pointer"
+                            className={`w-full p-2.5 border rounded-lg text-xs font-mono outline-none ${bypassTanggal ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : 'bg-white text-slate-800 border-slate-300 focus:border-indigo-600 cursor-pointer'}`}
                             value={filterTgla}
                             onChange={e => setFilterTgla(e.target.value)}
                         />
@@ -525,8 +528,9 @@ const LaporanLSPB = () => {
                         <label className="block mb-1 text-slate-500 uppercase">TGL HANDOVER AKHIR</label>
                         <input
                             type="date"
+                            disabled={bypassTanggal}
                             onClick={openDatePicker}
-                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600 cursor-pointer"
+                            className={`w-full p-2.5 border rounded-lg text-xs font-mono outline-none ${bypassTanggal ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : 'bg-white text-slate-800 border-slate-300 focus:border-indigo-600 cursor-pointer'}`}
                             value={filterTgle}
                             onChange={e => setFilterTgle(e.target.value)}
                         />
@@ -616,14 +620,17 @@ const LaporanLSPB = () => {
                             <option value="DELIVERED">DELIVERED</option>
                         </select>
                     </div>
-                    {/* <div className="col-span-3 flex items-end">
-                        <button
-                            onClick={fetchReport}
-                            className="w-full h-[42px] bg-indigo-900 hover:bg-indigo-950 text-white font-bold rounded-lg flex items-center justify-center gap-2 transition uppercase cursor-pointer active:scale-95"
-                        >
-                            <Search size={14} /> CARI / REFRESH
-                        </button>
-                    </div> */}
+                    <div className="col-span-3 flex items-end">
+                        <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-700 h-[42px] px-1 select-none">
+                            <input
+                                type="checkbox"
+                                checked={bypassTanggal}
+                                onChange={(e) => setBypassTanggal(e.target.checked)}
+                                className="w-4 h-4 text-sky-600 rounded border-slate-300 cursor-pointer"
+                            />
+                            <span>Bypass Filter Tanggal</span>
+                        </label>
+                    </div>
                 </div>
             </div>
 
