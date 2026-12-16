@@ -115,9 +115,7 @@ const UploadKimiaFarmaCSV = () => {
                     });
 
                     allRows.push(rowObj);
-                    if (i <= 5) {
-                        previewRows.push(rowObj);
-                    }
+                    previewRows.push(rowObj);
                 }
 
                 setPreviewData(previewRows);
@@ -612,12 +610,12 @@ const UploadKimiaFarmaCSV = () => {
                     </div>
                 </div>
 
-                {/* PREVIEW TABEL 5 DATA PERTAMA (PERSIS TAMPILAN AWAL GAMBAR KOTAK MERAH) */}
+                {/* PREVIEW SELURUH DATA CSV TERBACA OTOMATIS */}
                 {previewData.length > 0 && (
                     <div className="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-2">
                         <div className="flex justify-between items-center">
                             <span className="font-bold text-slate-700 uppercase text-[10px] tracking-wide">
-                                PREVIEW DATA TERBACA OTOMATIS (5 BARIS PERTAMA)
+                                PREVIEW DATA TERBACA OTOMATIS ({previewData.length} BARIS DATA)
                             </span>
                             <div className="flex items-center gap-2">
                                 <span className="font-mono text-sky-700 bg-sky-50 px-2 py-0.5 rounded text-[10px] font-bold border border-sky-200">
@@ -628,7 +626,7 @@ const UploadKimiaFarmaCSV = () => {
                                 </span>
                             </div>
                         </div>
-                        <div className="border border-slate-300 rounded-lg overflow-x-auto max-h-48 bg-white text-[10px]">
+                        <div className="border border-slate-300 rounded-lg overflow-x-auto max-h-80 bg-white text-[10px]">
                             <table className="w-full text-left border-collapse">
                                 <thead className="bg-[#004b84] text-white uppercase font-bold sticky top-0">
                                     <tr>
