@@ -546,6 +546,10 @@ const PenerimaanPembayaran = () => {
                 pembayaran_customer: det.payments || [],
                 pelunasan_faktur: (det.invoices || []).map(inv => ({
                     ...inv,
+                    artih_dpp: bulatkanRupiah(inv.artih_dpp || inv.harga_jual || 0),
+                    artih_ppn: bulatkanRupiah(inv.artih_ppn || 0),
+                    harga_jual: bulatkanRupiah(inv.harga_jual || inv.artih_dpp || 0),
+                    artih_total: bulatkanRupiah(inv.artih_total || inv.trectdd_jumlah || 0),
                     trectdd_jumlah: bulatkanRupiah(inv.trectdd_jumlah || 0)
                 })),
                 kurang_lebih: det.kurang_lebih || []
@@ -641,9 +645,10 @@ const PenerimaanPembayaran = () => {
             return;
         }
 
-        const tagihan = bulatkanRupiah(inv.jumlahTagihan || inv.jumlah_tagihan || 0);
+        const piutangUsaha = bulatkanRupiah(inv.jumlahTagihan || inv.jumlah_tagihan || 0);
         const ppnVal = bulatkanRupiah(inv.artih_ppn || inv.ppn || 0);
-        const dppVal = bulatkanRupiah(inv.artih_dpp || inv.dpp || (ppnVal > 0 ? (tagihan / 1.011) : tagihan));
+        const dppVal = bulatkanRupiah(inv.artih_dpp || inv.dpp || (ppnVal > 0 ? (piutangUsaha / 1.011) : piutangUsaha));
+        const hargaJualVal = bulatkanRupiah(inv.harga_jual || inv.hargaJual || dppVal);
 
         setEditForm((prev) => ({
             ...prev,
@@ -654,8 +659,9 @@ const PenerimaanPembayaran = () => {
                     trectdd_tgljt: inv.tanggalStr || inv.tanggal,
                     artih_dpp: dppVal,
                     artih_ppn: ppnVal,
-                    artih_total: tagihan,
-                    trectdd_jumlah: tagihan
+                    harga_jual: hargaJualVal,
+                    artih_total: hargaJualVal,
+                    trectdd_jumlah: piutangUsaha
                 }
             ]
         }));
@@ -2354,7 +2360,7 @@ const PenerimaanPembayaran = () => {
                                                             {Number(inv.artih_ppn || inv.ppn || 0).toLocaleString('en-US')}
                                                         </td>
                                                         <td className="p-2 text-right font-mono font-semibold">
-                                                            {Number(inv.artih_total || inv.jumlah_tagihan || inv.trectdd_jumlah || 0).toLocaleString('en-US')}
+                                                            {Number(inv.harga_jual || inv.artih_dpp || inv.artih_total || 0).toLocaleString('en-US')}
                                                         </td>
                                                         <td className="p-2 text-right font-mono">
                                                             <input
