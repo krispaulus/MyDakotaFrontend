@@ -129,11 +129,24 @@ const KasMasukKeluar = () => {
     const [showEtollDropdown, setShowEtollDropdown] = useState(false);
 
     // State Realisasi BPLK (sesuai gl_t_cashbank_e_t_r.asp)
+    const JENIS_BBM_MAP = {
+        P: 'Premium',
+        U: 'Pertalite',
+        L: 'Pertamax',
+        T: 'Pertamax Turbo',
+        D: 'Solar',
+        X: 'Dexlite',
+        S: 'Pertamina Dex'
+    };
+
+    // State Realisasi BPLK (sesuai gl_t_cashbank_e_t_r.asp)
     const [realisasiData, setRealisasiData] = useState(null);
     const [loadingRealisasi, setLoadingRealisasi] = useState(false);
     const [tglPostingKomisi, setTglPostingKomisi] = useState(today);
     const [tglPostingRealisasi, setTglPostingRealisasi] = useState(today);
     const [komisiBaruList, setKomisiBaruList] = useState([]);
+    const [editRealisasiItem, setEditRealisasiItem] = useState(null);
+    const [realisasiItemOptions, setRealisasiItemOptions] = useState([]);
     const [komisiForm, setKomisiForm] = useState({
         no: '',
         noBTT: '',
@@ -145,6 +158,12 @@ const KasMasukKeluar = () => {
         tujuanKota: '',
         komisi: ''
     });
+    const [komisiSuggestions, setKomisiSuggestions] = useState({
+        doc_list: [],
+        btt_list: [],
+        kota_list: []
+    });
+    const [activeKomisiDropdown, setActiveKomisiDropdown] = useState(''); // 'no' | 'noBTT' | 'asalKota' | 'tujuanKota'
 
     // 🌟 STATE ALUR LENGKAP BPLK
     const [bplkStep, setBplkStep] = useState(1); // 1 = Input ST, 2 = Detail BPLK & Riwayat Kas
@@ -683,6 +702,66 @@ const KasMasukKeluar = () => {
         }
     };
 
+    const fetchKomisiSuggestions = async (queryBTT = '') => {
+        if (!bplkData?.sjh_id) return;
+        try {
+            const token = localStorage.getItem('token');
+            const ptId = getActivePtId();
+            const res = await api.get('/gl/cashbank/bplk/komisi-suggestions', {
+                params: {
+                    st: bplkData.sjh_id,
+                    kend_id: bplkData.sjh_kendid || '',
+                    q: queryBTT,
+                    pt_id: ptId
+                },
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setKomisiSuggestions(prev => ({
+                doc_list: res.data?.doc_list?.length ? res.data.doc_list : prev.doc_list,
+                btt_list: res.data?.btt_list || [],
+                kota_list: res.data?.kota_list?.length ? res.data.kota_list : prev.kota_list
+            }));
+        } catch (err) {
+            console.error('Gagal load suggestion komisi:', err);
+        }
+    };
+
+    const handleSelectBTTSuggestion = (btt) => {
+        const layanan = btt.layanan || 'Regular';
+        if (layanan === 'Carter') {
+            const bk = Number(btt.biaya_kirim) || 0;
+            const trf = 0.03;
+            setKomisiForm(prev => ({
+                ...prev,
+                no: prev.no || btt.no_doc || '',
+                noBTT: btt.no_btt,
+                layanan: 'Carter',
+                beratBTT: 0,
+                tarif: trf,
+                biayaKirim: bk > 0 ? bk : '',
+                asalKota: '-',
+                tujuanKota: '-',
+                komisi: bk > 0 ? (bk * trf).toFixed(2) : ''
+            }));
+        } else {
+            const brt = Number(btt.berat) || 0;
+            const trf = Number(btt.tarif) || 0;
+            setKomisiForm(prev => ({
+                ...prev,
+                no: prev.no || btt.no_doc || '',
+                noBTT: btt.no_btt,
+                layanan: 'Regular',
+                beratBTT: brt > 0 ? brt : '',
+                tarif: trf > 0 ? trf : '',
+                biayaKirim: 0,
+                asalKota: btt.asal_kota || '',
+                tujuanKota: btt.tujuan_kota || '',
+                komisi: (brt * trf).toFixed(2)
+            }));
+        }
+        setActiveKomisiDropdown('');
+    };
+
     const handleOpenRealisasiBPLK = async () => {
         if (!bplkData?.sjh_id) return;
         setLoadingRealisasi(true);
@@ -697,6 +776,7 @@ const KasMasukKeluar = () => {
             setTglPostingKomisi(today);
             setTglPostingRealisasi(today);
             setBplkStep(3);
+            fetchKomisiSuggestions('');
         } catch (err) {
             Swal.fire({
                 title: 'Gagal!',
@@ -841,6 +921,7 @@ const KasMasukKeluar = () => {
         }
     };
 
+    //start
     const handleUnpostingRealisasiBPLK = async () => {
         try {
             const token = localStorage.getItem('token');
@@ -852,6 +933,83 @@ const KasMasukKeluar = () => {
         }
     };
 
+    // Handler buka form tambah rincian realisasi baru
+    const handleOpenAddRealisasiItem = async () => {
+        try {
+            const token = localStorage.getItem('token');
+            const res = await api.get(`/gl/cashbank/items?q=`, { headers: { Authorization: `Bearer ${token}` } });
+            setRealisasiItemOptions(res.data?.data || []);
+        } catch (err) {
+            console.error(err);
+        }
+        setEditRealisasiItem({ item_id: '', item_name: '', ket: '', nominal: 0, isNew: true });
+    };
+
+    // Handler simpan / edit / hapus rincian realisasi
+    const handleSaveRealisasiItem = async (action, payloadItem) => {
+        try {
+            const token = localStorage.getItem('token');
+            await api.post('/gl/cashbank/bplk/realisasi/save-item', {
+                sjId: bplkData.sjh_id,
+                action,
+                item_id: payloadItem.item_id,
+                ket: payloadItem.ket,
+                nominal: Number(payloadItem.nominal || 0)
+            }, { headers: { Authorization: `Bearer ${token}` } });
+
+            setEditRealisasiItem(null);
+            handleOpenRealisasiBPLK();
+        } catch (err) {
+            Swal.fire({
+                title: 'Gagal!',
+                text: err.response?.data?.message || 'Gagal memperbarui rincian realisasi.',
+                icon: 'error',
+                didOpen: () => { const c = document.querySelector('.swal2-container'); if (c) c.style.zIndex = '9999999'; }
+            });
+        }
+    };
+
+    // Handler hapus komisi yang sudah tersimpan di DB (opr_t_ekomisitemp)
+    const handleHapusKomisiDB = async (item) => {
+        const confirm = await Swal.fire({
+            title: 'Hapus Komisi?',
+            text: `Hapus BTT ${item.noBTT} dari database?`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Hapus',
+            cancelButtonText: 'Batal',
+            didOpen: () => { const c = document.querySelector('.swal2-container'); if (c) c.style.zIndex = '9999999'; }
+        });
+        if (!confirm.isConfirmed) return;
+
+        try {
+            const token = localStorage.getItem('token');
+            await api.post('/gl/cashbank/bplk/hapus-komisi', {
+                sjId: bplkData.sjh_id,
+                no: item.no,
+                noBTT: item.noBTT,
+                layanan: item.layanan
+            }, { headers: { Authorization: `Bearer ${token}` } });
+            handleOpenRealisasiBPLK();
+        } catch (err) {
+            Swal.fire({ title: 'Gagal!', text: err.response?.data?.message || 'Gagal menghapus komisi.', icon: 'error' });
+        }
+    };
+
+    // Handler Cetak Jurnal Komisi / Realisasi langsung memakai Print Modal yang sudah ada
+    const handlePrintJurnalBPLK = (noJurnal, jenisLabel) => {
+        if (!noJurnal || noJurnal === '-') return;
+        handlePrint({
+            cb_id: '',
+            cb_nojurnal: noJurnal,
+            cb_tanggal: today,
+            cb_tipe: 'K',
+            cb_ket: `${jenisLabel} ${bplkData.sjh_id}`,
+            total_amount: 0
+        });
+    };
+
+    //end
 
     const handleUnposting = async (cb_id) => {
         if (document.activeElement instanceof HTMLElement) {
@@ -2100,21 +2258,38 @@ const KasMasukKeluar = () => {
                         </div>
                     )}
 
-                    {/* TAHAP 3: REALISASI BPLK & KOMISI SUPIR (SESUAI gl_t_cashbank_e_t_r.asp) */}
+                    {/* TAHAP 3: REALISASI BPLK & KOMISI SUPIR LENGKAP */}
                     {bplkStep === 3 && realisasiData && (() => {
+                        const umList = realisasiData.uang_muka || [];
+                        const totalUM = umList.reduce((s, u) => s + Number(u.nominal || 0), 0);
+
+                        const bbmList = realisasiData.bbm_list || [];
+                        const totalBBMKm = bbmList.reduce((s, b) => s + Number(b.km || 0), 0);
+                        const totalBBMIsi = bbmList.reduce((s, b) => s + Number(b.isi || 0), 0);
+                        const totalBBMHarga = bbmList.reduce((s, b) => s + Number(b.harga || 0), 0);
+
                         const dbKomisiList = realisasiData.komisi_list || [];
+                        const totalBeratDB = dbKomisiList.reduce((s, item) => s + Number(item.beratBTT || 0), 0);
+                        const totalBeratBaru = komisiBaruList.reduce((s, item) => s + Number(item.beratBTT || 0), 0);
+                        const totalBeratGabungan = totalBeratDB + totalBeratBaru;
+
                         const totalKomisiDB = dbKomisiList.reduce((sum, item) => sum + Number(item.komisi || 0), 0);
                         const totalKomisiBaru = komisiBaruList.reduce((sum, item) => sum + Number(item.komisi || 0), 0);
                         const totalKomisiGabungan = totalKomisiDB + totalKomisiBaru;
-                        const totalRealisasi = (realisasiData.rincian_realisasi || []).reduce((sum, item) => sum + Number(item.nominal || 0), 0);
+
+                        const rincianListRealisasi = realisasiData.rincian_realisasi || [];
+                        const totalRealisasi = rincianListRealisasi.reduce((sum, item) => sum + Number(item.nominal || 0), 0);
+                        const selisihRealisasiUM = totalRealisasi - totalUM;
 
                         return (
                             <div className="space-y-6">
                                 {/* Header Navigasi Tahap 3 */}
-                                <div className="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200">
+                                <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                                     <div>
-                                        <span className="text-[10px] font-bold text-slate-400 uppercase block">REALISASI SURAT TUGAS</span>
-                                        <span className="font-mono font-black text-sm text-slate-800">{bplkData.sjh_id}</span>
+                                        <span className="text-[10px] font-bold text-slate-400 uppercase block">REALISASI BPLK</span>
+                                        <span className="font-mono font-black text-sm text-slate-800">
+                                            {bplkData.sjh_id} {realisasiData.trayek_id ? `[ ${realisasiData.trayek_id} ]` : ''}
+                                        </span>
                                     </div>
                                     <button
                                         type="button"
@@ -2126,18 +2301,18 @@ const KasMasukKeluar = () => {
                                 </div>
 
                                 {/* 1. TABEL UANG MUKA */}
-                                <div className="border border-slate-200 rounded-xl overflow-hidden">
+                                <div className="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
                                     <div className="bg-[#004b84] text-white px-4 py-2 font-bold uppercase text-xs">UANG MUKA</div>
                                     <table className="w-full text-xs">
                                         <thead className="bg-slate-100 text-slate-700 font-bold border-b">
                                             <tr>
                                                 <th className="p-2.5 text-left">Nama Biaya</th>
-                                                <th className="p-2.5 text-right w-40">Nominal</th>
+                                                <th className="p-2.5 text-right w-44">Nominal</th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-slate-100">
-                                            {(realisasiData.uang_muka || []).map((um, idx) => (
-                                                <tr key={idx}>
+                                            {umList.map((um, idx) => (
+                                                <tr key={idx} className="hover:bg-slate-50">
                                                     <td className="p-2.5">{um.item_name}</td>
                                                     <td className="p-2.5 text-right font-mono font-bold">Rp {Number(um.nominal || 0).toLocaleString('en-US')}</td>
                                                 </tr>
@@ -2147,16 +2322,82 @@ const KasMasukKeluar = () => {
                                             <tr>
                                                 <td className="p-2.5 text-right">TOTAL UANG MUKA</td>
                                                 <td className="p-2.5 text-right font-mono text-emerald-700">
-                                                    Rp {(realisasiData.uang_muka || []).reduce((s, u) => s + Number(u.nominal || 0), 0).toLocaleString('en-US')}
+                                                    Rp {totalUM.toLocaleString('en-US')}
                                                 </td>
                                             </tr>
                                         </tfoot>
                                     </table>
                                 </div>
 
-                                {/* 2. TABEL KOMISI & FORM TAMBAH KOMISI */}
-                                <div className="border border-slate-200 rounded-xl overflow-hidden space-y-4 p-4 bg-white">
+                                {/* 2. TABEL DAFTAR PENGISIAN BBM */}
+                                <div className="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+                                    <div className="bg-[#004b84] text-white px-4 py-2 font-bold uppercase text-xs">DAFTAR PENGISIAN BBM</div>
+                                    <div className="overflow-x-auto">
+                                        <table className="w-full text-xs border-collapse">
+                                            <thead className="bg-slate-100 text-slate-700 font-bold border-b text-[11px]">
+                                                <tr>
+                                                    <th className="p-2 text-center">Tanggal</th>
+                                                    <th className="p-2 text-center">Kode Pengisian</th>
+                                                    <th className="p-2 text-center">Voucher ID</th>
+                                                    <th className="p-2 text-left">Lokasi</th>
+                                                    <th className="p-2 text-center">Kendaraan</th>
+                                                    <th className="p-2 text-left">Sopir</th>
+                                                    <th className="p-2 text-center">Jenis BBM</th>
+                                                    <th className="p-2 text-right">Km</th>
+                                                    <th className="p-2 text-right">Isi (L)</th>
+                                                    <th className="p-2 text-right">Harga</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-slate-100">
+                                                {bbmList.length === 0 ? (
+                                                    <tr>
+                                                        <td colSpan={10} className="p-3 text-center text-slate-400 italic">Tidak ada data pengisian BBM voucher pada rentang Surat Tugas ini.</td>
+                                                    </tr>
+                                                ) : (
+                                                    bbmList.map((b, idx) => (
+                                                        <tr key={idx} className="hover:bg-slate-50">
+                                                            <td className="p-2 text-center font-mono">{b.tanggal}</td>
+                                                            <td className="p-2 text-center font-mono">{b.bbm_id}</td>
+                                                            <td className="p-2 text-center font-mono">{b.voucher_id}</td>
+                                                            <td className="p-2">{b.lokasi}</td>
+                                                            <td className="p-2 text-center font-mono">{b.kendaraan}</td>
+                                                            <td className="p-2 text-[11px]">
+                                                                <div>1. {b.sopir1}</div>
+                                                                <div>2. {b.sopir2}</div>
+                                                            </td>
+                                                            <td className="p-2 text-center">{JENIS_BBM_MAP[b.jenis_bbm] || b.jenis_bbm || '-'}</td>
+                                                            <td className="p-2 text-right font-mono">{Number(b.km).toLocaleString('en-US')}</td>
+                                                            <td className="p-2 text-right font-mono">{Number(b.isi).toLocaleString('en-US')}</td>
+                                                            <td className="p-2 text-right font-mono font-bold">Rp {Number(b.harga).toLocaleString('en-US')}</td>
+                                                        </tr>
+                                                    ))
+                                                )}
+                                            </tbody>
+                                            <tfoot className="bg-slate-50 font-black border-t">
+                                                <tr>
+                                                    <td colSpan={7} className="p-2 text-right">TOTAL BBM</td>
+                                                    <td className="p-2 text-right font-mono">{totalBBMKm.toLocaleString('en-US')}</td>
+                                                    <td className="p-2 text-right font-mono">{totalBBMIsi.toLocaleString('en-US')}</td>
+                                                    <td className="p-2 text-right font-mono text-emerald-700">Rp {totalBBMHarga.toLocaleString('en-US')}</td>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                {/* 3. TABEL KOMISI & FORM TAMBAH KOMISI */}
+                                <div className="border border-slate-200 rounded-xl overflow-hidden space-y-4 p-4 bg-white shadow-xs">
                                     <div className="font-black text-slate-800 uppercase text-xs border-b pb-2">TABEL KOMISI SUPIR</div>
+
+                                    <div className="p-3 bg-sky-50 border-l-4 border-sky-500 rounded-r-lg text-[11px] text-sky-900 space-y-1">
+                                        <div className="font-bold">Petunjuk Komisi:</div>
+                                        <ul className="list-disc pl-5 space-y-0.5">
+                                            <li><b>BTT Loper:</b> Hanya BTT Loper yang sudah diinput berhasil loper oleh supir yang muncul otomatis di tabel komisi.</li>
+                                            <li><b>Layanan Carter:</b> Berat BTT otomatis 0, Asal/Tujuan Kota otomatis &apos;-&apos;, Tarif otomatis 3% (0.03). Komisi = Biaya Kirim × Tarif.</li>
+                                            <li><b>Layanan Regular (Paket):</b> Biaya Kirim otomatis 0. Isi Berat BTT terlebih dahulu untuk mengaktifkan field lainnya. Komisi = Berat BTT × Tarif.</li>
+                                        </ul>
+                                    </div>
+
                                     <div className="overflow-x-auto">
                                         <table className="w-full text-xs border-collapse border border-slate-200">
                                             <thead className="bg-[#004b84] text-white font-bold text-[11px]">
@@ -2166,94 +2407,465 @@ const KasMasukKeluar = () => {
                                                     <th className="p-2 border">Layanan</th>
                                                     <th className="p-2 border text-right">Biaya Kirim</th>
                                                     <th className="p-2 border text-right">Tarif</th>
-                                                    <th className="p-2 border">Asal</th>
-                                                    <th className="p-2 border">Tujuan</th>
-                                                    <th className="p-2 border text-right">Berat (Kg)</th>
+                                                    <th className="p-2 border">Asal Kota</th>
+                                                    <th className="p-2 border">Tujuan Kota</th>
+                                                    <th className="p-2 border text-right">Berat BTT (Kg)</th>
                                                     <th className="p-2 border text-right">Komisi</th>
-                                                    <th className="p-2 border text-center">Status</th>
+                                                    <th className="p-2 border text-center">Action</th>
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-slate-100">
                                                 {dbKomisiList.map((k, idx) => (
-                                                    <tr key={`db-${idx}`} className="bg-emerald-50/40">
+                                                    <tr key={`db-${idx}`} className={k.source === 'MANUAL' ? 'bg-emerald-50/60' : 'hover:bg-slate-50'}>
                                                         <td className="p-2 border text-center font-mono">{k.no}</td>
                                                         <td className="p-2 border text-center font-mono">{k.noBTT}</td>
                                                         <td className="p-2 border">{k.layanan}</td>
-                                                        <td className="p-2 border text-right font-mono">{Number(k.biayaKirim || 0).toLocaleString('en-US')}</td>
-                                                        <td className="p-2 border text-right font-mono">{Number(k.tarif || 0).toLocaleString('en-US')}</td>
+                                                        <td className="p-2 border text-right font-mono">Rp {Number(k.biayaKirim || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                                        <td className="p-2 border text-right font-mono">{Number(k.tarif || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                                                         <td className="p-2 border">{k.asalKota}</td>
                                                         <td className="p-2 border">{k.tujuanKota}</td>
-                                                        <td className="p-2 border text-right font-mono">{Number(k.beratBTT || 0).toLocaleString('en-US')}</td>
-                                                        <td className="p-2 border text-right font-mono font-bold">Rp {Number(k.komisi || 0).toLocaleString('en-US')}</td>
-                                                        <td className="p-2 border text-center"><span className="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded text-[10px] font-bold">Tersimpan</span></td>
+                                                        <td className="p-2 border text-right font-mono">{Number(k.beratBTT || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                                        <td className="p-2 border text-right font-mono font-bold">Rp {Number(k.komisi || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                                        <td className="p-2 border text-center">
+                                                            {k.source === 'MANUAL' ? (
+                                                                <button type="button" onClick={() => handleHapusKomisiDB(k)} className="px-2 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-[10px] font-bold cursor-pointer">
+                                                                    Hapus
+                                                                </button>
+                                                            ) : (
+                                                                <span className="text-[10px] text-slate-400 font-semibold">Otomatis</span>
+                                                            )}
+                                                        </td>
                                                     </tr>
                                                 ))}
                                                 {komisiBaruList.map((k, idx) => (
-                                                    <tr key={`new-${idx}`} className="bg-amber-50/60">
-                                                        <td className="p-2 border text-center font-mono">{k.no}</td>
+                                                    <tr key={`new-${idx}`} className="bg-amber-50/70">
+                                                        <td className="p-2 border text-center font-mono">{k.no} <span className="text-[9px] bg-amber-200 text-amber-900 px-1 rounded">Baru</span></td>
                                                         <td className="p-2 border text-center font-mono">{k.noBTT}</td>
                                                         <td className="p-2 border">{k.layanan}</td>
-                                                        <td className="p-2 border text-right font-mono">{Number(k.biayaKirim || 0).toLocaleString('en-US')}</td>
-                                                        <td className="p-2 border text-right font-mono">{Number(k.tarif || 0).toLocaleString('en-US')}</td>
+                                                        <td className="p-2 border text-right font-mono">Rp {Number(k.biayaKirim || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                                        <td className="p-2 border text-right font-mono">{Number(k.tarif || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                                                         <td className="p-2 border">{k.asalKota}</td>
                                                         <td className="p-2 border">{k.tujuanKota}</td>
-                                                        <td className="p-2 border text-right font-mono">{Number(k.beratBTT || 0).toLocaleString('en-US')}</td>
-                                                        <td className="p-2 border text-right font-mono font-bold">Rp {Number(k.komisi || 0).toLocaleString('en-US')}</td>
+                                                        <td className="p-2 border text-right font-mono">{Number(k.beratBTT || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                                        <td className="p-2 border text-right font-mono font-bold">Rp {Number(k.komisi || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                                                         <td className="p-2 border text-center">
-                                                            <button type="button" onClick={() => setKomisiBaruList(prev => prev.filter((_, i) => i !== idx))} className="text-rose-600 hover:underline font-bold text-[10px] cursor-pointer">Hapus</button>
+                                                            <button type="button" onClick={() => setKomisiBaruList(prev => prev.filter((_, i) => i !== idx))} className="px-2 py-0.5 bg-rose-500 text-white rounded text-[10px] font-bold cursor-pointer">
+                                                                Batal
+                                                            </button>
                                                         </td>
                                                     </tr>
                                                 ))}
                                             </tbody>
-                                            <tfoot className="bg-slate-100 font-black">
+                                            <tfoot className="bg-emerald-50 font-black">
                                                 <tr>
-                                                    <td colSpan={8} className="p-2 border text-right">TOTAL KOMISI</td>
-                                                    <td className="p-2 border text-right font-mono text-emerald-700">Rp {totalKomisiGabungan.toLocaleString('en-US')}</td>
+                                                    <td colSpan={7} className="p-2 border text-right">TOTAL</td>
+                                                    <td className="p-2 border text-right font-mono">{totalBeratGabungan.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                                    <td className="p-2 border text-right font-mono text-emerald-700">Rp {totalKomisiGabungan.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                                                     <td className="p-2 border"></td>
                                                 </tr>
                                             </tfoot>
                                         </table>
                                     </div>
 
-                                    {/* Form Tambah Komisi Baru */}
-                                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
-                                        <div className="font-bold text-slate-700">Tambah Data Komisi Baru</div>
-                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                                            <input type="text" placeholder="No Loper / SP / SPPAD" value={komisiForm.no} onChange={(e) => handleKomisiFormChange('no', e.target.value)} className="p-2 border rounded-lg bg-white" />
-                                            <input type="text" placeholder="No BTT" value={komisiForm.noBTT} onChange={(e) => handleKomisiFormChange('noBTT', e.target.value)} className="p-2 border rounded-lg bg-white" />
-                                            <select value={komisiForm.layanan} onChange={(e) => handleKomisiFormChange('layanan', e.target.value)} className="p-2 border rounded-lg bg-white font-bold">
-                                                <option value="">-- Pilih Layanan --</option>
-                                                <option value="Regular">Regular</option>
-                                                <option value="Carter">Carter</option>
-                                            </select>
-                                            <input type="number" step="0.01" placeholder="Berat BTT (Kg)" readOnly={komisiForm.layanan === 'Carter'} value={komisiForm.beratBTT} onChange={(e) => handleKomisiFormChange('beratBTT', e.target.value)} className="p-2 border rounded-lg bg-white" />
-                                            <input type="number" step="0.01" placeholder="Tarif" readOnly={komisiForm.layanan === 'Carter'} value={komisiForm.tarif} onChange={(e) => handleKomisiFormChange('tarif', e.target.value)} className="p-2 border rounded-lg bg-white" />
-                                            <input type="number" step="0.01" placeholder="Biaya Kirim" readOnly={komisiForm.layanan === 'Regular'} value={komisiForm.biayaKirim} onChange={(e) => handleKomisiFormChange('biayaKirim', e.target.value)} className="p-2 border rounded-lg bg-white" />
-                                            <input type="text" placeholder="Asal Kota" readOnly={komisiForm.layanan === 'Carter'} value={komisiForm.asalKota} onChange={(e) => handleKomisiFormChange('asalKota', e.target.value)} className="p-2 border rounded-lg bg-white" />
-                                            <input type="text" placeholder="Tujuan Kota" readOnly={komisiForm.layanan === 'Carter'} value={komisiForm.tujuanKota} onChange={(e) => handleKomisiFormChange('tujuanKota', e.target.value)} className="p-2 border rounded-lg bg-white" />
-                                            <input type="number" placeholder="Komisi (Otomatis)" readOnly value={komisiForm.komisi} className="p-2 border rounded-lg bg-slate-100 font-mono font-bold text-emerald-700" />
-                                        </div>
-                                        <div className="flex flex-wrap gap-2 justify-end">
-                                            <button type="button" onClick={handleTambahKomisiSementara} className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-lg cursor-pointer">+ Tambah ke Tabel</button>
-                                            {komisiBaruList.length > 0 && (
-                                                <button type="button" onClick={handleSimpanKomisiDB} className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg cursor-pointer">Simpan Komisi ke DB</button>
-                                            )}
-                                        </div>
-                                    </div>
+                                    {/* Form Tambah Komisi Baru (dengan lock field Regular vs Carter persis ASP) */}
+                                    {(() => {
+                                        const isRegularLocked = komisiForm.layanan === 'Regular' && (!komisiForm.beratBTT || parseFloat(komisiForm.beratBTT) <= 0);
+                                        return (
+                                            <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                                                <div className="font-bold text-slate-700">Tambah Data Komisi Baru</div>
+                                                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                                    {/* 1. No Loper / SP / SPPAD + Suggestion */}
+                                                    <div className="relative">
+                                                        <label className="text-[11px] font-bold text-slate-600 block mb-1">No Loper / SP / SPPAD</label>
+                                                        <input
+                                                            type="text"
+                                                            autoComplete="off"
+                                                            placeholder="Ketik / pilih SP..."
+                                                            value={komisiForm.no}
+                                                            onFocus={() => setActiveKomisiDropdown('no')}
+                                                            onBlur={() => setTimeout(() => setActiveKomisiDropdown(''), 180)}
+                                                            onChange={(e) => {
+                                                                handleKomisiFormChange('no', e.target.value.toUpperCase());
+                                                                setActiveKomisiDropdown('no');
+                                                            }}
+                                                            className="w-full p-2 border rounded-lg bg-white font-mono uppercase"
+                                                        />
+                                                        {activeKomisiDropdown === 'no' && (() => {
+                                                            const q = (komisiForm.no || '').trim().toUpperCase();
+                                                            const filtered = (komisiSuggestions.doc_list || []).filter(d => !q || d.nomor.includes(q) || (d.rute || '').includes(q)).slice(0, 12);
+                                                            if (filtered.length === 0) return null;
+                                                            return (
+                                                                <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white border border-sky-200 rounded-xl shadow-xl max-h-48 overflow-y-auto divide-y divide-slate-100">
+                                                                    {filtered.map((d, idx) => (
+                                                                        <button
+                                                                            key={idx}
+                                                                            type="button"
+                                                                            onMouseDown={() => {
+                                                                                handleKomisiFormChange('no', d.nomor);
+                                                                                setActiveKomisiDropdown('');
+                                                                            }}
+                                                                            className="w-full text-left px-3 py-2 hover:bg-sky-50 flex items-center justify-between gap-2 cursor-pointer"
+                                                                        >
+                                                                            <span className="font-mono font-bold text-sky-900 text-xs">{d.nomor}</span>
+                                                                            <span className="text-[10px] text-slate-500 truncate">{d.rute || d.tipe}</span>
+                                                                        </button>
+                                                                    ))}
+                                                                </div>
+                                                            );
+                                                        })()}
+                                                    </div>
+
+                                                    {/* 2. No BTT + Suggestion (Auto-fill Layanan, Berat, Harga, Kota, Tarif) */}
+                                                    <div className="relative">
+                                                        <label className="text-[11px] font-bold text-slate-600 block mb-1">No BTT</label>
+                                                        <input
+                                                            type="text"
+                                                            autoComplete="off"
+                                                            placeholder="Ketik min 3 karakter / pilih BTT..."
+                                                            value={komisiForm.noBTT}
+                                                            onFocus={() => setActiveKomisiDropdown('noBTT')}
+                                                            onBlur={() => setTimeout(() => setActiveKomisiDropdown(''), 180)}
+                                                            onChange={(e) => {
+                                                                const val = e.target.value.toUpperCase();
+                                                                handleKomisiFormChange('noBTT', val);
+                                                                setActiveKomisiDropdown('noBTT');
+                                                                if (val.trim().length >= 3 || val.trim().length === 0) {
+                                                                    fetchKomisiSuggestions(val.trim());
+                                                                }
+                                                            }}
+                                                            className="w-full p-2 border rounded-lg bg-white font-mono uppercase"
+                                                        />
+                                                        {activeKomisiDropdown === 'noBTT' && (() => {
+                                                            const q = (komisiForm.noBTT || '').trim().toUpperCase();
+                                                            const filtered = (komisiSuggestions.btt_list || []).filter(b => !q || b.no_btt.includes(q)).slice(0, 15);
+                                                            if (filtered.length === 0) return null;
+                                                            return (
+                                                                <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white border border-sky-200 rounded-xl shadow-xl max-h-52 overflow-y-auto divide-y divide-slate-100">
+                                                                    {filtered.map((b, idx) => (
+                                                                        <button
+                                                                            key={idx}
+                                                                            type="button"
+                                                                            onMouseDown={() => handleSelectBTTSuggestion(b)}
+                                                                            className="w-full text-left px-3 py-2 hover:bg-sky-50 cursor-pointer"
+                                                                        >
+                                                                            <div className="flex justify-between items-center">
+                                                                                <span className="font-mono font-bold text-sky-900 text-xs">{b.no_btt}</span>
+                                                                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 font-bold text-slate-700">{b.layanan}</span>
+                                                                            </div>
+                                                                            <div className="text-[10px] text-slate-500">
+                                                                                {b.asal_kota || '-'} → {b.tujuan_kota || '-'} • {b.berat} Kg • Rp {Number(b.biaya_kirim || 0).toLocaleString('en-US')}
+                                                                            </div>
+                                                                        </button>
+                                                                    ))}
+                                                                </div>
+                                                            );
+                                                        })()}
+                                                    </div>
+
+                                                    {/* 3. Layanan */}
+                                                    <div>
+                                                        <label className="text-[11px] font-bold text-slate-600 block mb-1">Layanan</label>
+                                                        <select value={komisiForm.layanan} onChange={(e) => handleKomisiFormChange('layanan', e.target.value)} className="w-full p-2 border rounded-lg bg-white font-bold">
+                                                            <option value="">-- Pilih Layanan --</option>
+                                                            <option value="Regular">Regular</option>
+                                                            <option value="Carter">Carter</option>
+                                                        </select>
+                                                    </div>
+
+                                                    {/* 4. Berat BTT */}
+                                                    <div>
+                                                        <label className="text-[11px] font-bold text-slate-600 block mb-1">Berat BTT (Kg)</label>
+                                                        <input type="number" step="0.01" readOnly={komisiForm.layanan === 'Carter'} value={komisiForm.beratBTT} onChange={(e) => handleKomisiFormChange('beratBTT', e.target.value)} className={`w-full p-2 border rounded-lg ${komisiForm.layanan === 'Carter' ? 'bg-slate-100' : 'bg-white'}`} />
+                                                    </div>
+
+                                                    {/* 5. Tarif */}
+                                                    <div>
+                                                        <label className="text-[11px] font-bold text-slate-600 block mb-1">Tarif</label>
+                                                        <input type="number" step="0.01" readOnly={komisiForm.layanan === 'Carter'} disabled={isRegularLocked} value={komisiForm.tarif} onChange={(e) => handleKomisiFormChange('tarif', e.target.value)} className={`w-full p-2 border rounded-lg ${komisiForm.layanan === 'Carter' || isRegularLocked ? 'bg-slate-100' : 'bg-white'}`} />
+                                                    </div>
+
+                                                    {/* 6. Biaya Kirim */}
+                                                    <div>
+                                                        <label className="text-[11px] font-bold text-slate-600 block mb-1">Biaya Kirim</label>
+                                                        <input type="number" step="0.01" readOnly={komisiForm.layanan === 'Regular'} value={komisiForm.biayaKirim} onChange={(e) => handleKomisiFormChange('biayaKirim', e.target.value)} className={`w-full p-2 border rounded-lg ${komisiForm.layanan === 'Regular' ? 'bg-slate-100' : 'bg-white'}`} />
+                                                    </div>
+
+                                                    {/* 7. Asal Kota + Suggestion */}
+                                                    <div className="relative">
+                                                        <label className="text-[11px] font-bold text-slate-600 block mb-1">Asal Kota</label>
+                                                        <input
+                                                            type="text"
+                                                            autoComplete="off"
+                                                            readOnly={komisiForm.layanan === 'Carter'}
+                                                            disabled={isRegularLocked}
+                                                            value={komisiForm.asalKota}
+                                                            onFocus={() => setActiveKomisiDropdown('asalKota')}
+                                                            onBlur={() => setTimeout(() => setActiveKomisiDropdown(''), 180)}
+                                                            onChange={(e) => {
+                                                                handleKomisiFormChange('asalKota', e.target.value.toUpperCase());
+                                                                setActiveKomisiDropdown('asalKota');
+                                                            }}
+                                                            className={`w-full p-2 border rounded-lg uppercase ${komisiForm.layanan === 'Carter' || isRegularLocked ? 'bg-slate-100' : 'bg-white'}`}
+                                                        />
+                                                        {activeKomisiDropdown === 'asalKota' && !isRegularLocked && komisiForm.layanan !== 'Carter' && (() => {
+                                                            const q = (komisiForm.asalKota || '').trim().toUpperCase();
+                                                            const filtered = (komisiSuggestions.kota_list || []).filter(k => !q || k.includes(q)).slice(0, 15);
+                                                            if (filtered.length === 0) return null;
+                                                            return (
+                                                                <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white border border-sky-200 rounded-xl shadow-xl max-h-44 overflow-y-auto divide-y divide-slate-100">
+                                                                    {filtered.map((kota, idx) => (
+                                                                        <button
+                                                                            key={idx}
+                                                                            type="button"
+                                                                            onMouseDown={() => {
+                                                                                handleKomisiFormChange('asalKota', kota);
+                                                                                setActiveKomisiDropdown('');
+                                                                            }}
+                                                                            className="w-full text-left px-3 py-1.5 hover:bg-sky-50 text-xs font-semibold text-slate-800 cursor-pointer"
+                                                                        >
+                                                                            {kota}
+                                                                        </button>
+                                                                    ))}
+                                                                </div>
+                                                            );
+                                                        })()}
+                                                    </div>
+
+                                                    {/* 8. Tujuan Kota + Suggestion */}
+                                                    <div className="relative">
+                                                        <label className="text-[11px] font-bold text-slate-600 block mb-1">Tujuan Kota</label>
+                                                        <input
+                                                            type="text"
+                                                            autoComplete="off"
+                                                            readOnly={komisiForm.layanan === 'Carter'}
+                                                            disabled={isRegularLocked}
+                                                            value={komisiForm.tujuanKota}
+                                                            onFocus={() => setActiveKomisiDropdown('tujuanKota')}
+                                                            onBlur={() => setTimeout(() => setActiveKomisiDropdown(''), 180)}
+                                                            onChange={(e) => {
+                                                                handleKomisiFormChange('tujuanKota', e.target.value.toUpperCase());
+                                                                setActiveKomisiDropdown('tujuanKota');
+                                                            }}
+                                                            className={`w-full p-2 border rounded-lg uppercase ${komisiForm.layanan === 'Carter' || isRegularLocked ? 'bg-slate-100' : 'bg-white'}`}
+                                                        />
+                                                        {activeKomisiDropdown === 'tujuanKota' && !isRegularLocked && komisiForm.layanan !== 'Carter' && (() => {
+                                                            const q = (komisiForm.tujuanKota || '').trim().toUpperCase();
+                                                            const filtered = (komisiSuggestions.kota_list || []).filter(k => !q || k.includes(q)).slice(0, 15);
+                                                            if (filtered.length === 0) return null;
+                                                            return (
+                                                                <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white border border-sky-200 rounded-xl shadow-xl max-h-44 overflow-y-auto divide-y divide-slate-100">
+                                                                    {filtered.map((kota, idx) => (
+                                                                        <button
+                                                                            key={idx}
+                                                                            type="button"
+                                                                            onMouseDown={() => {
+                                                                                handleKomisiFormChange('tujuanKota', kota);
+                                                                                setActiveKomisiDropdown('');
+                                                                            }}
+                                                                            className="w-full text-left px-3 py-1.5 hover:bg-sky-50 text-xs font-semibold text-slate-800 cursor-pointer"
+                                                                        >
+                                                                            {kota}
+                                                                        </button>
+                                                                    ))}
+                                                                </div>
+                                                            );
+                                                        })()}
+                                                    </div>
+
+                                                    {/* 9. Komisi (Otomatis) */}
+                                                    <div>
+                                                        <label className="text-[11px] font-bold text-slate-600 block mb-1">Komisi (Otomatis)</label>
+                                                        <input type="number" readOnly value={komisiForm.komisi} className="w-full p-2 border rounded-lg bg-slate-100 font-mono font-bold text-emerald-700" />
+                                                    </div>
+                                                </div>
+                                                <div className="flex flex-wrap gap-2 justify-end pt-1">
+                                                    <button type="button" onClick={() => setKomisiForm({ no: '', noBTT: '', layanan: '', beratBTT: '', tarif: '', biayaKirim: '', asalKota: '', tujuanKota: '', komisi: '' })} className="px-4 py-2 border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold rounded-lg cursor-pointer">
+                                                        Reset
+                                                    </button>
+                                                    <button type="button" onClick={handleTambahKomisiSementara} className="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-lg cursor-pointer">
+                                                        + Tambah Data
+                                                    </button>
+                                                    {komisiBaruList.length > 0 && (
+                                                        <button type="button" onClick={handleSimpanKomisiDB} className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg cursor-pointer shadow">
+                                                            Simpan ke Database
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        );
+                                    })()}
                                 </div>
 
-                                {/* 3. SECTION POSTING & UNPOSTING KOMISI & REALISASI */}
+                                {/* 4. TABEL RINCIAN REALISASI (EDIT / TAMBAH / HAPUS BIAYA AKTUAL) */}
+                                <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-xs p-4 space-y-3">
+                                    <div className="flex items-center justify-between border-b pb-2">
+                                        <span className="font-black text-slate-800 uppercase text-xs">RINCIAN REALISASI</span>
+                                        {realisasiData.posting_realisasi !== 'Y' && (
+                                            <button
+                                                type="button"
+                                                onClick={handleOpenAddRealisasiItem}
+                                                className="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-lg text-[11px] cursor-pointer flex items-center gap-1"
+                                            >
+                                                <Plus size={13} /> Tambah Biaya Realisasi
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    <div className="p-2.5 bg-sky-50 border-l-4 border-sky-500 rounded-r-lg text-[11px] text-sky-900">
+                                        <b>Petunjuk:</b> Set nominal biaya ke <b>0</b> semua lalu muat ulang jika rincian realisasi ingin disamakan kembali dengan Uang Muka. Selisih Realisasi vs Uang Muka otomatis dijurnal ke <b>Kas Operasional LK</b>.
+                                    </div>
+
+                                    {/* Form Inline Tambah / Edit Item Realisasi */}
+                                    {editRealisasiItem && (
+                                        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+                                            <div>
+                                                <label className="text-[11px] font-bold text-slate-700 block mb-1">Komponen Biaya</label>
+                                                {editRealisasiItem.isNew ? (
+                                                    <select
+                                                        value={editRealisasiItem.item_id}
+                                                        onChange={(e) => {
+                                                            const found = realisasiItemOptions.find(o => o.item_id === e.target.value);
+                                                            setEditRealisasiItem({
+                                                                ...editRealisasiItem,
+                                                                item_id: e.target.value,
+                                                                item_name: found?.item_name || '',
+                                                                ket: found?.item_name || ''
+                                                            });
+                                                        }}
+                                                        className="w-full p-2 border rounded-lg bg-white font-bold"
+                                                    >
+                                                        <option value="">-- Pilih Biaya --</option>
+                                                        {realisasiItemOptions.map((opt, idx) => (
+                                                            <option key={idx} value={opt.item_id}>{opt.item_name}</option>
+                                                        ))}
+                                                    </select>
+                                                ) : (
+                                                    <input type="text" readOnly value={editRealisasiItem.item_name} className="w-full p-2 border rounded-lg bg-slate-100 font-bold" />
+                                                )}
+                                            </div>
+                                            <div>
+                                                <label className="text-[11px] font-bold text-slate-700 block mb-1">Keterangan</label>
+                                                <input
+                                                    type="text"
+                                                    readOnly={!editRealisasiItem.isNew}
+                                                    value={editRealisasiItem.ket}
+                                                    onChange={(e) => setEditRealisasiItem({ ...editRealisasiItem, ket: e.target.value })}
+                                                    className={`w-full p-2 border rounded-lg ${editRealisasiItem.isNew ? 'bg-white' : 'bg-slate-100'}`}
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="text-[11px] font-bold text-slate-700 block mb-1">Nominal Realisasi (Rp)</label>
+                                                <input
+                                                    type="number"
+                                                    autoFocus
+                                                    value={editRealisasiItem.nominal}
+                                                    onChange={(e) => setEditRealisasiItem({ ...editRealisasiItem, nominal: e.target.value })}
+                                                    className="w-full p-2 border rounded-lg bg-white font-mono font-bold text-right"
+                                                />
+                                            </div>
+                                            <div className="flex gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleSaveRealisasiItem(editRealisasiItem.isNew ? 'ADD' : 'EDIT', editRealisasiItem)}
+                                                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg cursor-pointer"
+                                                >
+                                                    Simpan
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setEditRealisasiItem(null)}
+                                                    className="px-3 py-2 border border-slate-300 bg-white text-slate-600 font-bold rounded-lg cursor-pointer"
+                                                >
+                                                    Batal
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    <table className="w-full text-xs border-collapse border border-slate-200">
+                                        <thead className="bg-[#004b84] text-white font-bold text-[11px]">
+                                            <tr>
+                                                <th className="p-2 border text-center w-10">No</th>
+                                                <th className="p-2 border text-left">Biaya</th>
+                                                <th className="p-2 border text-left">Keterangan</th>
+                                                <th className="p-2 border text-right w-40">Nominal</th>
+                                                <th className="p-2 border text-center w-32">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-100">
+                                            {rincianListRealisasi.map((r, idx) => (
+                                                <tr key={idx} className="hover:bg-slate-50">
+                                                    <td className="p-2 border text-center font-mono">{idx + 1}</td>
+                                                    <td className="p-2 border font-semibold">{r.item_name}</td>
+                                                    <td className="p-2 border">{r.ket}</td>
+                                                    <td className="p-2 border text-right font-mono font-bold">Rp {Number(r.nominal || 0).toLocaleString('en-US')}</td>
+                                                    <td className="p-2 border text-center">
+                                                        {realisasiData.posting_realisasi !== 'Y' && (
+                                                            <div className="flex items-center justify-center gap-1.5">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setEditRealisasiItem({ ...r, isNew: false })}
+                                                                    className="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded text-[10px] cursor-pointer"
+                                                                >
+                                                                    Edit
+                                                                </button>
+                                                                {Number(r.nominal_um || 0) === 0 && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleSaveRealisasiItem('DELETE', r)}
+                                                                        className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded text-[10px] cursor-pointer"
+                                                                    >
+                                                                        Hapus
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                        <tfoot className="bg-slate-100 font-black">
+                                            <tr>
+                                                <td colSpan={3} className="p-2 border text-right">TOTAL REALISASI</td>
+                                                <td className="p-2 border text-right font-mono text-emerald-700">Rp {totalRealisasi.toLocaleString('en-US')}</td>
+                                                <td className="p-2 border"></td>
+                                            </tr>
+                                            <tr className="bg-slate-50 text-[11px]">
+                                                <td colSpan={3} className="p-2 border text-right text-slate-600">
+                                                    SELISIH (REALISASI - UANG MUKA) {selisihRealisasiUM > 0 ? '[KURANG BAYAR / KAS KELUAR]' : selisihRealisasiUM < 0 ? '[LEBIH BAYAR / KAS MASUK]' : '[IMBANG]'}
+                                                </td>
+                                                <td className={`p-2 border text-right font-mono ${selisihRealisasiUM !== 0 ? 'text-amber-700' : 'text-slate-600'}`}>
+                                                    Rp {Math.abs(selisihRealisasiUM).toLocaleString('en-US')}
+                                                </td>
+                                                <td className="p-2 border"></td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+
+                                {/* 5. SECTION POSTING, UNPOSTING & CETAK JURNAL KOMISI & REALISASI */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    {/* Posting Komisi */}
+                                    {/* Posting & Cetak Jurnal Komisi */}
                                     <div className="p-4 border border-slate-200 rounded-xl bg-slate-50 space-y-3">
-                                        <div className="font-black text-slate-800 uppercase">Posting Komisi</div>
+                                        <div className="font-black text-slate-800 uppercase">Posting & Cetak Komisi</div>
                                         {realisasiData.posting_komisi === 'Y' ? (
-                                            <div className="space-y-2">
-                                                <p className="text-xs text-slate-600">No Jurnal Komisi: <b className="font-mono text-sky-700">{realisasiData.no_jurnal_komisi || '-'}</b></p>
-                                                <button type="button" onClick={handleUnpostingKomisiBPLK} className="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg cursor-pointer">Unposting Komisi</button>
+                                            <div className="space-y-2.5">
+                                                <p className="text-xs text-slate-600">No Jurnal Komisi: <b className="font-mono text-sky-700">{realisasiData.no_jurnal_komisi}</b></p>
+                                                <div className="flex flex-wrap gap-2">
+                                                    <button type="button" onClick={handleUnpostingKomisiBPLK} className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg cursor-pointer">
+                                                        Unposting Komisi
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handlePrintJurnalBPLK(realisasiData.no_jurnal_komisi, 'PENUNJANG BPLK')}
+                                                        className="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white font-bold rounded-lg cursor-pointer flex items-center gap-1.5"
+                                                    >
+                                                        <Printer size={14} /> Cetak Jurnal Komisi
+                                                    </button>
+                                                </div>
                                             </div>
                                         ) : (
-                                            <div className="space-y-2">
+                                            <div className="space-y-2.5">
                                                 <div className="flex items-center gap-2">
                                                     <label className="font-bold">Tgl Posting:</label>
                                                     <input type="date" max={today} value={tglPostingKomisi} onChange={(e) => setTglPostingKomisi(e.target.value)} className="p-1.5 border rounded-lg bg-white font-mono" />
@@ -2270,16 +2882,27 @@ const KasMasukKeluar = () => {
                                         )}
                                     </div>
 
-                                    {/* Posting Realisasi */}
+                                    {/* Posting & Cetak Jurnal Realisasi */}
                                     <div className="p-4 border border-slate-200 rounded-xl bg-slate-50 space-y-3">
-                                        <div className="font-black text-slate-800 uppercase">Posting Realisasi</div>
+                                        <div className="font-black text-slate-800 uppercase">Posting & Cetak Realisasi</div>
                                         {realisasiData.posting_realisasi === 'Y' ? (
-                                            <div className="space-y-2">
-                                                <p className="text-xs text-slate-600">No Jurnal Realisasi: <b className="font-mono text-sky-700">{realisasiData.no_jurnal_realisasi || '-'}</b></p>
-                                                <button type="button" onClick={handleUnpostingRealisasiBPLK} className="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg cursor-pointer">Unposting Realisasi</button>
+                                            <div className="space-y-2.5">
+                                                <p className="text-xs text-slate-600">No Jurnal Realisasi: <b className="font-mono text-sky-700">{realisasiData.no_jurnal_realisasi}</b></p>
+                                                <div className="flex flex-wrap gap-2">
+                                                    <button type="button" onClick={handleUnpostingRealisasiBPLK} className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg cursor-pointer">
+                                                        Unposting Realisasi
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handlePrintJurnalBPLK(realisasiData.no_jurnal_realisasi, 'BPLK REALISASI')}
+                                                        className="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white font-bold rounded-lg cursor-pointer flex items-center gap-1.5"
+                                                    >
+                                                        <Printer size={14} /> Cetak Jurnal Realisasi
+                                                    </button>
+                                                </div>
                                             </div>
                                         ) : (
-                                            <div className="space-y-2">
+                                            <div className="space-y-2.5">
                                                 <div className="flex items-center gap-2">
                                                     <label className="font-bold">Tgl Posting:</label>
                                                     <input type="date" max={today} value={tglPostingRealisasi} onChange={(e) => setTglPostingRealisasi(e.target.value)} className="p-1.5 border rounded-lg bg-white font-mono" />
@@ -2299,6 +2922,7 @@ const KasMasukKeluar = () => {
                             </div>
                         );
                     })()}
+
                 </div>
             </div>
 
