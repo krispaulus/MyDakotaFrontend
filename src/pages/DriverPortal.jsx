@@ -976,10 +976,18 @@ const DriverPortal = () => {
                                     />
                                     <button
                                         type="button"
-                                        onClick={() => handleAddScannedKoli()}
+                                        onClick={() => {
+                                            if (scanKoliInput.trim()) {
+                                                handleAddScannedKoli();
+                                            } else if (!isCameraOpen) {
+                                                startCameraScanner();
+                                            } else {
+                                                stopCameraScanner();
+                                            }
+                                        }}
                                         className="px-3.5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-black rounded-xl uppercase cursor-pointer"
                                     >
-                                        Scan
+                                        {isCameraOpen ? 'Tutup' : 'Scan'}
                                     </button>
                                 </div>
 
