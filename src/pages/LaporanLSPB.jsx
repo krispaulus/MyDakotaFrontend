@@ -119,6 +119,10 @@ const LaporanLSPB = () => {
     const [custSuggestions, setCustSuggestions] = useState([]);
     const [showCustSuggestions, setShowCustSuggestions] = useState(false);
 
+    // State Pencarian Customer di Modal Input/Edit LSPB
+    const [modalCustQuery, setModalCustQuery] = useState('');
+    const [showModalCustDropdown, setShowModalCustDropdown] = useState(false);
+
     // Modal Form States (Lengkap sesuai form ASP lawas)
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isEditMode, setIsEditMode] = useState(false);
@@ -238,12 +242,14 @@ const LaporanLSPB = () => {
     // Tambah Form Handler
     const handleAdd = () => {
         setIsEditMode(false);
+        setModalCustQuery('');
+        setShowModalCustDropdown(false);
         setFormData({
             is_edit: false,
             original_nodo: '',
             original_nobtt: '',
-            customer_id: customerList[0]?.cust_id || '',
-            cust_name: customerList[0]?.cust_name || 'PT. MERCK CHEMICALS AND LIFE SCIENCES',
+            customer_id: '',
+            cust_name: '',
             nodo: '',
             tanggal_handover: new Date().toISOString().split('T')[0],
             noskb: '',
@@ -268,6 +274,8 @@ const LaporanLSPB = () => {
         setIsEditMode(true);
         const nodoVal = (item.dn_od_sj || item.nodo || '').trim();
         const bttVal = (item.nomorbtt || item.noskb || '').trim();
+        setModalCustQuery((item.cust_name || '').trim());
+        setShowModalCustDropdown(false);
 
         setFormData({
             is_edit: true,
@@ -296,6 +304,15 @@ const LaporanLSPB = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        if (!formData.cust_name.trim()) {
+            return Swal.fire({
+                icon: 'warning',
+                title: 'Peringatan',
+                text: 'Nama Customer wajib dipilih!',
+                customClass: { container: 'z-[999999]' }
+            });
+        }
+
         if (!formData.nodo.trim()) {
             return Swal.fire({
                 icon: 'warning',
@@ -781,30 +798,87 @@ const LaporanLSPB = () => {
                         <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-4 text-xs font-bold text-slate-700">
                             {/* 1. IDENTITAS CUSTOMER, DN/OD/SJ & TANGGAL HANDOVER */}
                             <div className="space-y-3 pb-3 border-b border-slate-200">
-                                <div>
+                                <div className="relative">
                                     <label className="block mb-1 text-slate-600 uppercase">NAMA CUSTOMER *</label>
-                                    <select
-                                        className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 bg-white outline-none focus:border-indigo-600"
-                                        value={formData.cust_name}
-                                        onChange={e => {
-                                            const selectedName = e.target.value;
-                                            const found = customerList.find(c => c.cust_name === selectedName);
-                                            setFormData({
-                                                ...formData,
-                                                cust_name: selectedName,
-                                                customer_id: found ? found.cust_id : formData.customer_id
-                                            });
-                                        }}
-                                    >
-                                        {formData.cust_name && !customerList.some(c => c.cust_name === formData.cust_name) && (
-                                            <option value={formData.cust_name}>{formData.cust_name}</option>
+                                    <div className="relative">
+                                        <input
+                                            type="text"
+                                            required
+                                            autoComplete="off"
+                                            placeholder="Ketik nama customer (contoh: MERCK)..."
+                                            className="w-full p-2.5 pr-8 border border-slate-300 rounded-lg text-xs font-bold uppercase text-slate-800 bg-white outline-none focus:border-indigo-600"
+                                            value={modalCustQuery}
+                                            onFocus={() => setShowModalCustDropdown(true)}
+                                            onBlur={() => setTimeout(() => setShowModalCustDropdown(false), 180)}
+                                            onChange={e => {
+                                                const val = e.target.value;
+                                                setModalCustQuery(val);
+                                                setShowModalCustDropdown(true);
+                                                const exact = customerList.find(
+                                                    c => (c.cust_name || '').trim().toUpperCase() === val.trim().toUpperCase()
+                                                );
+                                                setFormData(prev => ({
+                                                    ...prev,
+                                                    cust_name: exact ? exact.cust_name : val.toUpperCase(),
+                                                    customer_id: exact ? exact.cust_id : ''
+                                                }));
+                                            }}
+                                        />
+                                        {modalCustQuery && (
+                                            <button
+                                                type="button"
+                                                onMouseDown={() => {
+                                                    setModalCustQuery('');
+                                                    setFormData(prev => ({ ...prev, cust_name: '', customer_id: '' }));
+                                                    setShowModalCustDropdown(true);
+                                                }}
+                                                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                                title="Hapus pilihan"
+                                            >
+                                                <X size={14} />
+                                            </button>
                                         )}
-                                        {customerList.map((cust, idx) => (
-                                            <option key={idx} value={cust.cust_name}>
-                                                {cust.cust_name}
-                                            </option>
-                                        ))}
-                                    </select>
+                                    </div>
+
+                                    {showModalCustDropdown && (() => {
+                                        const kw = modalCustQuery.trim().toUpperCase();
+                                        const filteredCust = customerList.filter(c => {
+                                            const nama = (c.cust_name || '').toUpperCase();
+                                            const id = (c.cust_id || '').toUpperCase();
+                                            return !kw || nama.includes(kw) || id.includes(kw);
+                                        });
+
+                                        return (
+                                            <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-indigo-300 rounded-xl shadow-2xl max-h-52 overflow-y-auto z-50 divide-y divide-slate-100 text-xs">
+                                                {filteredCust.length > 0 ? (
+                                                    filteredCust.slice(0, 30).map((cust, idx) => (
+                                                        <div
+                                                            key={idx}
+                                                            onMouseDown={() => {
+                                                                setModalCustQuery(cust.cust_name);
+                                                                setFormData(prev => ({
+                                                                    ...prev,
+                                                                    cust_name: cust.cust_name,
+                                                                    customer_id: cust.cust_id
+                                                                }));
+                                                                setShowModalCustDropdown(false);
+                                                            }}
+                                                            className="px-3 py-2 hover:bg-indigo-50 cursor-pointer flex items-center justify-between transition"
+                                                        >
+                                                            <span className="font-bold text-slate-800 uppercase">{cust.cust_name}</span>
+                                                            <span className="text-[10px] font-mono text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-100 shrink-0 ml-2">
+                                                                {cust.cust_id}
+                                                            </span>
+                                                        </div>
+                                                    ))
+                                                ) : (
+                                                    <div className="px-3 py-2.5 text-center text-slate-400 italic">
+                                                        Customer tidak ditemukan
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })()}
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-3">
