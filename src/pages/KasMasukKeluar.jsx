@@ -3206,11 +3206,11 @@ const KasMasukKeluar = () => {
     ) : null;
 
     const printBplkModalElement = isPrintBPLKOpen && realisasiData ? (() => {
-        const formatMDY = (dateStr) => {
+        const formatIDDate = (dateStr) => {
             if (!dateStr || dateStr === '-') return '-';
             const clean = String(dateStr).split('T')[0];
             const parts = clean.split('-');
-            if (parts.length === 3) return `${parts[1]}/${parts[2]}/${parts[0]}`;
+            if (parts.length === 3) return `${parts[2]}/${parts[1]}/${parts[0]}`;
             return clean;
         };
 
@@ -3232,240 +3232,275 @@ const KasMasukKeluar = () => {
         const sopir1NIP = realisasiData.sopir1_nip || '';
         const sopir2Nama = realisasiData.nm_sopir2 || bplkData?.nm_sopir2 || '';
         const sopir2NIP = realisasiData.sopir2_nip || '';
+        const dirOpsNama = (realisasiData.dir_ops_nama || '').trim();
         const cabangHeader = (localStorage.getItem('active_agen_nama') || 'DLI PUSAT').toUpperCase();
-        const tglCetak = `${now.getMonth() + 1}/${now.getDate()}/${now.getFullYear()}`;
+        const tglCetak = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
 
         return (
-            <div className="fixed inset-0 z-[999999] bg-white overflow-y-auto p-6 print:p-0">
+            <div className="fixed inset-0 z-[999999] bg-slate-100 overflow-y-auto p-4 md:p-8 print:bg-white print:p-0">
                 {/* Toolbar (sembunyi saat print) */}
-                <div className="max-w-6xl mx-auto flex justify-between items-center mb-4 pb-3 border-b print:hidden">
+                <div className="max-w-5xl mx-auto flex justify-between items-center mb-4 print:hidden">
                     <button
                         type="button"
                         onClick={() => setIsPrintBPLKOpen(false)}
-                        className="px-4 py-2 text-xs bg-slate-200 hover:bg-slate-300 rounded-lg font-bold cursor-pointer"
+                        className="px-4 py-2 text-xs bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl font-bold shadow-xs cursor-pointer transition"
                     >
                         ← Tutup
                     </button>
                     <button
                         type="button"
                         onClick={() => window.print()}
-                        className="px-5 py-2 text-xs bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold flex items-center gap-1.5 shadow cursor-pointer"
+                        className="px-5 py-2.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center gap-2 shadow-sm cursor-pointer transition"
                     >
                         <Printer size={15} /> Print BPLK
                     </button>
                 </div>
 
-                {/* Area Cetak */}
-                <div className="max-w-6xl mx-auto text-black font-serif text-[11px] leading-snug print:max-w-none print:w-full">
-                    {/* Kop Surat & Tanggal Cetak */}
-                    <div className="flex justify-between items-start mb-3">
-                        <div className="text-[11px] leading-tight">
-                            <div>PT. DAKOTA LOGISTIK INDONESIA</div>
-                            <div>{cabangHeader}</div>
-                            <div>Jl. Wibawa Mukti II No. 8 Jatiasih, Bekasi</div>
-                            <div>BEKASI KOTA</div>
-                            <div>(021) 8603278 / (021) 86608589</div>
+                {/* Lembar Dokumen */}
+                <div className="max-w-5xl mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 p-6 md:p-8 text-slate-800 font-sans text-[11px] leading-relaxed print:shadow-none print:border-none print:rounded-none print:p-0 print:max-w-none print:w-full">
+                    {/* Kop Surat Modern */}
+                    <div className="flex flex-wrap justify-between items-start gap-4 pb-4 border-b-2 border-[#004b84]">
+                        <div className="flex items-start gap-3">
+                            <img src={logoDakota} alt="Dakota" className="h-11 w-auto object-contain mt-0.5" />
+                            <div>
+                                <div className="font-black text-sm text-[#004b84] tracking-wide">
+                                    PT. DAKOTA LOGISTIK INDONESIA
+                                </div>
+                                <div className="font-bold text-[11px] text-slate-700">{cabangHeader}</div>
+                                <div className="text-[10px] text-slate-500">Jl. Wibawa Mukti II No. 8 Jatiasih, Bekasi Kota</div>
+                                <div className="text-[10px] text-slate-500">Telp. (021) 8603278 / (021) 86608589</div>
+                            </div>
                         </div>
-                        <div className="text-[11px]">
-                            Tanggal Cetak: {tglCetak}
+
+                        <div className="text-right">
+                            <div className="inline-block px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-[#004b84] font-black text-[10px] tracking-wider uppercase mb-1">
+                                BPLK • {realisasiData.sjh_id}
+                            </div>
+                            <div className="text-[10px] text-slate-500">
+                                Tanggal Cetak: <span className="font-mono font-semibold text-slate-700">{tglCetak}</span>
+                            </div>
                         </div>
                     </div>
 
                     {/* Judul */}
-                    <div className="text-center font-bold text-sm underline mb-3">
-                        BIAYA PENGIRIMAN LUAR KOTA
+                    <div className="text-center my-5">
+                        <h1 className="font-black text-base text-slate-900 tracking-wider uppercase">
+                            Biaya Pengiriman Luar Kota
+                        </h1>
+                        <div className="w-20 h-1 bg-[#004b84] mx-auto mt-1.5 rounded-full"></div>
                     </div>
 
-                    {/* Tabel Header ST */}
-                    <table className="w-full border-collapse text-[11px] mb-4">
-                        <thead>
-                            <tr className="bg-[#666666] text-white">
-                                <th className="p-1 border border-white">No. ST</th>
-                                <th className="p-1 border border-white">Kode Uang Muka</th>
-                                <th className="p-1 border border-white">No. Kendaraan</th>
-                                <th colSpan={2} className="p-1 border border-white">Driver</th>
-                                <th className="p-1 border border-white">Tgl. Berangkat</th>
-                                <th className="p-1 border border-white">Tgl. Kedatangan</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr className="font-bold text-center align-top">
-                                <td className="p-1.5">{realisasiData.sjh_id}</td>
-                                <td className="p-1.5">
-                                    <div>{realisasiData.trayek_id || '-'}</div>
-                                    <div>{realisasiData.trayek_nama || ''}</div>
-                                </td>
-                                <td className="p-1.5">
-                                    <div>{realisasiData.kend_id || bplkData?.sjh_kendid || '-'}</div>
-                                    <div>{realisasiData.jnskend_nama || ''}</div>
-                                </td>
-                                <td className="p-1.5">
-                                    <div>{sopir1Nama}</div>
-                                    <div>{sopir1NIP}</div>
-                                </td>
-                                <td className="p-1.5">
-                                    <div>{sopir2Nama}</div>
-                                    <div>{sopir2NIP}</div>
-                                </td>
-                                <td className="p-1.5">{formatMDY(realisasiData.tgl_berangkat)}</td>
-                                <td className="p-1.5">{formatMDY(realisasiData.tgl_kembali)}</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    {/* Ringkasan Header ST (Grid Modern) */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <div className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider">No. Surat Tugas</div>
+                            <div className="font-mono font-black text-slate-900 text-xs mt-0.5">{realisasiData.sjh_id}</div>
+                            <div className="text-[10px] text-slate-500 mt-1">
+                                {formatIDDate(realisasiData.tgl_berangkat)} – {formatIDDate(realisasiData.tgl_kembali)}
+                            </div>
+                        </div>
+                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <div className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider">Kode Uang Muka / Trayek</div>
+                            <div className="font-mono font-black text-[#004b84] text-xs mt-0.5">{realisasiData.trayek_id || '-'}</div>
+                            <div className="text-[10px] font-semibold text-slate-600 mt-0.5">{realisasiData.trayek_nama || '-'}</div>
+                        </div>
+                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <div className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider">Kendaraan</div>
+                            <div className="font-mono font-black text-slate-900 text-xs mt-0.5">{realisasiData.kend_id || bplkData?.sjh_kendid || '-'}</div>
+                            <div className="text-[10px] text-slate-500 mt-0.5">{realisasiData.jnskend_nama || '-'}</div>
+                        </div>
+                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <div className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider">Driver</div>
+                            <div className="font-bold text-slate-800 text-[11px] mt-0.5">
+                                {sopir1Nama} {sopir1NIP ? <span className="font-mono text-slate-400 font-normal">({sopir1NIP})</span> : null}
+                            </div>
+                            {sopir2Nama && (
+                                <div className="font-bold text-slate-700 text-[10.5px]">
+                                    {sopir2Nama} {sopir2NIP ? <span className="font-mono text-slate-400 font-normal">({sopir2NIP})</span> : null}
+                                </div>
+                            )}
+                        </div>
+                    </div>
 
-                    {/* Komponen Biaya -> Daftar Pengisian BBM */}
-                    <table className="w-full border-collapse mb-3">
-                        <thead>
-                            <tr className="bg-[#666666] text-white text-[10px]">
-                                <th className="p-1 text-center">KOMPONEN BIAYA</th>
-                            </tr>
-                        </thead>
-                    </table>
+                    {/* 1. Daftar Pengisian BBM */}
+                    <div className="mb-5">
+                        <div className="bg-[#004b84] text-white px-3 py-1.5 rounded-t-lg font-bold text-[10.5px] uppercase tracking-wider">
+                            Daftar Pengisian BBM
+                        </div>
+                        <div className="border border-t-0 border-slate-200 rounded-b-lg overflow-hidden">
+                            <table className="w-full border-collapse text-[10.5px]">
+                                <thead className="bg-slate-100 text-slate-600 uppercase text-[9.5px]">
+                                    <tr>
+                                        <th className="p-2 border-b border-slate-200 text-center">Tanggal</th>
+                                        <th className="p-2 border-b border-slate-200 text-center">Kode</th>
+                                        <th className="p-2 border-b border-slate-200 text-center">Voucher</th>
+                                        <th className="p-2 border-b border-slate-200 text-left">Lokasi</th>
+                                        <th className="p-2 border-b border-slate-200 text-center">Kendaraan</th>
+                                        <th className="p-2 border-b border-slate-200 text-left">Sopir</th>
+                                        <th className="p-2 border-b border-slate-200 text-center">Jenis BBM</th>
+                                        <th className="p-2 border-b border-slate-200 text-right">Km</th>
+                                        <th className="p-2 border-b border-slate-200 text-right">Isi (L)</th>
+                                        <th className="p-2 border-b border-slate-200 text-right">Harga</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {bbmList.length === 0 ? (
+                                        <tr>
+                                            <td colSpan={10} className="p-3 text-center text-slate-400 italic">
+                                                Tidak ada data pengisian BBM
+                                            </td>
+                                        </tr>
+                                    ) : (
+                                        bbmList.map((b, idx) => (
+                                            <tr key={idx}>
+                                                <td className="p-1.5 text-center font-mono">{b.tanggal}</td>
+                                                <td className="p-1.5 text-center font-mono">{b.bbm_id}</td>
+                                                <td className="p-1.5 text-center font-mono">{b.voucher_id}</td>
+                                                <td className="p-1.5">{b.lokasi}</td>
+                                                <td className="p-1.5 text-center font-mono">{b.kendaraan}</td>
+                                                <td className="p-1.5 text-[10px]">
+                                                    <div>1. {b.sopir1}</div>
+                                                    <div>2. {b.sopir2}</div>
+                                                </td>
+                                                <td className="p-1.5 text-center">{JENIS_BBM_MAP[b.jenis_bbm] || b.jenis_bbm || '-'}</td>
+                                                <td className="p-1.5 text-right font-mono">{Number(b.km || 0).toLocaleString('en-US')}</td>
+                                                <td className="p-1.5 text-right font-mono">{Number(b.isi || 0).toLocaleString('en-US')}</td>
+                                                <td className="p-1.5 text-right font-mono font-semibold">Rp {Number(b.harga || 0).toLocaleString('en-US')}</td>
+                                            </tr>
+                                        ))
+                                    )}
+                                </tbody>
+                                <tfoot className="bg-slate-50 font-black border-t border-slate-200">
+                                    <tr>
+                                        <td colSpan={7} className="p-2 text-right uppercase text-[10px]">Total BBM</td>
+                                        <td className="p-2 text-right font-mono">{totalBBMKm.toLocaleString('en-US')}</td>
+                                        <td className="p-2 text-right font-mono">{totalBBMIsi.toLocaleString('en-US')}</td>
+                                        <td className="p-2 text-right font-mono text-[#004b84]">Rp {totalBBMHarga.toLocaleString('en-US')}</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
 
-                    <table className="w-full border-collapse border border-black text-[11px] mb-4">
-                        <thead>
-                            <tr className="bg-[#666666] text-white">
-                                <th colSpan={10} className="p-1 border border-black">DAFTAR PENGISIAN BBM</th>
-                            </tr>
-                            <tr>
-                                <th className="p-1 border border-black">Tanggal</th>
-                                <th className="p-1 border border-black">Kode Pengisian</th>
-                                <th className="p-1 border border-black">Voucher ID</th>
-                                <th className="p-1 border border-black">Lokasi</th>
-                                <th className="p-1 border border-black">Kendaraan</th>
-                                <th className="p-1 border border-black">Sopir</th>
-                                <th className="p-1 border border-black">Jenis BBM</th>
-                                <th className="p-1 border border-black">Km</th>
-                                <th className="p-1 border border-black">Isi(L)</th>
-                                <th className="p-1 border border-black">Harga</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {bbmList.map((b, idx) => (
-                                <tr key={idx}>
-                                    <td className="p-1 border border-black text-center">{b.tanggal}</td>
-                                    <td className="p-1 border border-black text-center">{b.bbm_id}</td>
-                                    <td className="p-1 border border-black text-center">{b.voucher_id}</td>
-                                    <td className="p-1 border border-black">{b.lokasi}</td>
-                                    <td className="p-1 border border-black text-center">{b.kendaraan}</td>
-                                    <td className="p-1 border border-black text-left">
-                                        <div>1. {b.sopir1}</div>
-                                        <div>2. {b.sopir2}</div>
-                                    </td>
-                                    <td className="p-1 border border-black text-center">{JENIS_BBM_MAP[b.jenis_bbm] || b.jenis_bbm || '-'}</td>
-                                    <td className="p-1 border border-black text-right">{Number(b.km || 0).toLocaleString('en-US')}</td>
-                                    <td className="p-1 border border-black text-right">{Number(b.isi || 0).toLocaleString('en-US')}</td>
-                                    <td className="p-1 border border-black text-right">{Number(b.harga || 0).toLocaleString('en-US')}</td>
-                                </tr>
-                            ))}
-                            <tr className="font-bold">
-                                <td colSpan={7} className="p-1 border border-black text-right">TOTAL BBM</td>
-                                <td className="p-1 border border-black text-right">{totalBBMKm.toLocaleString('en-US')}</td>
-                                <td className="p-1 border border-black text-right">{totalBBMIsi.toLocaleString('en-US')}</td>
-                                <td className="p-1 border border-black text-right">{totalBBMHarga.toLocaleString('en-US')}</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    {/* 2. Komisi */}
+                    <div className="mb-5">
+                        <div className="bg-[#004b84] text-white px-3 py-1.5 rounded-t-lg font-bold text-[10.5px] uppercase tracking-wider">
+                            Komisi
+                        </div>
+                        <div className="border border-t-0 border-slate-200 rounded-b-lg overflow-hidden">
+                            <table className="w-full border-collapse text-[10.5px]">
+                                <thead className="bg-slate-100 text-slate-600 uppercase text-[9.5px]">
+                                    <tr>
+                                        <th className="p-2 border-b border-slate-200 text-center">No</th>
+                                        <th className="p-2 border-b border-slate-200 text-center">No BTT</th>
+                                        <th className="p-2 border-b border-slate-200 text-left">Layanan</th>
+                                        <th className="p-2 border-b border-slate-200 text-right">Biaya Kirim</th>
+                                        <th className="p-2 border-b border-slate-200 text-right">Tarif</th>
+                                        <th className="p-2 border-b border-slate-200 text-left">Asal Kota</th>
+                                        <th className="p-2 border-b border-slate-200 text-left">Tujuan Kota</th>
+                                        <th className="p-2 border-b border-slate-200 text-right">Berat (Kg)</th>
+                                        <th className="p-2 border-b border-slate-200 text-right">Komisi</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {komisiList.length === 0 ? (
+                                        <tr>
+                                            <td colSpan={9} className="p-3 text-center text-slate-400 italic">
+                                                Tidak ada data komisi
+                                            </td>
+                                        </tr>
+                                    ) : (
+                                        komisiList.map((k, idx) => (
+                                            <tr key={idx}>
+                                                <td className="p-1.5 text-center font-mono">{k.no}</td>
+                                                <td className="p-1.5 text-center font-mono">{k.noBTT}</td>
+                                                <td className="p-1.5 text-left font-semibold">{k.layanan}</td>
+                                                <td className="p-1.5 text-right font-mono">Rp {Number(k.biayaKirim || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                                <td className="p-1.5 text-right font-mono">{Number(k.tarif || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                                <td className="p-1.5 text-left">{k.asalKota}</td>
+                                                <td className="p-1.5 text-left">{k.tujuanKota}</td>
+                                                <td className="p-1.5 text-right font-mono">{Number(k.beratBTT || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                                <td className="p-1.5 text-right font-mono font-semibold">Rp {Number(k.komisi || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                            </tr>
+                                        ))
+                                    )}
+                                </tbody>
+                                <tfoot className="bg-slate-50 font-black border-t border-slate-200">
+                                    <tr>
+                                        <td colSpan={7} className="p-2 text-right uppercase text-[10px]">Total Komisi</td>
+                                        <td className="p-2 text-right font-mono">{totalBeratKomisi.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                        <td className="p-2 text-right font-mono text-emerald-700">Rp {totalNominalKomisi.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
 
-                    {/* Tabel Komisi */}
-                    <table className="w-full border-collapse border border-black text-[11px] mb-4">
-                        <thead>
-                            <tr className="bg-[#666666] text-white">
-                                <th colSpan={10} className="p-1 border border-black">KOMISI</th>
-                            </tr>
-                            <tr>
-                                <th className="p-1 border border-black">No</th>
-                                <th className="p-1 border border-black">No BTT</th>
-                                <th className="p-1 border border-black">Layanan</th>
-                                <th className="p-1 border border-black">Biaya Kirim</th>
-                                <th className="p-1 border border-black">Tarif</th>
-                                <th className="p-1 border border-black">Asal Kota</th>
-                                <th className="p-1 border border-black">Tujuan Kota</th>
-                                <th className="p-1 border border-black">Berat BTT (Kg)</th>
-                                <th className="p-1 border border-black">Komisi</th>
-                                <th className="p-1 border border-black">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {komisiList.map((k, idx) => (
-                                <tr key={idx}>
-                                    <td className="p-1 border border-black text-center">{k.no}</td>
-                                    <td className="p-1 border border-black text-center">{k.noBTT}</td>
-                                    <td className="p-1 border border-black text-left">{k.layanan}</td>
-                                    <td className="p-1 border border-black text-left">Rp. {Number(k.biayaKirim || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-                                    <td className="p-1 border border-black text-left">{Number(k.tarif || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-                                    <td className="p-1 border border-black text-left">{k.asalKota}</td>
-                                    <td className="p-1 border border-black text-left">{k.tujuanKota}</td>
-                                    <td className="p-1 border border-black text-center">{Number(k.beratBTT || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-                                    <td className="p-1 border border-black text-left">Rp. {Number(k.komisi || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-                                    <td className="p-1 border border-black text-center"></td>
-                                </tr>
-                            ))}
-                            <tr className="font-bold">
-                                <td colSpan={7} className="p-1 border border-black text-right">TOTAL</td>
-                                <td className="p-1 border border-black text-center">{totalBeratKomisi.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-                                <td className="p-1 border border-black text-center">Rp. {totalNominalKomisi.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
-                                <td className="p-1 border border-black"></td>
-                            </tr>
-                        </tbody>
-                    </table>
-
-                    {/* Perhitungan Anggaran dan Realisasi */}
-                    <table className="w-full border-collapse border border-black text-[11px] mb-6">
-                        <thead>
-                            <tr className="bg-[#666666] text-white">
-                                <th colSpan={4} className="p-1 border border-black">PERHITUNGAN ANGGARAN DAN REALISASI</th>
-                            </tr>
-                            <tr>
-                                <th className="p-1 border border-black">Kode Akun</th>
-                                <th className="p-1 border border-black">Nama</th>
-                                <th className="p-1 border border-black">Anggaran</th>
-                                <th className="p-1 border border-black">Realisasi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {rincianListReal.map((r, idx) => (
-                                <tr key={idx}>
-                                    <td className="p-1 border border-black text-left">{r.acc_code}</td>
-                                    <td className="p-1 border border-black text-left">{r.item_name}</td>
-                                    <td className="p-1 border border-black text-left">Rp {Number(r.nominal_um || 0).toLocaleString('en-US')}</td>
-                                    <td className="p-1 border border-black text-left">Rp {Number(r.nominal || 0).toLocaleString('en-US')}</td>
-                                </tr>
-                            ))}
-                            <tr className="font-bold">
-                                <td colSpan={2} className="p-1 border border-black text-center">TOTAL UANG MUKA DAN REALISASI</td>
-                                <td className="p-1 border border-black text-left">Rp {totalAnggaran.toLocaleString('en-US')}</td>
-                                <td className="p-1 border border-black text-left">Rp {totalRealisasiVal.toLocaleString('en-US')}</td>
-                            </tr>
-                            <tr className="font-bold">
-                                <td colSpan={2} className="p-1 border border-black text-center">TOTAL SELISIH</td>
-                                <td colSpan={2} className="p-1 border border-black text-center">Rp {totalSelisih.toLocaleString('en-US')}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-
-                    <hr className="border-t border-slate-400 my-4" />
+                    {/* 3. Perhitungan Anggaran dan Realisasi */}
+                    <div className="mb-6">
+                        <div className="bg-[#004b84] text-white px-3 py-1.5 rounded-t-lg font-bold text-[10.5px] uppercase tracking-wider">
+                            Perhitungan Anggaran dan Realisasi
+                        </div>
+                        <div className="border border-t-0 border-slate-200 rounded-b-lg overflow-hidden">
+                            <table className="w-full border-collapse text-[10.5px]">
+                                <thead className="bg-slate-100 text-slate-600 uppercase text-[9.5px]">
+                                    <tr>
+                                        <th className="p-2 border-b border-slate-200 text-left w-32">Kode Akun</th>
+                                        <th className="p-2 border-b border-slate-200 text-left">Nama Biaya</th>
+                                        <th className="p-2 border-b border-slate-200 text-right w-40">Anggaran</th>
+                                        <th className="p-2 border-b border-slate-200 text-right w-40">Realisasi</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    {rincianListReal.map((r, idx) => (
+                                        <tr key={idx}>
+                                            <td className="p-2 font-mono text-slate-600">{r.acc_code}</td>
+                                            <td className="p-2 font-medium text-slate-800">{r.item_name}</td>
+                                            <td className="p-2 text-right font-mono">Rp {Number(r.nominal_um || 0).toLocaleString('en-US')}</td>
+                                            <td className="p-2 text-right font-mono font-semibold">Rp {Number(r.nominal || 0).toLocaleString('en-US')}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                                <tfoot>
+                                    <tr className="bg-slate-50 font-black border-t border-slate-200">
+                                        <td colSpan={2} className="p-2 text-right uppercase text-[10px]">
+                                            Total Uang Muka &amp; Realisasi
+                                        </td>
+                                        <td className="p-2 text-right font-mono text-slate-900">Rp {totalAnggaran.toLocaleString('en-US')}</td>
+                                        <td className="p-2 text-right font-mono text-slate-900">Rp {totalRealisasiVal.toLocaleString('en-US')}</td>
+                                    </tr>
+                                    <tr className="bg-sky-50/70 font-black border-t border-sky-200">
+                                        <td colSpan={2} className="p-2.5 text-right uppercase text-[10.5px] text-[#004b84]">
+                                            Total Selisih
+                                        </td>
+                                        <td colSpan={2} className="p-2.5 text-right font-mono text-sm text-[#004b84]">
+                                            Rp {totalSelisih.toLocaleString('en-US')}
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
 
                     {/* Tanda Tangan */}
-                    <table className="w-full text-[11px] mt-4">
-                        <tbody>
-                            <tr>
-                                <td className="w-1/2 text-center">Diterima Oleh,</td>
-                                <td className="w-1/2 text-center">Disetujui Oleh,</td>
-                            </tr>
-                            <tr><td colSpan={2} className="h-14"></td></tr>
-                            <tr>
-                                <td className="text-center underline">
-                                    {sopir1Nama}{sopir2Nama ? ` / ${sopir2Nama}` : ''}
-                                </td>
-                                <td className="text-center">&nbsp;</td>
-                            </tr>
-                            <tr>
-                                <td className="text-center">Driver</td>
-                                <td className="text-center">Direktur Operasional</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div className="grid grid-cols-2 gap-8 pt-6 mt-4 border-t border-dashed border-slate-300 text-center text-xs">
+                        <div>
+                            <div className="text-slate-500">Diterima Oleh,</div>
+                            <div className="h-16"></div>
+                            <div className="font-bold text-[13px] uppercase text-slate-900 underline decoration-slate-400 underline-offset-4">
+                                {sopir1Nama}{sopir2Nama ? ` / ${sopir2Nama}` : ''}
+                            </div>
+                            <div className="text-[11px] text-slate-500 mt-0.5">Driver</div>
+                        </div>
+                        <div>
+                            <div className="text-slate-500">Disetujui Oleh,</div>
+                            <div className="h-16"></div>
+                            <div className="font-bold text-[13px] uppercase text-slate-900 underline decoration-slate-400 underline-offset-4 min-h-[18px]">
+                                {dirOpsNama || '_________________________'}
+                            </div>
+                            <div className="text-[11px] text-slate-500 mt-0.5">Direktur Operasional</div>
+                        </div>
+                    </div>
                 </div>
             </div>
         );
