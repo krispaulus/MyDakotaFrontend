@@ -467,28 +467,20 @@ const InvoiceVendor = () => {
             const ppnAmt = (dpp * Number(h.ppn_rate || 0)) / 100;
             const rowsData = jd.length > 0 ? jd : [
                 {
-                    tjurd_acccode: h.cb_id || '-',
-                    tjurd_agenid: Number(String(h.kd_cabang || '1').replace(/^0+/, '')) || 1,
-                    acc_name: h.keterangan || 'BIAYA',
-                    tjurd_keterangan: h.keterangan || '',
-                    tjurd_debet: dpp,
-                    tjurd_kredit: 0
-                },
-                ...(ppnAmt > 0 ? [{
-                    tjurd_acccode: 'A106010100',
-                    tjurd_agenid: Number(String(h.kd_cabang || '1').replace(/^0+/, '')) || 1,
-                    acc_name: 'PPN MASUKAN',
-                    tjurd_keterangan: h.keterangan || '',
-                    tjurd_debet: ppnAmt,
-                    tjurd_kredit: 0
-                }] : []),
-                {
                     tjurd_acccode: 'B101010100',
                     tjurd_agenid: Number(String(h.kd_cabang || '1').replace(/^0+/, '')) || 1,
                     acc_name: 'UTANG USAHA',
                     tjurd_keterangan: h.keterangan || '',
                     tjurd_debet: 0,
                     tjurd_kredit: dpp + ppnAmt
+                },
+                {
+                    tjurd_acccode: h.cb_id || '-',
+                    tjurd_agenid: Number(String(h.kd_cabang || '1').replace(/^0+/, '')) || 1,
+                    acc_name: h.keterangan || 'BIAYA',
+                    tjurd_keterangan: h.keterangan || '',
+                    tjurd_debet: dpp + ppnAmt,
+                    tjurd_kredit: 0
                 }
             ];
 
