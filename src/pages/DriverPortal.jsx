@@ -125,7 +125,7 @@ const DriverPortal = () => {
     const openPodModal = (resi) => {
         setPodModalResi(resi);
         setPodStatus('TERKIRIM');
-        setPodPenerima(resi.penerima && resi.penerima !== '-' ? resi.penerima : '');
+        setPodPenerima('');
         setScanKoliInput('');
         setScannedKoliList([]);
         setPodPhoto('');

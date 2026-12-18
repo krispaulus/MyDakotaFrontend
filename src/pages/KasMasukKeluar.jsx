@@ -3237,7 +3237,61 @@ const KasMasukKeluar = () => {
         const tglCetak = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
 
         return (
-            <div className="fixed inset-0 z-[999999] bg-slate-100 overflow-y-auto p-4 md:p-8 print:bg-white print:p-0">
+            <div id="bplk-print-root" className="fixed inset-0 z-[999999] bg-slate-100 overflow-y-auto p-4 md:p-8 print:static print:bg-white print:p-0 print:overflow-visible">
+                <style>{`
+                    @media print {
+                        @page {
+                            size: A4 portrait;
+                            margin: 0;
+                        }
+                        body > *:not(#bplk-print-root) {
+                            display: none !important;
+                        }
+                        html, body {
+                            width: 210mm !important;
+                            height: auto !important;
+                            margin: 0 !important;
+                            padding: 0 !important;
+                            background: #ffffff !important;
+                            overflow: visible !important;
+                            -webkit-print-color-adjust: exact !important;
+                            print-color-adjust: exact !important;
+                        }
+                        #bplk-print-root {
+                            position: static !important;
+                            inset: auto !important;
+                            width: 210mm !important;
+                            height: auto !important;
+                            margin: 0 !important;
+                            padding: 0 !important;
+                            background: #ffffff !important;
+                            overflow: visible !important;
+                        }
+                        .bplk-print-sheet {
+                            width: 210mm !important;
+                            max-width: 210mm !important;
+                            box-sizing: border-box !important;
+                            margin: 0 !important;
+                            padding: 10mm !important;
+                            box-shadow: none !important;
+                            border: none !important;
+                            border-radius: 0 !important;
+                        }
+                        .bplk-print-sheet table {
+                            width: 100% !important;
+                            table-layout: fixed !important;
+                            border-collapse: collapse !important;
+                            font-size: 8px !important;
+                        }
+                        .bplk-print-sheet th,
+                        .bplk-print-sheet td {
+                            padding: 3px 3px !important;
+                            word-wrap: break-word;
+                            overflow-wrap: break-word;
+                        }
+                    }
+                `}</style>
+
                 {/* Toolbar (sembunyi saat print) */}
                 <div className="max-w-5xl mx-auto flex justify-between items-center mb-4 print:hidden">
                     <button
@@ -3257,7 +3311,7 @@ const KasMasukKeluar = () => {
                 </div>
 
                 {/* Lembar Dokumen */}
-                <div className="max-w-5xl mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 p-6 md:p-8 text-slate-800 font-sans text-[11px] leading-relaxed print:shadow-none print:border-none print:rounded-none print:p-0 print:max-w-none print:w-full">
+                <div className="bplk-print-sheet max-w-5xl mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 p-6 md:p-8 text-slate-800 font-sans text-[11px] leading-relaxed print:shadow-none print:border-none print:rounded-none print:p-0 print:max-w-none print:w-full">
                     {/* Kop Surat Modern */}
                     <div className="flex flex-wrap justify-between items-start gap-4 pb-4 border-b-2 border-[#004b84]">
                         <div className="flex items-start gap-3">
@@ -3291,7 +3345,7 @@ const KasMasukKeluar = () => {
                     </div>
 
                     {/* Ringkasan Header ST (Grid Modern) */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+                    <div className="grid grid-cols-2 md:grid-cols-4 print:grid-cols-4 gap-3 print:gap-2 mb-5 print:mb-3">
                         <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
                             <div className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider">No. Surat Tugas</div>
                             <div className="font-mono font-black text-slate-900 text-xs mt-0.5">{realisasiData.sjh_id}</div>
