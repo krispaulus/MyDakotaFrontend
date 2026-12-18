@@ -51,6 +51,7 @@ const LaporanLSPB = () => {
     const [loading, setLoading] = useState(false);
 
     const [syncingMerck, setSyncingMerck] = useState(false);
+    const [previewPhoto, setPreviewPhoto] = useState(null);
 
     const handleSyncMerckSFTP = async () => {
         const confirm = await Swal.fire({
@@ -475,6 +476,25 @@ const LaporanLSPB = () => {
                 const [y, m, d] = r.tgl_terima_btt_kembali.split('-');
                 return (y && m && d) ? `${d}/${m}/${y}` : r.tgl_terima_btt_kembali;
             }
+        },
+        {
+            header: 'FOTO POD',
+            accessor: 'foto_pod',
+            align: 'center',
+            render: (r) => r.foto_pod ? (
+                <img
+                    src={r.foto_pod}
+                    alt={`POD ${r.nomorbtt || r.dn_od_sj}`}
+                    onClick={() => setPreviewPhoto({
+                        url: r.foto_pod,
+                        title: `Bukti POD — ${r.nomorbtt || r.dn_od_sj} (${r.nama_penerima || '-'})`
+                    })}
+                    className="w-12 h-12 object-cover rounded-lg border border-slate-300 shadow-2xs cursor-zoom-in hover:scale-105 transition mx-auto"
+                    title="Klik untuk memperbesar foto"
+                />
+            ) : (
+                <span className="text-slate-400 text-[11px]">-</span>
+            )
         }
     ];
 
@@ -1024,6 +1044,49 @@ const LaporanLSPB = () => {
                                 </div>
                             </div>
                         </form>
+                    </div>
+                </div>
+            )}
+
+            {/* MODAL LIGHTBOX PREVIEW FOTO POD */}
+            {previewPhoto && (
+                <div
+                    className="fixed inset-0 z-[999999] bg-black/85 backdrop-blur-xs flex items-center justify-center p-4"
+                    onClick={() => setPreviewPhoto(null)}
+                >
+                    <div
+                        className="relative max-w-4xl w-full bg-slate-900 rounded-2xl overflow-hidden shadow-2xl border border-white/15"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="px-4 py-3 bg-indigo-950 text-white flex items-center justify-between">
+                            <span className="font-bold text-xs uppercase truncate pr-4">
+                                {previewPhoto.title}
+                            </span>
+                            <div className="flex items-center gap-3 shrink-0">
+                                <a
+                                    href={previewPhoto.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-[11px] font-bold px-2.5 py-1 bg-sky-600 hover:bg-sky-700 rounded-md"
+                                >
+                                    Buka Tab Baru
+                                </a>
+                                <button
+                                    type="button"
+                                    onClick={() => setPreviewPhoto(null)}
+                                    className="text-white hover:text-rose-400 cursor-pointer"
+                                >
+                                    <X size={20} />
+                                </button>
+                            </div>
+                        </div>
+                        <div className="p-3 bg-black flex items-center justify-center">
+                            <img
+                                src={previewPhoto.url}
+                                alt={previewPhoto.title}
+                                className="max-h-[80vh] w-auto object-contain rounded-lg"
+                            />
+                        </div>
                     </div>
                 </div>
             )}

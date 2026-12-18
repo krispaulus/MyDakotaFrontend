@@ -11,6 +11,7 @@ import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 const DriverPortal = () => {
     const [activeTab, setActiveTab] = useState('surat-tugas'); // 'surat-tugas' | 'loper'
     const [loading, setLoading] = useState(false);
+    const [zoomPodImage, setZoomPodImage] = useState(null);
 
     // Profil Sopir yang Login
     const [driverInfo, setDriverInfo] = useState({
@@ -769,6 +770,26 @@ const DriverPortal = () => {
                                             >
                                                 <CheckCircle2 size={16} /> KONFIRMASI TERKIRIM (POD)
                                             </button>
+
+                                            {/* PREVIEW FOTO BUKTI POD DI BAWAH TOMBOL KONFIRMASI */}
+                                            {resi.foto_pod && (
+                                                <div className="pt-2">
+                                                    <div
+                                                        onClick={() => setZoomPodImage(resi.foto_pod)}
+                                                        className="rounded-xl overflow-hidden border border-emerald-200 bg-slate-900 cursor-zoom-in relative group"
+                                                        title="Klik untuk memperbesar foto"
+                                                    >
+                                                        <img
+                                                            src={resi.foto_pod}
+                                                            alt={`Bukti POD ${resi.no_btt}`}
+                                                            className="w-full max-h-48 object-cover mx-auto"
+                                                        />
+                                                        <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/70 text-white text-[10px] font-bold">
+                                                            Klik perbesar
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
                                 );
@@ -1003,7 +1024,28 @@ const DriverPortal = () => {
                 </div>
             )}
 
-
+            {/* LIGHTBOX PERBESAR FOTO POD */}
+            {zoomPodImage && (
+                <div
+                    className="fixed inset-0 z-[9999] bg-black/85 backdrop-blur-xs flex items-center justify-center p-4"
+                    onClick={() => setZoomPodImage(null)}
+                >
+                    <div className="relative max-w-4xl w-full flex flex-col items-center" onClick={(e) => e.stopPropagation()}>
+                        <button
+                            type="button"
+                            onClick={() => setZoomPodImage(null)}
+                            className="absolute -top-10 right-0 text-white hover:text-rose-400 p-1 cursor-pointer"
+                        >
+                            <X size={28} />
+                        </button>
+                        <img
+                            src={zoomPodImage}
+                            alt="Preview Besar Bukti POD"
+                            className="max-h-[85vh] w-auto rounded-xl shadow-2xl border border-white/20 object-contain"
+                        />
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
