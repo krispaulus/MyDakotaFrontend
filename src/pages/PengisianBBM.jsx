@@ -1630,7 +1630,7 @@ const PengisianBBM = () => {
                                         </div>
                                         <div className="p-2 rounded border border-dashed border-slate-400 flex flex-col justify-between">
                                             <p className="text-slate-600 font-bold mb-11">Disetujui</p>
-                                            <p className="font-bold">( {printItem.disetujui_nama || 'Deni Arjianto'} )</p>
+                                            <p className="font-bold">( {printItem.disetujui_nama || 'Deni Arijanto'} )</p>
                                         </div>
                                     </div>
                                 </div>
