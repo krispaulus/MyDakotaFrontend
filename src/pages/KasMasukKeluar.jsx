@@ -177,6 +177,7 @@ const KasMasukKeluar = () => {
     // Print Modal State
     const [printData, setPrintData] = useState(null);
     const [isPrintOpen, setIsPrintOpen] = useState(false);
+    const [isPrintBPLKOpen, setIsPrintBPLKOpen] = useState(false);
 
     const fetchCabangList = async () => {
         try {
@@ -2843,8 +2844,23 @@ const KasMasukKeluar = () => {
                                     </table>
                                 </div>
 
-                                {/* 5. SECTION POSTING, UNPOSTING & CETAK JURNAL KOMISI & REALISASI */}
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {/* 5. SECTION CETAK BPLK, POSTING KOMISI & POSTING REALISASI */}
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    {/* Kartu Cetak BPLK */}
+                                    <div className="p-4 border border-slate-200 rounded-xl bg-slate-50 flex flex-col justify-between space-y-3">
+                                        <div className="font-black text-slate-800 uppercase">CETAK BPLK</div>
+                                        <div>
+                                            <button
+                                                type="button"
+                                                disabled={rincianListRealisasi.length === 0}
+                                                onClick={() => setIsPrintBPLKOpen(true)}
+                                                className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-bold rounded-lg cursor-pointer uppercase text-xs flex items-center gap-1.5"
+                                            >
+                                                <Printer size={14} /> CETAK BPLK
+                                            </button>
+                                        </div>
+                                    </div>
+
                                     {/* Posting & Cetak Jurnal Komisi */}
                                     <div className="p-4 border border-slate-200 rounded-xl bg-slate-50 space-y-3">
                                         <div className="font-black text-slate-800 uppercase">Posting & Cetak Komisi</div>
@@ -3189,6 +3205,272 @@ const KasMasukKeluar = () => {
         </div>
     ) : null;
 
+    const printBplkModalElement = isPrintBPLKOpen && realisasiData ? (() => {
+        const formatMDY = (dateStr) => {
+            if (!dateStr || dateStr === '-') return '-';
+            const clean = String(dateStr).split('T')[0];
+            const parts = clean.split('-');
+            if (parts.length === 3) return `${parts[1]}/${parts[2]}/${parts[0]}`;
+            return clean;
+        };
+
+        const bbmList = realisasiData.bbm_list || [];
+        const totalBBMKm = bbmList.reduce((s, b) => s + Number(b.km || 0), 0);
+        const totalBBMIsi = bbmList.reduce((s, b) => s + Number(b.isi || 0), 0);
+        const totalBBMHarga = bbmList.reduce((s, b) => s + Number(b.harga || 0), 0);
+
+        const komisiList = [...(realisasiData.komisi_list || []), ...(komisiBaruList || [])];
+        const totalBeratKomisi = komisiList.reduce((s, k) => s + Number(k.beratBTT || 0), 0);
+        const totalNominalKomisi = komisiList.reduce((s, k) => s + Number(k.komisi || 0), 0);
+
+        const rincianListReal = realisasiData.rincian_realisasi || [];
+        const totalAnggaran = rincianListReal.reduce((s, r) => s + Number(r.nominal_um || 0), 0);
+        const totalRealisasiVal = rincianListReal.reduce((s, r) => s + Number(r.nominal || 0), 0);
+        const totalSelisih = totalAnggaran - totalRealisasiVal;
+
+        const sopir1Nama = realisasiData.nm_sopir1 || bplkData?.nm_sopir1 || '-';
+        const sopir1NIP = realisasiData.sopir1_nip || '';
+        const sopir2Nama = realisasiData.nm_sopir2 || bplkData?.nm_sopir2 || '';
+        const sopir2NIP = realisasiData.sopir2_nip || '';
+        const cabangHeader = (localStorage.getItem('active_agen_nama') || 'DLI PUSAT').toUpperCase();
+        const tglCetak = `${now.getMonth() + 1}/${now.getDate()}/${now.getFullYear()}`;
+
+        return (
+            <div className="fixed inset-0 z-[999999] bg-white overflow-y-auto p-6 print:p-0">
+                {/* Toolbar (sembunyi saat print) */}
+                <div className="max-w-6xl mx-auto flex justify-between items-center mb-4 pb-3 border-b print:hidden">
+                    <button
+                        type="button"
+                        onClick={() => setIsPrintBPLKOpen(false)}
+                        className="px-4 py-2 text-xs bg-slate-200 hover:bg-slate-300 rounded-lg font-bold cursor-pointer"
+                    >
+                        ← Tutup
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => window.print()}
+                        className="px-5 py-2 text-xs bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold flex items-center gap-1.5 shadow cursor-pointer"
+                    >
+                        <Printer size={15} /> Print BPLK
+                    </button>
+                </div>
+
+                {/* Area Cetak */}
+                <div className="max-w-6xl mx-auto text-black font-serif text-[11px] leading-snug print:max-w-none print:w-full">
+                    {/* Kop Surat & Tanggal Cetak */}
+                    <div className="flex justify-between items-start mb-3">
+                        <div className="text-[11px] leading-tight">
+                            <div>PT. DAKOTA LOGISTIK INDONESIA</div>
+                            <div>{cabangHeader}</div>
+                            <div>Jl. Wibawa Mukti II No. 8 Jatiasih, Bekasi</div>
+                            <div>BEKASI KOTA</div>
+                            <div>(021) 8603278 / (021) 86608589</div>
+                        </div>
+                        <div className="text-[11px]">
+                            Tanggal Cetak: {tglCetak}
+                        </div>
+                    </div>
+
+                    {/* Judul */}
+                    <div className="text-center font-bold text-sm underline mb-3">
+                        BIAYA PENGIRIMAN LUAR KOTA
+                    </div>
+
+                    {/* Tabel Header ST */}
+                    <table className="w-full border-collapse text-[11px] mb-4">
+                        <thead>
+                            <tr className="bg-[#666666] text-white">
+                                <th className="p-1 border border-white">No. ST</th>
+                                <th className="p-1 border border-white">Kode Uang Muka</th>
+                                <th className="p-1 border border-white">No. Kendaraan</th>
+                                <th colSpan={2} className="p-1 border border-white">Driver</th>
+                                <th className="p-1 border border-white">Tgl. Berangkat</th>
+                                <th className="p-1 border border-white">Tgl. Kedatangan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr className="font-bold text-center align-top">
+                                <td className="p-1.5">{realisasiData.sjh_id}</td>
+                                <td className="p-1.5">
+                                    <div>{realisasiData.trayek_id || '-'}</div>
+                                    <div>{realisasiData.trayek_nama || ''}</div>
+                                </td>
+                                <td className="p-1.5">
+                                    <div>{realisasiData.kend_id || bplkData?.sjh_kendid || '-'}</div>
+                                    <div>{realisasiData.jnskend_nama || ''}</div>
+                                </td>
+                                <td className="p-1.5">
+                                    <div>{sopir1Nama}</div>
+                                    <div>{sopir1NIP}</div>
+                                </td>
+                                <td className="p-1.5">
+                                    <div>{sopir2Nama}</div>
+                                    <div>{sopir2NIP}</div>
+                                </td>
+                                <td className="p-1.5">{formatMDY(realisasiData.tgl_berangkat)}</td>
+                                <td className="p-1.5">{formatMDY(realisasiData.tgl_kembali)}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    {/* Komponen Biaya -> Daftar Pengisian BBM */}
+                    <table className="w-full border-collapse mb-3">
+                        <thead>
+                            <tr className="bg-[#666666] text-white text-[10px]">
+                                <th className="p-1 text-center">KOMPONEN BIAYA</th>
+                            </tr>
+                        </thead>
+                    </table>
+
+                    <table className="w-full border-collapse border border-black text-[11px] mb-4">
+                        <thead>
+                            <tr className="bg-[#666666] text-white">
+                                <th colSpan={10} className="p-1 border border-black">DAFTAR PENGISIAN BBM</th>
+                            </tr>
+                            <tr>
+                                <th className="p-1 border border-black">Tanggal</th>
+                                <th className="p-1 border border-black">Kode Pengisian</th>
+                                <th className="p-1 border border-black">Voucher ID</th>
+                                <th className="p-1 border border-black">Lokasi</th>
+                                <th className="p-1 border border-black">Kendaraan</th>
+                                <th className="p-1 border border-black">Sopir</th>
+                                <th className="p-1 border border-black">Jenis BBM</th>
+                                <th className="p-1 border border-black">Km</th>
+                                <th className="p-1 border border-black">Isi(L)</th>
+                                <th className="p-1 border border-black">Harga</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {bbmList.map((b, idx) => (
+                                <tr key={idx}>
+                                    <td className="p-1 border border-black text-center">{b.tanggal}</td>
+                                    <td className="p-1 border border-black text-center">{b.bbm_id}</td>
+                                    <td className="p-1 border border-black text-center">{b.voucher_id}</td>
+                                    <td className="p-1 border border-black">{b.lokasi}</td>
+                                    <td className="p-1 border border-black text-center">{b.kendaraan}</td>
+                                    <td className="p-1 border border-black text-left">
+                                        <div>1. {b.sopir1}</div>
+                                        <div>2. {b.sopir2}</div>
+                                    </td>
+                                    <td className="p-1 border border-black text-center">{JENIS_BBM_MAP[b.jenis_bbm] || b.jenis_bbm || '-'}</td>
+                                    <td className="p-1 border border-black text-right">{Number(b.km || 0).toLocaleString('en-US')}</td>
+                                    <td className="p-1 border border-black text-right">{Number(b.isi || 0).toLocaleString('en-US')}</td>
+                                    <td className="p-1 border border-black text-right">{Number(b.harga || 0).toLocaleString('en-US')}</td>
+                                </tr>
+                            ))}
+                            <tr className="font-bold">
+                                <td colSpan={7} className="p-1 border border-black text-right">TOTAL BBM</td>
+                                <td className="p-1 border border-black text-right">{totalBBMKm.toLocaleString('en-US')}</td>
+                                <td className="p-1 border border-black text-right">{totalBBMIsi.toLocaleString('en-US')}</td>
+                                <td className="p-1 border border-black text-right">{totalBBMHarga.toLocaleString('en-US')}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    {/* Tabel Komisi */}
+                    <table className="w-full border-collapse border border-black text-[11px] mb-4">
+                        <thead>
+                            <tr className="bg-[#666666] text-white">
+                                <th colSpan={10} className="p-1 border border-black">KOMISI</th>
+                            </tr>
+                            <tr>
+                                <th className="p-1 border border-black">No</th>
+                                <th className="p-1 border border-black">No BTT</th>
+                                <th className="p-1 border border-black">Layanan</th>
+                                <th className="p-1 border border-black">Biaya Kirim</th>
+                                <th className="p-1 border border-black">Tarif</th>
+                                <th className="p-1 border border-black">Asal Kota</th>
+                                <th className="p-1 border border-black">Tujuan Kota</th>
+                                <th className="p-1 border border-black">Berat BTT (Kg)</th>
+                                <th className="p-1 border border-black">Komisi</th>
+                                <th className="p-1 border border-black">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {komisiList.map((k, idx) => (
+                                <tr key={idx}>
+                                    <td className="p-1 border border-black text-center">{k.no}</td>
+                                    <td className="p-1 border border-black text-center">{k.noBTT}</td>
+                                    <td className="p-1 border border-black text-left">{k.layanan}</td>
+                                    <td className="p-1 border border-black text-left">Rp. {Number(k.biayaKirim || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                    <td className="p-1 border border-black text-left">{Number(k.tarif || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                    <td className="p-1 border border-black text-left">{k.asalKota}</td>
+                                    <td className="p-1 border border-black text-left">{k.tujuanKota}</td>
+                                    <td className="p-1 border border-black text-center">{Number(k.beratBTT || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                    <td className="p-1 border border-black text-left">Rp. {Number(k.komisi || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                    <td className="p-1 border border-black text-center"></td>
+                                </tr>
+                            ))}
+                            <tr className="font-bold">
+                                <td colSpan={7} className="p-1 border border-black text-right">TOTAL</td>
+                                <td className="p-1 border border-black text-center">{totalBeratKomisi.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                <td className="p-1 border border-black text-center">Rp. {totalNominalKomisi.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                <td className="p-1 border border-black"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    {/* Perhitungan Anggaran dan Realisasi */}
+                    <table className="w-full border-collapse border border-black text-[11px] mb-6">
+                        <thead>
+                            <tr className="bg-[#666666] text-white">
+                                <th colSpan={4} className="p-1 border border-black">PERHITUNGAN ANGGARAN DAN REALISASI</th>
+                            </tr>
+                            <tr>
+                                <th className="p-1 border border-black">Kode Akun</th>
+                                <th className="p-1 border border-black">Nama</th>
+                                <th className="p-1 border border-black">Anggaran</th>
+                                <th className="p-1 border border-black">Realisasi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {rincianListReal.map((r, idx) => (
+                                <tr key={idx}>
+                                    <td className="p-1 border border-black text-left">{r.acc_code}</td>
+                                    <td className="p-1 border border-black text-left">{r.item_name}</td>
+                                    <td className="p-1 border border-black text-left">Rp {Number(r.nominal_um || 0).toLocaleString('en-US')}</td>
+                                    <td className="p-1 border border-black text-left">Rp {Number(r.nominal || 0).toLocaleString('en-US')}</td>
+                                </tr>
+                            ))}
+                            <tr className="font-bold">
+                                <td colSpan={2} className="p-1 border border-black text-center">TOTAL UANG MUKA DAN REALISASI</td>
+                                <td className="p-1 border border-black text-left">Rp {totalAnggaran.toLocaleString('en-US')}</td>
+                                <td className="p-1 border border-black text-left">Rp {totalRealisasiVal.toLocaleString('en-US')}</td>
+                            </tr>
+                            <tr className="font-bold">
+                                <td colSpan={2} className="p-1 border border-black text-center">TOTAL SELISIH</td>
+                                <td colSpan={2} className="p-1 border border-black text-center">Rp {totalSelisih.toLocaleString('en-US')}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <hr className="border-t border-slate-400 my-4" />
+
+                    {/* Tanda Tangan */}
+                    <table className="w-full text-[11px] mt-4">
+                        <tbody>
+                            <tr>
+                                <td className="w-1/2 text-center">Diterima Oleh,</td>
+                                <td className="w-1/2 text-center">Disetujui Oleh,</td>
+                            </tr>
+                            <tr><td colSpan={2} className="h-14"></td></tr>
+                            <tr>
+                                <td className="text-center underline">
+                                    {sopir1Nama}{sopir2Nama ? ` / ${sopir2Nama}` : ''}
+                                </td>
+                                <td className="text-center">&nbsp;</td>
+                            </tr>
+                            <tr>
+                                <td className="text-center">Driver</td>
+                                <td className="text-center">Direktur Operasional</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        );
+    })() : null;
+
     return (
         <div className="space-y-4">
             {/* 🌟 PANEL FILTER PENCATATAN CASH - BANK (DEFAULT TERBUKA) */}
@@ -3312,6 +3594,7 @@ const KasMasukKeluar = () => {
             {printModalElement && ReactDOM.createPortal(printModalElement, document.body)}
             {bplkModalElement && ReactDOM.createPortal(bplkModalElement, document.body)}
             {cashFlowModalElement && ReactDOM.createPortal(cashFlowModalElement, document.body)}
+            {printBplkModalElement && ReactDOM.createPortal(printBplkModalElement, document.body)}
         </div>
     );
 };
