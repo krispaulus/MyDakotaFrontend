@@ -218,11 +218,16 @@ const InvoiceVendor = () => {
         }
     };
 
-    // Autocomplete COA Biaya
+    // Autocomplete COA Biaya (filter sesuai Kode Perkiraan + cegah duplikat)
     const handleKeteranganChange = (val) => {
-        setFormData(prev => ({ ...prev, keterangan: val, cb_id: val.trim().length < 3 ? '' : prev.cb_id }));
+        const keyword = val.trim();
+        setFormData(prev => ({
+            ...prev,
+            keterangan: val,
+            cb_id: keyword.length < 3 ? '' : prev.cb_id
+        }));
         clearTimeout(coaTimer.current);
-        if (val.trim().length < 3) {
+        if (keyword.length < 3) {
             setCoaSuggestions([]);
             setShowCoaDrop(false);
             return;
@@ -231,18 +236,50 @@ const InvoiceVendor = () => {
             try {
                 const token = localStorage.getItem('token');
                 const ptId = localStorage.getItem('pt_id') || 'C';
-                const res = await api.get('/gl/search-coa', {
-                    params: { pt_id: ptId, q: val.trim() },
+                const res = await api.get('/gl/kode-perkiraan', {
+                    params: { pt_id: ptId, q: keyword, search: keyword },
                     headers: { Authorization: `Bearer ${token}` }
+                }).catch(() =>
+                    api.get('/gl/search-coa', {
+                        params: { pt_id: ptId, q: keyword, search: keyword },
+                        headers: { Authorization: `Bearer ${token}` }
+                    })
+                );
+
+                const rawList = Array.isArray(res.data?.data)
+                    ? res.data.data
+                    : (Array.isArray(res.data) ? res.data : []);
+
+                const kw = keyword.toLowerCase();
+                const seen = new Set();
+
+                const filtered = rawList.filter((item) => {
+                    const code = String(item.ca_id || item.kode_akun || item.acc_code || item.code || '').trim();
+                    const name = String(item.ca_name || item.keterangan || item.nama_akun || item.acc_name || item.name || '').trim();
+                    const jenis = String(item.ca_jenis || item.jenis || '').trim().toUpperCase();
+                    const aktif = String(item.ca_aktif || item.aktif || item.ca_aktifyn || 'Y').trim().toUpperCase();
+
+                    if (!code || !name) return false;
+                    if (aktif === 'N' || aktif === 'TIDAK') return false;
+                    if (jenis && jenis !== 'DETAIL' && jenis !== 'D') return false;
+                    if (name.toUpperCase() === 'HAPUS') return false;
+
+                    const matches = code.toLowerCase().includes(kw) || name.toLowerCase().includes(kw);
+                    if (!matches) return false;
+
+                    if (seen.has(code)) return false;
+                    seen.add(code);
+                    return true;
                 });
-                const list = res.data?.data || res.data || [];
-                setCoaSuggestions(Array.isArray(list) ? list : []);
+
+                setCoaSuggestions(filtered.slice(0, 30));
                 setShowCoaDrop(true);
             } catch {
                 setCoaSuggestions([]);
             }
         }, 300);
     };
+
 
     // Kalkulasi Detail & Pajak
     const totalDPP = formData.details.reduce((acc, r) => acc + ((parseFloat(r.qty) || 0) * (parseFloat(r.price) || 0)), 0);
@@ -335,7 +372,11 @@ const InvoiceVendor = () => {
             icon: 'question',
             showCancelButton: true,
             confirmButtonColor: '#059669',
-            confirmButtonText: 'Ya, Posting!'
+            confirmButtonText: 'Ya, Posting!',
+            didOpen: () => {
+                const container = document.querySelector('.swal2-container');
+                if (container) container.style.zIndex = '9999999';
+            }
         });
         if (!conf.isConfirmed) return;
         try {
@@ -359,7 +400,11 @@ const InvoiceVendor = () => {
             icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#d97706',
-            confirmButtonText: 'Ya, Unposting!'
+            confirmButtonText: 'Ya, Unposting!',
+            didOpen: () => {
+                const container = document.querySelector('.swal2-container');
+                if (container) container.style.zIndex = '9999999';
+            }
         });
         if (!conf.isConfirmed) return;
         try {
@@ -368,11 +413,27 @@ const InvoiceVendor = () => {
             const res = await api.post('/hutang/invoice-vendor/unposting', { pt_id: ptId, invoice_id: invoiceId }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            Swal.fire('Sukses', res.data?.message || 'Unposting berhasil', 'success');
+            Swal.fire({
+                title: 'Sukses',
+                text: res.data?.message || 'Unposting berhasil',
+                icon: 'success',
+                didOpen: () => {
+                    const container = document.querySelector('.swal2-container');
+                    if (container) container.style.zIndex = '9999999';
+                }
+            });
             setIsModalOpen(false);
             fetchInvoiceVendor();
         } catch (err) {
-            Swal.fire('Error', err.response?.data?.message || 'Gagal unposting invoice', 'error');
+            Swal.fire({
+                title: 'Error',
+                text: err.response?.data?.message || 'Gagal unposting invoice',
+                icon: 'error',
+                didOpen: () => {
+                    const container = document.querySelector('.swal2-container');
+                    if (container) container.style.zIndex = '9999999';
+                }
+            });
         }
     };
 
@@ -384,46 +445,329 @@ const InvoiceVendor = () => {
                 params: { pt_id: ptId, invoice_id: item.invoice_id },
                 headers: { Authorization: `Bearer ${token}` }
             });
+
             const h = res.data?.header || item;
-            const d = res.data?.details || [];
+            const jh = res.data?.jurnal_header || null;
+            const jd = res.data?.jurnal_details || [];
+
+            const fmt = (n) => Number(n || 0).toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+
+            const formatTanggalIndo = (tgl) => {
+                if (!tgl) return '-';
+                if (tgl.includes('/')) return tgl;
+                const p = tgl.split('-');
+                return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : tgl;
+            };
+
+            // Jika belum posting / belum ada jurnal, tampilkan estimasi baris jurnal dari header
             const dpp = Number(h.total_dpp || 0);
-            const pph = (dpp * Number(h.pph_rate || 0)) / 100;
-            const ppn = (dpp * Number(h.ppn_rate || 0)) / 100;
-            const lain = (dpp * Number(h.tax_lain_rate || 0)) / 100;
-            const grand = dpp + ppn + lain - pph;
-            const fmt = (n) => Number(n || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            const ppnAmt = (dpp * Number(h.ppn_rate || 0)) / 100;
+            const rowsData = jd.length > 0 ? jd : [
+                {
+                    tjurd_acccode: h.cb_id || '-',
+                    tjurd_agenid: Number(String(h.kd_cabang || '1').replace(/^0+/, '')) || 1,
+                    acc_name: h.keterangan || 'BIAYA',
+                    tjurd_keterangan: h.keterangan || '',
+                    tjurd_debet: dpp,
+                    tjurd_kredit: 0
+                },
+                ...(ppnAmt > 0 ? [{
+                    tjurd_acccode: 'A106010100',
+                    tjurd_agenid: Number(String(h.kd_cabang || '1').replace(/^0+/, '')) || 1,
+                    acc_name: 'PPN MASUKAN',
+                    tjurd_keterangan: h.keterangan || '',
+                    tjurd_debet: ppnAmt,
+                    tjurd_kredit: 0
+                }] : []),
+                {
+                    tjurd_acccode: 'B101010100',
+                    tjurd_agenid: Number(String(h.kd_cabang || '1').replace(/^0+/, '')) || 1,
+                    acc_name: 'UTANG USAHA',
+                    tjurd_keterangan: h.keterangan || '',
+                    tjurd_debet: 0,
+                    tjurd_kredit: dpp + ppnAmt
+                }
+            ];
 
-            const rowsHtml = d.map(r => `
-                <tr>
-                    <td>${r.item_name}</td>
-                    <td style="text-align:right">${fmt(r.qty)}</td>
-                    <td style="text-align:right">${fmt(r.price)}</td>
-                    <td style="text-align:right">${fmt(r.total)}</td>
-                    <td>${r.keterangan || '-'}</td>
-                </tr>
-            `).join('');
+            let totalDebet = 0;
+            let totalKredit = 0;
+            const rowsHtml = rowsData.map((r) => {
+                const deb = Number(r.tjurd_debet || 0);
+                const kre = Number(r.tjurd_kredit || 0);
+                totalDebet += deb;
+                totalKredit += kre;
+                const cc = String(r.tjurd_agenid || '1').replace(/^0+/, '') || '1';
+                const accName = r.acc_name ? `<strong>${String(r.acc_name).toUpperCase()}</strong> : ` : '';
+                const ket = (r.tjurd_keterangan || '').toUpperCase();
+                return `
+                    <tr>
+                        <td class="mono">${r.tjurd_acccode || '-'}</td>
+                        <td class="center mono">${cc}</td>
+                        <td>${accName}${ket}</td>
+                        <td class="right mono">${fmt(deb)}</td>
+                        <td class="right mono">${fmt(kre)}</td>
+                    </tr>
+                `;
+            }).join('');
 
-            const win = window.open('', '_blank', 'width=850,height=700');
+            const noTransaksi = jh?.tjurh_no || h.no_jurnal || h.invoice_id;
+            const tanggalStr = jh?.tjurh_tanggal || formatTanggalIndo(h.tgl_invoice);
+            const ketHeader = jh?.tjurh_keterangan || `Terima Invoice Vendor ${h.vend_id || ''} ${h.vend_name || ''}`.trim();
+            const isDraft = !jh?.tjurh_no;
+            const logoUrl = `${window.location.origin}/logo.png`; // sesuaikan path logo jika berbeda
+
+            const win = window.open('', '_blank', 'width=1000,height=650');
             win.document.write(`
-                <html><head><title>Cetak Invoice Vendor ${h.invoice_id}</title>
-                <style>body{font-family:Arial,sans-serif;font-size:12px;padding:20px;color:#222}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #999;padding:6px 8px}th{background:#f0f0f0}.meta td{border:none;padding:3px 4px}</style>
-                </head><body onload="window.print()">
-                <h2 style="text-align:center;border-bottom:2px solid #333;padding-bottom:8px;">INVOICE VENDOR</h2>
-                <table class="meta">
-                    <tr><td width="15%">No. Invoice</td><td width="35%">: <b>${h.invoice_id}</b></td><td width="15%">Tanggal</td><td width="35%">: ${h.tgl_invoice}</td></tr>
-                    <tr><td>No. Jurnal</td><td>: ${h.no_jurnal || '-'}</td><td>Jatuh Tempo</td><td>: ${h.tgl_jt || '-'}</td></tr>
-                    <tr><td>Vendor</td><td>: ${h.vend_name} (${h.vend_id})</td><td>No. Kwitansi</td><td>: ${h.no_kw || '-'}</td></tr>
-                    <tr><td>Keterangan</td><td>: ${h.keterangan || '-'}</td><td>Faktur Pajak</td><td>: ${h.fkt_pajak || '-'}</td></tr>
-                </table>
-                <table><thead><tr><th>Nama Item</th><th>Qty</th><th>Harga</th><th>Subtotal</th><th>Keterangan</th></tr></thead><tbody>${rowsHtml}</tbody></table>
-                <table class="meta" style="margin-top:12px;">
-                    <tr><td width="60%"></td><td width="20%">Subtotal (DPP)</td><td width="20%" style="text-align:right">${fmt(dpp)}</td></tr>
-                    <tr><td></td><td>PPh (${h.pph_rate || 0}%)</td><td style="text-align:right">${fmt(pph)}</td></tr>
-                    <tr><td></td><td>PPN (${h.ppn_rate || 0}%)</td><td style="text-align:right">${fmt(ppn)}</td></tr>
-                    <tr><td></td><td>Pajak Lainnya (${h.tax_lain_rate || 0}%)</td><td style="text-align:right">${fmt(lain)}</td></tr>
-                    <tr><td></td><td><b>Total Setelah Pajak</b></td><td style="text-align:right"><b>${fmt(grand)}</b></td></tr>
-                </table>
-                </body></html>
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="utf-8" />
+                    <title>Voucher Pengeluaran Kas - ${noTransaksi}</title>
+                    <style>
+                        @page { size: A4 landscape; margin: 12mm; }
+                        * { box-sizing: border-box; }
+                        body {
+                            font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+                            font-size: 11px;
+                            color: #1e293b;
+                            margin: 0;
+                            padding: 20px;
+                            background: #f8fafc;
+                        }
+                        .sheet {
+                            max-width: 960px;
+                            margin: 0 auto;
+                            background: #fff;
+                            border: 1px solid #e2e8f0;
+                            border-radius: 10px;
+                            padding: 24px 28px;
+                            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+                        }
+                        .top-header {
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: flex-start;
+                            padding-bottom: 12px;
+                            border-bottom: 2px solid #0f172a;
+                        }
+                        .company-name {
+                            font-size: 14px;
+                            font-weight: 800;
+                            color: #0f172a;
+                            letter-spacing: 0.3px;
+                        }
+                        .company-addr {
+                            font-size: 10px;
+                            color: #475569;
+                            line-height: 1.45;
+                            margin-top: 2px;
+                        }
+                        .logo-wrap img {
+                            height: 44px;
+                            object-fit: contain;
+                        }
+                        .doc-title {
+                            text-align: center;
+                            font-size: 15px;
+                            font-weight: 800;
+                            letter-spacing: 1px;
+                            color: #0f172a;
+                            margin: 14px 0 12px;
+                            text-transform: uppercase;
+                        }
+                        .draft-badge {
+                            display: inline-block;
+                            margin-left: 8px;
+                            font-size: 9px;
+                            font-weight: 700;
+                            padding: 2px 7px;
+                            border-radius: 4px;
+                            background: #fef3c7;
+                            color: #b45309;
+                            border: 1px solid #fcd34d;
+                            vertical-align: middle;
+                        }
+                        .meta-table {
+                            width: 100%;
+                            border-collapse: collapse;
+                            margin-bottom: 14px;
+                            font-size: 11px;
+                        }
+                        .meta-table td {
+                            padding: 3px 4px;
+                            vertical-align: top;
+                        }
+                        .meta-label {
+                            width: 130px;
+                            color: #475569;
+                            font-weight: 600;
+                        }
+                        .meta-sep { width: 12px; text-align: center; color: #64748b; }
+                        .meta-val { color: #0f172a; font-weight: 600; }
+
+                        .voucher-table {
+                            width: 100%;
+                            border-collapse: collapse;
+                            font-size: 11px;
+                            border: 1px solid #cbd5e1;
+                        }
+                        .voucher-table thead th {
+                            background: #1e293b;
+                            color: #ffffff;
+                            font-weight: 700;
+                            text-transform: uppercase;
+                            font-size: 10px;
+                            letter-spacing: 0.4px;
+                            padding: 8px 10px;
+                            border: 1px solid #1e293b;
+                            text-align: left;
+                        }
+                        .voucher-table tbody td {
+                            padding: 7px 10px;
+                            border-bottom: 1px solid #e2e8f0;
+                            border-right: 1px solid #e2e8f0;
+                        }
+                        .voucher-table tbody tr:nth-child(even) { background: #f8fafc; }
+                        .voucher-table tfoot td {
+                            background: #f1f5f9;
+                            font-weight: 800;
+                            padding: 8px 10px;
+                            border-top: 2px solid #94a3b8;
+                            border-right: 1px solid #cbd5e1;
+                            color: #0f172a;
+                        }
+                        .right { text-align: right !important; }
+                        .center { text-align: center !important; }
+                        .mono { font-family: 'Consolas', 'Courier New', monospace; }
+
+                        .signatures {
+                            display: grid;
+                            grid-template-columns: repeat(3, 1fr);
+                            gap: 24px;
+                            margin-top: 30px;
+                            text-align: center;
+                            font-size: 11px;
+                            color: #334155;
+                        }
+                        .sig-title { font-weight: 600; margin-bottom: 58px; }
+                        .sig-role { font-weight: 700; color: #0f172a; }
+
+                        .actions {
+                            text-align: center;
+                            margin-top: 18px;
+                        }
+                        .btn {
+                            padding: 8px 18px;
+                            border: none;
+                            border-radius: 6px;
+                            font-size: 12px;
+                            font-weight: 700;
+                            cursor: pointer;
+                            margin: 0 5px;
+                        }
+                        .btn-print { background: #1e293b; color: #fff; }
+                        .btn-close { background: #e2e8f0; color: #334155; }
+
+                        @media print {
+                            body { background: #fff; padding: 0; }
+                            .sheet { border: none; box-shadow: none; padding: 0; max-width: 100%; }
+                            .no-print { display: none !important; }
+                            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="sheet">
+                        <div class="top-header">
+                            <div>
+                                <div class="company-name">DAKOTA LOGISTIK INDONESIA</div>
+                                <div class="company-addr">
+                                    Jl. Wibawa Mukti II No. 8 Jatiasih, Bekasi<br />
+                                    BEKASI KOTA<br />
+                                    (021) 8603278 / (021) 86608589
+                                </div>
+                            </div>
+                            <div class="logo-wrap">
+                                <img src="${logoUrl}" alt="DAKOTA" onerror="this.style.display='none'" />
+                            </div>
+                        </div>
+
+                        <div class="doc-title">
+                            VOUCHER PENGELUARAN KAS
+                            ${isDraft ? '<span class="draft-badge">DRAFT / BELUM POSTING</span>' : ''}
+                        </div>
+
+                        <table class="meta-table">
+                            <tr>
+                                <td class="meta-label">No. Transaksi</td>
+                                <td class="meta-sep">:</td>
+                                <td class="meta-val mono">${noTransaksi}</td>
+                            </tr>
+                            <tr>
+                                <td class="meta-label">Tanggal</td>
+                                <td class="meta-sep">:</td>
+                                <td class="meta-val mono">${tanggalStr}</td>
+                            </tr>
+                            <tr>
+                                <td class="meta-label">Keterangan</td>
+                                <td class="meta-sep">:</td>
+                                <td class="meta-val">${ketHeader}</td>
+                            </tr>
+                        </table>
+
+                        <table class="voucher-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:14%">Account</th>
+                                    <th class="center" style="width:6%">CC</th>
+                                    <th style="width:52%">Keterangan</th>
+                                    <th class="right" style="width:14%">Debet</th>
+                                    <th class="right" style="width:14%">Kredit</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${rowsHtml}
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="3" style="text-align:left">TOTAL</td>
+                                    <td class="right mono">${fmt(totalDebet)}</td>
+                                    <td class="right mono">${fmt(totalKredit)}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+
+                        <div class="signatures">
+                            <div>
+                                <div class="sig-title">Diterima</div>
+                                <div class="sig-role">( Keuangan )</div>
+                            </div>
+                            <div>
+                                <div class="sig-title">Disetujui</div>
+                                <div class="sig-role">( Direksi )</div>
+                            </div>
+                            <div>
+                                <div class="sig-title">Diketahui</div>
+                                <div class="sig-role">( Akunting )</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="actions no-print">
+                        <button class="btn btn-print" onclick="window.print()">CETAK</button>
+                        <button class="btn btn-close" onclick="window.close()">TUTUP</button>
+                    </div>
+
+                    <script>
+                        window.onload = function() {
+                            setTimeout(function() { window.print(); }, 300);
+                        };
+                    </script>
+                </body>
+                </html>
             `);
             win.document.close();
         } catch (err) {
@@ -665,8 +1009,8 @@ const InvoiceVendor = () => {
                             {showCoaDrop && coaSuggestions.length > 0 && (
                                 <div className={`absolute left-0 right-0 mt-1 max-h-48 overflow-y-auto border rounded-lg shadow-lg z-50 ${isDarkMode ? 'bg-gray-900 border-gray-600 text-white' : 'bg-white border-slate-300 text-slate-800'}`}>
                                     {coaSuggestions.map((c, idx) => {
-                                        const code = c.ca_id || c.acc_code || c.code || '';
-                                        const name = c.ca_name || c.acc_name || c.name || '';
+                                        const code = c.ca_id || c.kode_akun || c.acc_code || c.code || '';
+                                        const name = c.ca_name || c.keterangan || c.nama_akun || c.acc_name || c.name || '';
                                         return (
                                             <button
                                                 key={idx}

@@ -12,8 +12,14 @@
   box-sizing: border-box;
 }
 
-body, html, #root {
+body,
+html,
+#root {
   width: 100%;
   height: 100%;
   overflow-x: hidden;
+}
+
+.swal2-container {
+  z-index: 9999999 !important;
 }
