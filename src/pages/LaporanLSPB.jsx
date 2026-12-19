@@ -548,134 +548,138 @@ const LaporanLSPB = () => {
     return (
         <div className="space-y-4 font-sans">
             {/* PANEL FILTER ATAS */}
-            <div className="p-4 bg-white rounded-2xl shadow-xs border border-slate-200 space-y-3 text-xs font-bold text-slate-600">
-                <div className="grid grid-cols-12 gap-3">
-                    <div className="col-span-3">
-                        <label className="block mb-1 text-slate-500 uppercase">TGL HANDOVER AWAL</label>
-                        <input
-                            type="date"
-                            disabled={bypassTanggal}
-                            onClick={openDatePicker}
-                            className={`w-full p-2.5 border rounded-lg text-xs font-mono outline-none ${bypassTanggal ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : 'bg-white text-slate-800 border-slate-300 focus:border-indigo-600 cursor-pointer'}`}
-                            value={filterTgla}
-                            onChange={e => setFilterTgla(e.target.value)}
-                        />
-                    </div>
-                    <div className="col-span-3">
-                        <label className="block mb-1 text-slate-500 uppercase">TGL HANDOVER AKHIR</label>
-                        <input
-                            type="date"
-                            disabled={bypassTanggal}
-                            onClick={openDatePicker}
-                            className={`w-full p-2.5 border rounded-lg text-xs font-mono outline-none ${bypassTanggal ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : 'bg-white text-slate-800 border-slate-300 focus:border-indigo-600 cursor-pointer'}`}
-                            value={filterTgle}
-                            onChange={e => setFilterTgle(e.target.value)}
-                        />
-                    </div>
-                    <div className="col-span-3 relative">
-                        <label className="block mb-1 text-slate-500 uppercase">NAMA CUSTOMER</label>
-                        <input
-                            type="text"
-                            placeholder="CARI CUSTOMER..."
-                            className="w-full p-2.5 border border-slate-200 rounded-lg bg-white outline-none uppercase font-medium focus:border-indigo-500"
-                            value={filterCustomer}
-                            onChange={e => setFilterCustomer(e.target.value)}
-                            onFocus={() => { if (custSuggestions.length > 0) setShowCustSuggestions(true); }}
-                            onKeyDown={e => {
-                                if (e.key === 'Enter') {
-                                    setShowCustSuggestions(false);
-                                    fetchReport();
-                                }
-                            }}
-                        />
-
-                        {showCustSuggestions && custSuggestions.length > 0 && (
-                            <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-indigo-200 rounded-xl shadow-xl max-h-48 overflow-y-auto z-50 divide-y divide-slate-100 text-xs">
-                                {custSuggestions.map((item, idx) => (
-                                    <div
-                                        key={idx}
-                                        onClick={() => {
-                                            setFilterCustomer(item.cust_name);
-                                            setShowCustSuggestions(false);
-                                        }}
-                                        className="p-2.5 hover:bg-indigo-50 cursor-pointer font-bold text-slate-700 flex justify-between items-center transition"
-                                    >
-                                        <span>🏢 {item.cust_name.toUpperCase()}</span>
-                                        <span className="font-mono text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded text-[10px]">
-                                            [{item.cust_id}]
-                                        </span>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-                    <div className="col-span-3">
-                        <label className="block mb-1 text-slate-500 uppercase">NO. DN / OD / SJ</label>
-                        <input
-                            type="text"
-                            placeholder="NO. SURAT JALAN..."
-                            className="w-full p-2.5 border border-slate-200 rounded-lg bg-white outline-none uppercase font-medium"
-                            value={filterNosj}
-                            onChange={e => setFilterNosj(e.target.value)}
-                        />
-                    </div>
-                </div>
-
-                <div className="grid grid-cols-12 gap-3">
-                    <div className="col-span-3">
-                        <label className="block mb-1 text-slate-500 uppercase">NO. BTT</label>
-                        <input
-                            type="text"
-                            placeholder="NOMOR BTT..."
-                            className="w-full p-2.5 border border-slate-200 rounded-lg bg-white outline-none uppercase font-medium"
-                            value={filterNobtt}
-                            onChange={e => setFilterNobtt(e.target.value)}
-                            onKeyDown={e => {
-                                if (e.key === 'Enter') {
-                                    e.preventDefault();
-                                    fetchReport();
-                                }
-                            }}
-                        />
-                    </div>
-                    <div className="col-span-3">
-                        <label className="block mb-1 text-slate-500 uppercase">SERVICE</label>
-                        <select
-                            className="w-full p-2.5 border border-slate-200 rounded-lg bg-white outline-none font-medium cursor-pointer"
-                            value={filterService}
-                            onChange={e => setFilterService(e.target.value)}
-                        >
-                            <option value="">SEMUA SERVICE</option>
-                            <option value="1">DARAT</option>
-                            <option value="2">LAUT</option>
-                            <option value="3">UDARA</option>
-                        </select>
-                    </div>
-                    <div className="col-span-3">
-                        <label className="block mb-1 text-slate-500 uppercase">STATUS KIRIMAN</label>
-                        <select
-                            className="w-full p-2.5 border border-slate-200 rounded-lg bg-white outline-none font-medium cursor-pointer"
-                            value={filterStatus}
-                            onChange={e => setFilterStatus(e.target.value)}
-                        >
-                            <option value="">SEMUA STATUS</option>
-                            <option value="SHIPPED">SHIPPED</option>
-                            <option value="DELIVERED">DELIVERED</option>
-                        </select>
-                    </div>
-                    <div className="col-span-3 flex items-end">
-                        <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-700 h-[42px] px-1 select-none">
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    setShowCustSuggestions(false);
+                    fetchReport();
+                }}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        setShowCustSuggestions(false);
+                        fetchReport();
+                    }
+                }}
+                className="p-4 bg-white rounded-2xl shadow-xs border border-slate-200 space-y-3 text-xs font-bold text-slate-600"
+            >
+                <div className="p-4 bg-white rounded-2xl shadow-xs border border-slate-200 space-y-3 text-xs font-bold text-slate-600">
+                    <div className="grid grid-cols-12 gap-3">
+                        <div className="col-span-3">
+                            <label className="block mb-1 text-slate-500 uppercase">TGL HANDOVER AWAL</label>
                             <input
-                                type="checkbox"
-                                checked={bypassTanggal}
-                                onChange={(e) => setBypassTanggal(e.target.checked)}
-                                className="w-4 h-4 text-sky-600 rounded border-slate-300 cursor-pointer"
+                                type="date"
+                                disabled={bypassTanggal}
+                                onClick={openDatePicker}
+                                className={`w-full p-2.5 border rounded-lg text-xs font-mono outline-none ${bypassTanggal ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : 'bg-white text-slate-800 border-slate-300 focus:border-indigo-600 cursor-pointer'}`}
+                                value={filterTgla}
+                                onChange={e => setFilterTgla(e.target.value)}
                             />
-                            <span>Bypass Filter Tanggal</span>
-                        </label>
+                        </div>
+                        <div className="col-span-3">
+                            <label className="block mb-1 text-slate-500 uppercase">TGL HANDOVER AKHIR</label>
+                            <input
+                                type="date"
+                                disabled={bypassTanggal}
+                                onClick={openDatePicker}
+                                className={`w-full p-2.5 border rounded-lg text-xs font-mono outline-none ${bypassTanggal ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : 'bg-white text-slate-800 border-slate-300 focus:border-indigo-600 cursor-pointer'}`}
+                                value={filterTgle}
+                                onChange={e => setFilterTgle(e.target.value)}
+                            />
+                        </div>
+                        <div className="col-span-3 relative">
+                            <label className="block mb-1 text-slate-500 uppercase">NAMA CUSTOMER</label>
+                            <input
+                                type="text"
+                                placeholder="CARI CUSTOMER..."
+                                className="w-full p-2.5 border border-slate-200 rounded-lg bg-white outline-none uppercase font-medium focus:border-indigo-500"
+                                value={filterCustomer}
+                                onChange={e => setFilterCustomer(e.target.value)}
+                                onFocus={() => { if (custSuggestions.length > 0) setShowCustSuggestions(true); }}
+                            />
+
+                            {showCustSuggestions && custSuggestions.length > 0 && (
+                                <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-indigo-200 rounded-xl shadow-xl max-h-48 overflow-y-auto z-50 divide-y divide-slate-100 text-xs">
+                                    {custSuggestions.map((item, idx) => (
+                                        <div
+                                            key={idx}
+                                            onClick={() => {
+                                                setFilterCustomer(item.cust_name);
+                                                setShowCustSuggestions(false);
+                                            }}
+                                            className="p-2.5 hover:bg-indigo-50 cursor-pointer font-bold text-slate-700 flex justify-between items-center transition"
+                                        >
+                                            <span>🏢 {item.cust_name.toUpperCase()}</span>
+                                            <span className="font-mono text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded text-[10px]">
+                                                [{item.cust_id}]
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                        <div className="col-span-3">
+                            <label className="block mb-1 text-slate-500 uppercase">NO. DN / OD / SJ</label>
+                            <input
+                                type="text"
+                                placeholder="NO. SURAT JALAN..."
+                                className="w-full p-2.5 border border-slate-200 rounded-lg bg-white outline-none uppercase font-medium"
+                                value={filterNosj}
+                                onChange={e => setFilterNosj(e.target.value)}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-12 gap-3">
+                        <div className="col-span-3">
+                            <label className="block mb-1 text-slate-500 uppercase">NO. BTT</label>
+                            <input
+                                type="text"
+                                placeholder="NOMOR BTT..."
+                                className="w-full p-2.5 border border-slate-200 rounded-lg bg-white outline-none uppercase font-medium"
+                                value={filterNobtt}
+                                onChange={e => setFilterNobtt(e.target.value)}
+                            />
+                        </div>
+                        <div className="col-span-3">
+                            <label className="block mb-1 text-slate-500 uppercase">SERVICE</label>
+                            <select
+                                className="w-full p-2.5 border border-slate-200 rounded-lg bg-white outline-none font-medium cursor-pointer"
+                                value={filterService}
+                                onChange={e => setFilterService(e.target.value)}
+                            >
+                                <option value="">SEMUA SERVICE</option>
+                                <option value="1">DARAT</option>
+                                <option value="2">LAUT</option>
+                                <option value="3">UDARA</option>
+                            </select>
+                        </div>
+                        <div className="col-span-3">
+                            <label className="block mb-1 text-slate-500 uppercase">STATUS KIRIMAN</label>
+                            <select
+                                className="w-full p-2.5 border border-slate-200 rounded-lg bg-white outline-none font-medium cursor-pointer"
+                                value={filterStatus}
+                                onChange={e => setFilterStatus(e.target.value)}
+                            >
+                                <option value="">SEMUA STATUS</option>
+                                <option value="SHIPPED">SHIPPED</option>
+                                <option value="DELIVERED">DELIVERED</option>
+                            </select>
+                        </div>
+                        <div className="col-span-3 flex items-end">
+                            <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-700 h-[42px] px-1 select-none">
+                                <input
+                                    type="checkbox"
+                                    checked={bypassTanggal}
+                                    onChange={(e) => setBypassTanggal(e.target.checked)}
+                                    className="w-4 h-4 text-sky-600 rounded border-slate-300 cursor-pointer"
+                                />
+                                <span>Bypass Filter Tanggal</span>
+                            </label>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </form>
 
             {/* BARISAN TOMBOL FITUR */}
             <div className="flex flex-wrap items-center gap-2 p-3 bg-white rounded-2xl border border-slate-200 shadow-sm">
