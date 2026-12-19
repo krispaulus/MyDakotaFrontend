@@ -54,8 +54,16 @@ const PembayaranVendor = () => {
     });
 
     // Ambil cabang aktif user login dari localStorage / sesuaikan key dengan AuthContext aplikasi kamu
-    const getLoginCabangId = (list) => {
-        if (!list || list.length === 0) return '';
+    const getLoginCabangId = (list = []) => {
+        let tokenPayload = {};
+        try {
+            const token = localStorage.getItem('token');
+            if (token && token.includes('.')) {
+                tokenPayload = JSON.parse(atob(token.split('.')[1]));
+            }
+        } catch (e) {
+            console.error('[CABANG LOGIN] Gagal decode token:', e);
+        }
 
         let userObj = {};
         try {
@@ -65,9 +73,12 @@ const PembayaranVendor = () => {
         }
 
         const loginId = String(
+            tokenPayload.agent_code ||
+            localStorage.getItem('agent_code') ||
             localStorage.getItem('agen_id') ||
             localStorage.getItem('cabang_id') ||
             localStorage.getItem('server_id') ||
+            userObj.agent_code ||
             userObj.agen_id ||
             userObj.cabang_id ||
             userObj.server_id ||
@@ -83,14 +94,31 @@ const PembayaranVendor = () => {
             ''
         ).trim().toUpperCase();
 
+        const stripZeros = (v) => String(v || '').trim().replace(/^0+/, '') || '0';
+
         const matched = list.find((c) => {
-            const cId = String(c.agen_id || '').trim();
-            const cNama = String(c.agen_nama || '').trim().toUpperCase();
-            return (loginId && cId === loginId) || (loginNama && cNama === loginNama);
+            const cId = String(c.agen_id ?? '').trim();
+            const cNama = String(c.agen_nama ?? '').trim().toUpperCase();
+            return (
+                (loginId && (cId === loginId || stripZeros(cId) === stripZeros(loginId))) ||
+                (loginNama && cNama === loginNama)
+            );
         });
 
-        const target = matched || list[0];
-        return target.agen_id ? String(target.agen_id) : String(target.agen_nama || '');
+        console.log('[CEK CABANG]', {
+            agent_code: tokenPayload.agent_code,
+            loginId,
+            matched: matched || null,
+            adaId1: list.find((c) => String(c.agen_id ?? '').replace(/^0+/, '') === '1') || null,
+            jumlahList: list.length,
+            contoh: list.slice(0, 3)
+        });
+
+        // Jika ketemu di list pakai ID dari list; jika tidak ketemu tetap pakai loginId (JANGAN fallback ke list[0])
+        if (matched && matched.agen_id != null) {
+            return String(matched.agen_id);
+        }
+        return loginId || '';
     };
 
     const fetchCabangList = async () => {
@@ -109,6 +137,7 @@ const PembayaranVendor = () => {
                     tpayh_cbid: prev.tpayh_cbid || defaultCbId
                 }));
                 setSelectedCabang(prev => prev || defaultCbId);
+                fetchPembayaranVendorData(defaultCbId);
             }
         } catch (err) {
             console.error("Gagal load cabang options:", err);
@@ -127,15 +156,20 @@ const PembayaranVendor = () => {
         }
     };
 
-    const fetchPembayaranVendorData = async () => {
+    const fetchPembayaranVendorData = async (overrideCbId = '') => {
         setLoading(true);
         try {
             const token = localStorage.getItem('token');
             let queryParams = `/gl/pembayaran-vendor?limit=500`;
 
+            // Selalu kirim cbid sesuai cabang login / pilihan filter (tidak dicampur antar cabang)
+            const activeCbId = overrideCbId || selectedCabang || getLoginCabangId(cabangList);
+            if (activeCbId) {
+                queryParams += `&cbid=${encodeURIComponent(activeCbId)}`;
+            }
+
             if (isFilterActive) {
                 if (startDate && endDate) queryParams += `&start_date=${startDate}&end_date=${endDate}`;
-                if (selectedCabang) queryParams += `&cbid=${encodeURIComponent(selectedCabang)}`;
                 if (searchVendor) queryParams += `&vend_name=${encodeURIComponent(searchVendor)}`;
                 if (searchNoPayment) queryParams += `&no_payment=${encodeURIComponent(searchNoPayment)}`;
                 if (searchNoKwitansi) queryParams += `&no_kwitansi=${encodeURIComponent(searchNoKwitansi)}`;
@@ -172,7 +206,7 @@ const PembayaranVendor = () => {
     const handleResetFilter = () => {
         setStartDate(today);
         setEndDate(today);
-        setSelectedCabang('');
+        setSelectedCabang(getLoginCabangId(cabangList));
         setSearchVendor('');
         setSearchNoPayment('');
         setSearchNoInvoice('');
@@ -331,7 +365,8 @@ const PembayaranVendor = () => {
     const handlePrint = async (item) => {
         try {
             const token = localStorage.getItem('token');
-            const res = await api.get(`/gl/pembayaran-vendor/${encodeURIComponent(item.tpayh_no)}/print`, {
+            const res = await api.get('/gl/pembayaran-vendor/print', {
+                params: { no: item.tpayh_no },
                 headers: { Authorization: `Bearer ${token}` }
             });
             const { header, details = [], jurnal = [] } = res.data;
@@ -528,34 +563,31 @@ const PembayaranVendor = () => {
         {
             header: 'POSTING',
             accessor: 'tpayh_postingyn',
-            render: (item) => item.tpayh_postingyn === 'Y' ? (
-                <span className="font-bold text-sky-600 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded text-[10px]">POSTING</span>
-            ) : (
-                <span className="font-bold text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded text-[10px]">UNPOSTED</span>
-            )
-        },
-        {
-            header: 'AKSI POSTING',
-            accessor: 'posting_action',
             render: (item) => {
                 if (item.tpayh_deleteyn === 'Y') {
-                    return <span className="text-[10px] text-slate-400 font-bold">-</span>;
+                    return (
+                        <span className="font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded text-[10px]">
+                            BATAL
+                        </span>
+                    );
                 }
                 return item.tpayh_postingyn === 'Y' ? (
                     <button
                         type="button"
                         onClick={() => handleUnposting(item)}
-                        className="px-2.5 py-1.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg hover:bg-amber-100 transition cursor-pointer font-bold text-[10px] uppercase"
+                        title="Klik untuk Unposting"
+                        className="font-bold text-sky-700 bg-sky-50 border border-sky-200 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200 px-2.5 py-1 rounded-lg text-[10px] uppercase transition cursor-pointer"
                     >
-                        Unposting
+                        POSTING
                     </button>
                 ) : (
                     <button
                         type="button"
                         onClick={() => handlePosting(item)}
-                        className="px-2.5 py-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition cursor-pointer font-bold text-[10px] uppercase"
+                        title="Klik untuk Posting"
+                        className="font-bold text-amber-700 bg-amber-50 border border-amber-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 px-2.5 py-1 rounded-lg text-[10px] uppercase transition cursor-pointer"
                     >
-                        Posting
+                        UNPOSTED
                     </button>
                 );
             }
@@ -567,9 +599,10 @@ const PembayaranVendor = () => {
                 <button
                     type="button"
                     onClick={() => handlePrint(item)}
-                    className="p-1.5 bg-sky-50 text-sky-600 border border-sky-200 rounded-lg hover:bg-sky-100 transition cursor-pointer flex items-center gap-1 mx-auto font-bold text-xs"
+                    title="Cetak Bukti Pembayaran"
+                    className="p-1.5 bg-sky-50 text-sky-600 border border-sky-200 rounded-lg hover:bg-sky-100 transition cursor-pointer mx-auto flex items-center justify-center"
                 >
-                    <Printer size={14} /> Print
+                    <Printer size={15} />
                 </button>
             )
         }
@@ -634,8 +667,10 @@ const PembayaranVendor = () => {
         setPickerLoading(true);
         try {
             const token = localStorage.getItem('token');
+            const activeCbId = formData.tpayh_cbid || selectedCabang || getLoginCabangId(cabangList);
             const params = new URLSearchParams({
                 vend_id: formData.tpayh_vendid || '',
+                cbid: activeCbId || '',
                 start_date: pickerStartDate,
                 end_date: pickerEndDate,
                 bypass_date: String(pickerBypassDate)
@@ -714,11 +749,20 @@ const PembayaranVendor = () => {
                             <label className="font-bold text-slate-700 block mb-1.5">Kode Cabang</label>
                             <select
                                 required
-                                value={formData.tpayh_cbid}
+                                disabled
+                                value={String(formData.tpayh_cbid || '')}
                                 onChange={(e) => setFormData({ ...formData, tpayh_cbid: e.target.value })}
-                                className="w-full px-3.5 py-2.5 border border-slate-200 rounded-lg bg-white font-bold text-slate-800 uppercase outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition"
+                                className="w-full px-3.5 py-2.5 border border-slate-200 rounded-lg bg-slate-100 font-bold text-slate-600 uppercase outline-none cursor-not-allowed"
                             >
                                 <option value="">-- Pilih Kode Cabang --</option>
+                                {formData.tpayh_cbid &&
+                                    !cabangList.some((c) => String(c.agen_id ?? '').trim() === String(formData.tpayh_cbid).trim()) && (
+                                        <option value={String(formData.tpayh_cbid)}>
+                                            {String(formData.tpayh_cbid).replace(/^0+/, '') === '1'
+                                                ? 'DLI PUSAT (1)'
+                                                : `CABANG (${formData.tpayh_cbid})`}
+                                        </option>
+                                    )}
                                 {cabangList.map((cabang, idx) => {
                                     const idVal = cabang.agen_id ? String(cabang.agen_id) : '1';
                                     return (
