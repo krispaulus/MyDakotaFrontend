@@ -152,6 +152,7 @@ const LaporanLSPB = () => {
 
     // 1. FETCH DATA LAPORAN LSPB & MASTER CUSTOMER
     const fetchReport = async () => {
+        if (loading) return;
         setLoading(true);
         try {
             const token = localStorage.getItem('token');
@@ -686,9 +687,11 @@ const LaporanLSPB = () => {
                 <button
                     type="button"
                     onClick={fetchReport}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs uppercase flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer"
+                    disabled={loading}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-400 disabled:cursor-not-allowed text-white font-bold rounded-xl text-xs uppercase flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer"
                 >
-                    <RefreshCw size={13} className={loading ? "animate-spin" : ""} /> REFRESH
+                    <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
+                    {loading ? 'MEMUAT...' : 'REFRESH'}
                 </button>
 
                 <button
