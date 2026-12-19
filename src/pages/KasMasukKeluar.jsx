@@ -61,7 +61,7 @@ const KasMasukKeluar = () => {
     const isCabangLocked = !isPusatOrHolding();
 
     const getDefaultAgenId = () => activeAgenId || (cabangList[0]?.agen_id || cabangList[0]?.AgenID || '');
-    const [selectedCabang, setSelectedCabang] = useState(() => (!isPusatOrHolding() ? getActiveAgenNama() : ''));
+    const [selectedCabang, setSelectedCabang] = useState(() => getActiveAgenNama());
 
     //end
 
@@ -330,7 +330,7 @@ const KasMasukKeluar = () => {
                 !latestId || isPusatFlag ||
                 latestNama.toUpperCase().includes('PUSAT') || latestNama.toUpperCase().includes('HOLDING')
             );
-            setSelectedCabang(locked ? latestNama : '');
+            setSelectedCabang(latestNama);
         };
 
         window.addEventListener('storage', syncActiveCabang);
@@ -351,7 +351,7 @@ const KasMasukKeluar = () => {
             const effectiveCabang = isCabangLocked ? (getActiveAgenNama() || selectedCabang) : selectedCabang;
 
             if (effectiveAgenId) queryParams += `&agen_id=${encodeURIComponent(effectiveAgenId)}`;
-            if (effectiveCabang) queryParams += `&cabang_nama=${encodeURIComponent(effectiveCabang)}`;
+            queryParams += `&cabang_nama=${encodeURIComponent(effectiveCabang || 'ALL')}`;
 
             if (forceFilter) {
                 if (!searchNoTrans.trim() && startDate && endDate) {
@@ -375,7 +375,7 @@ const KasMasukKeluar = () => {
 
     useEffect(() => {
         fetchCashBankData();
-    }, [isFilterActive, activeAgenId]);
+    }, [isFilterActive, activeAgenId, selectedCabang]);
 
     const handleApplyFilter = (e) => {
         e.preventDefault();
@@ -386,7 +386,7 @@ const KasMasukKeluar = () => {
     const handleResetFilter = () => {
         setStartDate(firstDay);
         setEndDate(today);
-        setSelectedCabang(isCabangLocked ? getActiveAgenNama() : '');
+        setSelectedCabang(getActiveAgenNama());
         setSelectedTipe('');
         setSearchNoTrans('');
         setSearchNoJurnal('');
@@ -2428,13 +2428,23 @@ const KasMasukKeluar = () => {
                                                         <td className="p-2 border text-right font-mono">{Number(k.beratBTT || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                                                         <td className="p-2 border text-right font-mono font-bold">Rp {Number(k.komisi || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                                                         <td className="p-2 border text-center">
-                                                            {k.source === 'MANUAL' ? (
-                                                                <button type="button" onClick={() => handleHapusKomisiDB(k)} className="px-2 py-0.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-[10px] font-bold cursor-pointer">
-                                                                    Hapus
-                                                                </button>
-                                                            ) : (
-                                                                <span className="text-[10px] text-slate-400 font-semibold">Otomatis</span>
-                                                            )}
+                                                            <button
+                                                                type="button"
+                                                                title="Hapus"
+                                                                onClick={() => {
+                                                                    if (k.source === 'MANUAL') {
+                                                                        handleHapusKomisiDB(k);
+                                                                    } else {
+                                                                        setRealisasiData(prev => ({
+                                                                            ...prev,
+                                                                            komisi_list: (prev.komisi_list || []).filter((_, i) => i !== idx)
+                                                                        }));
+                                                                    }
+                                                                }}
+                                                                className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-lg transition cursor-pointer inline-flex items-center justify-center"
+                                                            >
+                                                                <Trash2 size={14} />
+                                                            </button>
                                                         </td>
                                                     </tr>
                                                 ))}
@@ -2450,8 +2460,13 @@ const KasMasukKeluar = () => {
                                                         <td className="p-2 border text-right font-mono">{Number(k.beratBTT || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                                                         <td className="p-2 border text-right font-mono font-bold">Rp {Number(k.komisi || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
                                                         <td className="p-2 border text-center">
-                                                            <button type="button" onClick={() => setKomisiBaruList(prev => prev.filter((_, i) => i !== idx))} className="px-2 py-0.5 bg-rose-500 text-white rounded text-[10px] font-bold cursor-pointer">
-                                                                Batal
+                                                            <button
+                                                                type="button"
+                                                                title="Hapus"
+                                                                onClick={() => setKomisiBaruList(prev => prev.filter((_, i) => i !== idx))}
+                                                                className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-lg transition cursor-pointer inline-flex items-center justify-center"
+                                                            >
+                                                                <Trash2 size={14} />
                                                             </button>
                                                         </td>
                                                     </tr>
@@ -3590,7 +3605,7 @@ const KasMasukKeluar = () => {
                                 onChange={(e) => setSelectedCabang(e.target.value)}
                                 className={`w-full p-2 border border-slate-300 rounded-lg font-bold outline-none ${isCabangLocked ? 'bg-slate-100 text-slate-600 cursor-not-allowed' : 'text-slate-800 focus:border-sky-500'}`}
                             >
-                                {!isCabangLocked && <option value="">-- SEMUA CABANG --</option>}
+                                {!isCabangLocked && <option value="ALL">-- SEMUA CABANG --</option>}
                                 {cabangList.map((cabang, idx) => (
                                     <option key={idx} value={cabang.agen_nama || cabang.AgenNama}>
                                         {cabang.agen_nama || cabang.AgenNama}

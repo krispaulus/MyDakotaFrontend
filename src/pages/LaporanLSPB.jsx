@@ -630,6 +630,12 @@ const LaporanLSPB = () => {
                             className="w-full p-2.5 border border-slate-200 rounded-lg bg-white outline-none uppercase font-medium"
                             value={filterNobtt}
                             onChange={e => setFilterNobtt(e.target.value)}
+                            onKeyDown={e => {
+                                if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    fetchReport();
+                                }
+                            }}
                         />
                     </div>
                     <div className="col-span-3">
