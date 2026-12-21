@@ -575,11 +575,23 @@ const MasterHargaPerwilayah = () => {
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
                                     <label className="font-bold block mb-1 text-slate-600">Kota Asal</label>
-                                    <input type="text" className="w-full p-2.5 border border-slate-300 rounded-lg font-bold uppercase bg-slate-100 text-slate-600" value={editForm.kota_asal} readOnly />
+                                    <input
+                                        type="text"
+                                        className="w-full p-2.5 border border-slate-300 rounded-lg font-bold uppercase bg-white text-slate-900 outline-none focus:border-sky-500"
+                                        value={editForm.kota_asal}
+                                        onChange={e => setEditForm({ ...editForm, kota_asal: e.target.value })}
+                                        required
+                                    />
                                 </div>
                                 <div>
                                     <label className="font-bold block mb-1 text-slate-600">Kota Tujuan</label>
-                                    <input type="text" className="w-full p-2.5 border border-slate-300 rounded-lg font-bold uppercase bg-slate-100 text-slate-600" value={editForm.kota_tujuan} readOnly />
+                                    <input
+                                        type="text"
+                                        className="w-full p-2.5 border border-slate-300 rounded-lg font-bold uppercase bg-white text-slate-900 outline-none focus:border-sky-500"
+                                        value={editForm.kota_tujuan}
+                                        onChange={e => setEditForm({ ...editForm, kota_tujuan: e.target.value })}
+                                        required
+                                    />
                                 </div>
                             </div>
                             <div className="grid grid-cols-3 gap-3">
