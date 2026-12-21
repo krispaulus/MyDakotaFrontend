@@ -147,9 +147,14 @@ const PembayaranVendor = () => {
     const fetchVendorList = async () => {
         try {
             const token = localStorage.getItem('token');
-            const res = await api.get('/gl/pembayaran-vendor/vendor-options', {
+            const ptId = localStorage.getItem('pt_id') || 'C';
+            const res = await api.get(`/master/vendor?pt_id=${ptId}`, {
                 headers: { Authorization: `Bearer ${token}` }
-            });
+            }).catch(() =>
+                api.get(`/master/vendor/list?pt_id=${ptId}`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                })
+            );
             setVendorList(res.data?.data || []);
         } catch (err) {
             console.error("Gagal load vendor options:", err);
