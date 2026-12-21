@@ -829,7 +829,7 @@ const KasMasukKeluar = () => {
 
     const handleTambahKomisiSementara = () => {
         const { no, noBTT, layanan, beratBTT, tarif, biayaKirim, asalKota, tujuanKota, komisi } = komisiForm;
-        if (!no.trim() || !noBTT.trim() || !layanan || isNaN(parseFloat(beratBTT)) || isNaN(parseFloat(tarif)) || isNaN(parseFloat(biayaKirim)) || !asalKota.trim() || !tujuanKota.trim() || isNaN(parseFloat(komisi))) {
+        if (!noBTT.trim() || !layanan || isNaN(parseFloat(beratBTT)) || isNaN(parseFloat(tarif)) || isNaN(parseFloat(biayaKirim)) || !asalKota.trim() || !tujuanKota.trim() || isNaN(parseFloat(komisi))) {
             Swal.fire({ title: 'Peringatan', text: 'Mohon lengkapi semua field komisi dengan benar!', icon: 'warning', didOpen: () => { const c = document.querySelector('.swal2-container'); if (c) c.style.zIndex = '9999999'; } });
             return;
         }
@@ -837,7 +837,7 @@ const KasMasukKeluar = () => {
         setKomisiBaruList((prev) => [
             ...prev,
             {
-                no: no.trim(),
+                no: no.trim() || '-',
                 noBTT: noBTT.trim(),
                 layanan,
                 beratBTT: parseFloat(beratBTT),
