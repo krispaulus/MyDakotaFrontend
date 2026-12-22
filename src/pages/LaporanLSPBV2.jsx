@@ -3,7 +3,7 @@ import api from '../api/axios';
 import DataTableTemplate from '../components/organisms/DataTableTemplate';
 import { useDarkMode } from '../context/DarkModeContext';
 import {
-    Search, X, RefreshCw, Plus, Printer,
+    X, RefreshCw, Plus, Printer,
     FileSpreadsheet, Download, PackagePlus, LogOut
 } from 'lucide-react';
 import Swal from 'sweetalert2';
@@ -17,10 +17,43 @@ const formatNum = (val) => {
         : num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 
+const normalizeDateForInput = (rawDate) => {
+    if (!rawDate) return '';
+    const str = String(rawDate).trim().split(' ')[0];
+    if (!str || str === '-' || str === 'null') return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+    if (str.includes('/')) {
+        const parts = str.split('/');
+        if (parts.length === 3) {
+            const [m, d, y] = parts;
+            if (y.length === 4) {
+                return `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+            }
+        }
+    }
+    const parsed = new Date(str);
+    if (!isNaN(parsed.getTime())) {
+        return parsed.toISOString().split('T')[0];
+    }
+    return '';
+};
+
+const openDatePicker = (e) => {
+    try {
+        if (e?.target && typeof e.target.showPicker === 'function') {
+            e.target.showPicker();
+        }
+    } catch {
+        // Abaikan jika browser memblokir pemanggilan berulang
+    }
+};
+
 const LaporanLSBPV2 = () => {
     const { isDarkMode } = useDarkMode();
     const [dataList, setDataList] = useState([]);
     const [customerList, setCustomerList] = useState([]);
+    const [penerimaHistory, setPenerimaHistory] = useState([]);
+    const [showPenerimaDropdown, setShowPenerimaDropdown] = useState(false);
     const [loading, setLoading] = useState(false);
     const [previewPhoto, setPreviewPhoto] = useState(null);
 
@@ -45,15 +78,11 @@ const LaporanLSBPV2 = () => {
     const [filterStatus, setFilterStatus] = useState('');
     const [globalSearch, setGlobalSearch] = useState('');
 
-    // State Suggestion Customer Filter
-    const [custSuggestions, setCustSuggestions] = useState([]);
-    const [showCustSuggestions, setShowCustSuggestions] = useState(false);
-
     // State Pencarian Customer di Modal Input/Edit LSPB
     const [modalCustQuery, setModalCustQuery] = useState('');
     const [showModalCustDropdown, setShowModalCustDropdown] = useState(false);
 
-    // Modal Input / Edit Header LSPB V2
+    // Modal Input / Edit Header LSPB (Identik dengan Laporan LSPB)
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isEditMode, setIsEditMode] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -66,14 +95,21 @@ const LaporanLSBPV2 = () => {
         nodo: '',
         tanggal_handover: today.toISOString().split('T')[0],
         noskb: '',
-        pickup_from: 'WH MARUNDA',
+        pickup_from: '',
         keterangan: '',
         tanggal_berangkat: '',
+        tanggal_kendaraan_tiba: '',
+        tanggal_pi_disetujui: '',
+        hari_libur: 0,
         tanggal_diterima: '',
-        nama_penerima: ''
+        nama_penerima: '',
+        inv: false,
+        grn: false,
+        faktur_pajak: false,
+        dokumen_lain: false
     });
 
-    // Modal Edit Detail Cargo (opr_t_lspb_detail_v2.asp: Koli, Berat Vol, Volume, Berat per DN)
+    // Modal Edit Detail Cargo (Koli, Berat Vol, Volume, Berat per DN)
     const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
     const [savingDetail, setSavingDetail] = useState(false);
     const [detailForm, setDetailForm] = useState({
@@ -127,9 +163,24 @@ const LaporanLSBPV2 = () => {
         }
     };
 
+    const fetchPenerimaHistory = async () => {
+        try {
+            const token = localStorage.getItem('token');
+            const res = await api.get('/operasional/laporan-lspb/penerima-history', {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (Array.isArray(res.data?.data)) {
+                setPenerimaHistory(res.data.data);
+            }
+        } catch (err) {
+            console.warn("Gagal memuat history nama penerima LSPB:", err);
+        }
+    };
+
     useEffect(() => {
         fetchReport();
         fetchCustomers();
+        fetchPenerimaHistory();
     }, []);
 
     // Tambah Form Handler
@@ -146,41 +197,56 @@ const LaporanLSBPV2 = () => {
             nodo: '',
             tanggal_handover: new Date().toISOString().split('T')[0],
             noskb: '',
-            pickup_from: 'WH MARUNDA',
+            pickup_from: '',
             keterangan: '',
             tanggal_berangkat: new Date().toISOString().split('T')[0],
+            tanggal_kendaraan_tiba: '',
+            tanggal_pi_disetujui: '',
+            hari_libur: 0,
             tanggal_diterima: '',
-            nama_penerima: ''
+            nama_penerima: '',
+            inv: false,
+            grn: false,
+            faktur_pajak: false,
+            dokumen_lain: false
         });
         setIsModalOpen(true);
     };
 
-    // Modal Edit Header
+    // Edit Form Handler (Sama persis dengan Laporan LSPB)
     const handleEdit = (item) => {
         setIsEditMode(true);
         const nodoVal = (item.dn_od_sj || item.nodo || '').trim();
         const bttVal = (item.nomorbtt || item.noskb || '').trim();
         setModalCustQuery((item.cust_name || '').trim());
         setShowModalCustDropdown(false);
+
         setFormData({
             is_edit: true,
-            original_nodo: item.dn_od_sj || '',
-            original_nobtt: item.nomorbtt || '',
+            original_nodo: nodoVal,
+            original_nobtt: bttVal,
             customer_id: item.customer_id || '',
-            cust_name: item.cust_name || '',
-            nodo: item.dn_od_sj || '',
-            tanggal_handover: item.tanggal_handover ? item.tanggal_handover.split(' ')[0] : '',
-            noskb: item.nomorbtt || '',
-            pickup_from: item.pickup_from || 'WH MARUNDA',
-            keterangan: item.keterangan || '',
-            tanggal_berangkat: item.tanggal_berangkat ? item.tanggal_berangkat.split(' ')[0] : '',
-            tanggal_diterima: item.tanggal_diterima ? item.tanggal_diterima.split(' ')[0] : '',
-            nama_penerima: item.nama_penerima || ''
+            cust_name: (item.cust_name || '').trim(),
+            nodo: nodoVal,
+            tanggal_handover: normalizeDateForInput(item.tanggal_handover),
+            noskb: bttVal,
+            pickup_from: (item.pickup_from || '').trim(),
+            keterangan: item.keterangan && item.keterangan !== '-' ? item.keterangan : '',
+            tanggal_berangkat: normalizeDateForInput(item.tanggal_berangkat),
+            tanggal_kendaraan_tiba: normalizeDateForInput(item.tanggal_kendaraan_tiba),
+            tanggal_pi_disetujui: normalizeDateForInput(item.artih_tgl_acc),
+            hari_libur: parseInt(item.hari_libur, 10) || 0,
+            tanggal_diterima: normalizeDateForInput(item.tanggal_diterima),
+            nama_penerima: item.nama_penerima && item.nama_penerima !== '-' ? item.nama_penerima : '',
+            inv: item.inv === 'Y' || item.inv === true,
+            grn: item.grn === 'Y' || item.grn === true,
+            faktur_pajak: item.fp === 'Y' || item.faktur_pajak === true,
+            dokumen_lain: item.dll === 'Y' || item.dokumen_lain === true
         });
         setIsModalOpen(true);
     };
 
-    // Modal Edit Detail Koli/Berat/Volume per DN (opr_t_lspb_detail_v2.asp)
+    // Modal Edit Detail Koli/Berat/Volume per DN
     const handleOpenDetailCargo = (item) => {
         setDetailForm({
             dn_od_sj: item.dn_od_sj || '',
@@ -206,19 +272,58 @@ const LaporanLSBPV2 = () => {
         }
 
         if (!formData.nodo.trim()) {
-            return Swal.fire('Peringatan', 'DN / OD / SJ Number wajib diisi!', 'warning');
+            return Swal.fire({
+                icon: 'warning',
+                title: 'Peringatan',
+                text: 'DN / OD / SJ Number wajib diisi!',
+                customClass: { container: 'z-[999999]' }
+            });
         }
+
+        const hasTglDiterima = Boolean(formData.tanggal_diterima && formData.tanggal_diterima.trim() !== '');
+        const hasNamaPenerima = Boolean(formData.nama_penerima && formData.nama_penerima.trim() !== '');
+
+        if (hasTglDiterima && !hasNamaPenerima) {
+            return Swal.fire({
+                icon: 'warning',
+                title: 'Peringatan',
+                text: 'Nama penerima harus terisi',
+                customClass: { container: 'z-[999999]' }
+            });
+        }
+
+        if (hasNamaPenerima && !hasTglDiterima) {
+            return Swal.fire({
+                icon: 'warning',
+                title: 'Peringatan',
+                text: 'Tanggal diterima harus terisi',
+                customClass: { container: 'z-[999999]' }
+            });
+        }
+
         setSaving(true);
         try {
             const token = localStorage.getItem('token');
             await api.post('/operasional/laporan-lspb/save', formData, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            Swal.fire('Sukses', `LSPB V2 Nomor ${formData.nodo} berhasil disimpan!`, 'success');
+
             setIsModalOpen(false);
+            Swal.fire({
+                icon: 'success',
+                title: 'Berhasil Disimpan!',
+                text: `Data LSPB Nomor ${formData.nodo} berhasil diperbarui.`,
+                confirmButtonColor: '#1e1b4b',
+                customClass: { container: 'z-[999999]' }
+            });
             fetchReport();
         } catch (err) {
-            Swal.fire('Gagal', err.response?.data?.message || 'Gagal menyimpan data', 'error');
+            Swal.fire({
+                icon: 'error',
+                title: 'Gagal Menyimpan',
+                text: err.response?.data?.message || 'Gagal menyimpan LSPB',
+                customClass: { container: 'z-[999999]' }
+            });
         } finally {
             setSaving(false);
         }
@@ -275,20 +380,19 @@ const LaporanLSBPV2 = () => {
         });
     };
 
-    // 37 KOLOM LENGKAP SESUAI opr_t_lspb_v2.asp & opr_t_lspb_v2_print.asp
+    // 37+ KOLOM LENGKAP V2 — Klik DN OD SJ sekarang langsung membuka modal EDIT LSPB
     const columns = [
         {
             header: 'DN OD SJ',
             accessor: 'dn_od_sj',
             render: (r) => (
-                <button
-                    type="button"
-                    onClick={() => handleOpenDetailCargo(r)}
-                    title="Klik untuk Edit Detail Koli/Berat/Volume (V2)"
-                    className="font-mono font-bold text-white bg-sky-600 hover:bg-sky-700 px-2.5 py-1 rounded-md shadow-2xs cursor-pointer transition"
+                <span
+                    onClick={() => handleEdit(r)}
+                    title="Klik untuk edit detail LSPB"
+                    className="font-mono font-bold text-white bg-sky-600 hover:bg-sky-700 px-2.5 py-1 rounded-md shadow-2xs cursor-pointer inline-block transition"
                 >
                     {r.dn_od_sj || '-'}
-                </button>
+                </span>
             )
         },
         { header: 'CUSTOMER NAME', accessor: 'cust_name', render: (r) => <span className="font-bold uppercase">{r.cust_name || '-'}</span> },
@@ -394,7 +498,6 @@ const LaporanLSBPV2 = () => {
         );
     });
 
-    // Print Lanskap A4 sesuai opr_t_lspb_v2_print.asp
     const handlePrintV2 = () => {
         const printWin = window.open('', '_blank', 'width=1360,height=800');
         if (!printWin) return;
@@ -498,7 +601,8 @@ const LaporanLSBPV2 = () => {
                         <label className="block mb-1 text-slate-500 uppercase">TGL HANDOVER AWAL</label>
                         <input
                             type="date"
-                            className="w-full p-2.5 border border-slate-200 rounded-lg bg-white outline-none focus:border-indigo-500 font-medium"
+                            onClick={openDatePicker}
+                            className="w-full p-2.5 border border-slate-200 rounded-lg bg-white outline-none focus:border-indigo-500 font-medium cursor-pointer"
                             value={filterTgla}
                             onChange={e => setFilterTgla(e.target.value)}
                         />
@@ -507,7 +611,8 @@ const LaporanLSBPV2 = () => {
                         <label className="block mb-1 text-slate-500 uppercase">TGL HANDOVER AKHIR</label>
                         <input
                             type="date"
-                            className="w-full p-2.5 border border-slate-200 rounded-lg bg-white outline-none focus:border-indigo-500 font-medium"
+                            onClick={openDatePicker}
+                            className="w-full p-2.5 border border-slate-200 rounded-lg bg-white outline-none focus:border-indigo-500 font-medium cursor-pointer"
                             value={filterTgle}
                             onChange={e => setFilterTgle(e.target.value)}
                         />
@@ -583,7 +688,7 @@ const LaporanLSBPV2 = () => {
                 </div>
             </div>
 
-            {/* BARIS TOMBOL AKSI V2 (Sesuai opr_t_lspb_v2.asp) */}
+            {/* BARIS TOMBOL AKSI V2 */}
             <div className="flex flex-wrap items-center gap-2 p-3 bg-white rounded-2xl border border-slate-200 shadow-xs">
                 <button
                     type="button"
@@ -647,7 +752,7 @@ const LaporanLSBPV2 = () => {
                 </button>
             </div>
 
-            {/* TABLE TEMPLATE V2 (37 KOLOM LENGKAP) */}
+            {/* TABLE TEMPLATE V2 */}
             <DataTableTemplate
                 title="INFORMASI & LAPORAN LSPB V2"
                 columns={columns}
@@ -662,205 +767,351 @@ const LaporanLSBPV2 = () => {
                 onExport={handleExportExcelV2}
             />
 
-            {/* MODAL INPUT / EDIT HEADER LSPB V2 */}
+            {/* MODAL INPUT / EDIT LSPB (Identik dengan Laporan LSPB) */}
             {isModalOpen && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 overflow-y-auto">
-                    <div className="w-full max-w-xl bg-white rounded-2xl shadow-2xl border flex flex-col overflow-hidden my-8">
-                        <div className="p-4 bg-indigo-900 text-white flex items-center justify-between">
+                    <div className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border flex flex-col overflow-hidden my-6 max-h-[92vh]">
+                        <div className="p-4 bg-indigo-900 text-white flex items-center justify-between shrink-0">
                             <h4 className="font-black text-sm uppercase tracking-wide">
-                                {isEditMode ? `EDIT LSPB V2: ${formData.nodo}` : 'INPUT LSPB V2'}
+                                {isEditMode ? `EDIT LSPB: ${formData.original_nodo}` : 'INPUT LSPB'}
                             </h4>
-                            <button onClick={() => setIsModalOpen(false)} className="text-white hover:text-slate-300 cursor-pointer">
+                            <button
+                                type="button"
+                                onClick={() => setIsModalOpen(false)}
+                                className="text-white hover:text-slate-300 cursor-pointer"
+                            >
                                 <X size={20} />
                             </button>
                         </div>
 
-                        <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs font-bold text-slate-700">
-                            <div className="relative">
-                                <label className="block mb-1 text-slate-600 uppercase">NAMA CUSTOMER *</label>
+                        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-4 text-xs font-bold text-slate-700">
+                            {/* 1. IDENTITAS CUSTOMER, DN/OD/SJ & TANGGAL HANDOVER */}
+                            <div className="space-y-3 pb-3 border-b border-slate-200">
                                 <div className="relative">
-                                    <input
-                                        type="text"
-                                        required
-                                        autoComplete="off"
-                                        placeholder="Ketik nama customer (contoh: MERCK)..."
-                                        className="w-full p-2.5 pr-8 border border-slate-300 rounded-lg text-xs font-bold uppercase text-slate-800 bg-white outline-none focus:border-indigo-600"
-                                        value={modalCustQuery}
-                                        onFocus={() => setShowModalCustDropdown(true)}
-                                        onBlur={() => setTimeout(() => setShowModalCustDropdown(false), 180)}
-                                        onChange={e => {
-                                            const val = e.target.value;
-                                            setModalCustQuery(val);
-                                            setShowModalCustDropdown(true);
-                                            const exact = customerList.find(
-                                                c => (c.cust_name || '').trim().toUpperCase() === val.trim().toUpperCase()
-                                            );
-                                            setFormData(prev => ({
-                                                ...prev,
-                                                cust_name: exact ? exact.cust_name : val.toUpperCase(),
-                                                customer_id: exact ? exact.cust_id : ''
-                                            }));
-                                        }}
-                                    />
-                                    {modalCustQuery && (
-                                        <button
-                                            type="button"
-                                            onMouseDown={() => {
-                                                setModalCustQuery('');
-                                                setFormData(prev => ({ ...prev, cust_name: '', customer_id: '' }));
+                                    <label className="block mb-1 text-slate-600 uppercase">NAMA CUSTOMER *</label>
+                                    <div className="relative">
+                                        <input
+                                            type="text"
+                                            required
+                                            autoComplete="off"
+                                            placeholder="Ketik nama customer (contoh: MERCK)..."
+                                            className="w-full p-2.5 pr-8 border border-slate-300 rounded-lg text-xs font-bold uppercase text-slate-800 bg-white outline-none focus:border-indigo-600"
+                                            value={modalCustQuery}
+                                            onFocus={() => setShowModalCustDropdown(true)}
+                                            onBlur={() => setTimeout(() => setShowModalCustDropdown(false), 180)}
+                                            onChange={e => {
+                                                const val = e.target.value;
+                                                setModalCustQuery(val);
                                                 setShowModalCustDropdown(true);
+                                                const exact = customerList.find(
+                                                    c => (c.cust_name || '').trim().toUpperCase() === val.trim().toUpperCase()
+                                                );
+                                                setFormData(prev => ({
+                                                    ...prev,
+                                                    cust_name: exact ? exact.cust_name : val.toUpperCase(),
+                                                    customer_id: exact ? exact.cust_id : ''
+                                                }));
                                             }}
-                                            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
-                                            title="Hapus pilihan"
-                                        >
-                                            <X size={14} />
-                                        </button>
-                                    )}
-                                </div>
+                                        />
+                                        {modalCustQuery && (
+                                            <button
+                                                type="button"
+                                                onMouseDown={() => {
+                                                    setModalCustQuery('');
+                                                    setFormData(prev => ({ ...prev, cust_name: '', customer_id: '' }));
+                                                    setShowModalCustDropdown(true);
+                                                }}
+                                                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                                title="Hapus pilihan"
+                                            >
+                                                <X size={14} />
+                                            </button>
+                                        )}
+                                    </div>
 
-                                {showModalCustDropdown && (() => {
-                                    const kw = modalCustQuery.trim().toUpperCase();
-                                    const filteredCust = customerList.filter(c => {
-                                        const nama = (c.cust_name || '').toUpperCase();
-                                        const id = (c.cust_id || '').toUpperCase();
-                                        return !kw || nama.includes(kw) || id.includes(kw);
-                                    });
+                                    {showModalCustDropdown && (() => {
+                                        const kw = modalCustQuery.trim().toUpperCase();
+                                        const filteredCust = customerList.filter(c => {
+                                            const nama = (c.cust_name || '').toUpperCase();
+                                            const id = (c.cust_id || '').toUpperCase();
+                                            return !kw || nama.includes(kw) || id.includes(kw);
+                                        });
 
-                                    return (
-                                        <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-indigo-300 rounded-xl shadow-2xl max-h-52 overflow-y-auto z-50 divide-y divide-slate-100 text-xs">
-                                            {filteredCust.length > 0 ? (
-                                                filteredCust.slice(0, 30).map((cust, idx) => (
-                                                    <div
-                                                        key={idx}
-                                                        onMouseDown={() => {
-                                                            setModalCustQuery(cust.cust_name);
-                                                            setFormData(prev => ({
-                                                                ...prev,
-                                                                cust_name: cust.cust_name,
-                                                                customer_id: cust.cust_id
-                                                            }));
-                                                            setShowModalCustDropdown(false);
-                                                        }}
-                                                        className="px-3 py-2 hover:bg-indigo-50 cursor-pointer flex items-center justify-between transition"
-                                                    >
-                                                        <span className="font-bold text-slate-800 uppercase">{cust.cust_name}</span>
-                                                        <span className="text-[10px] font-mono text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-100 shrink-0 ml-2">
-                                                            {cust.cust_id}
-                                                        </span>
+                                        return (
+                                            <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-indigo-300 rounded-xl shadow-2xl max-h-52 overflow-y-auto z-50 divide-y divide-slate-100 text-xs">
+                                                {filteredCust.length > 0 ? (
+                                                    filteredCust.slice(0, 30).map((cust, idx) => (
+                                                        <div
+                                                            key={idx}
+                                                            onMouseDown={() => {
+                                                                setModalCustQuery(cust.cust_name);
+                                                                setFormData(prev => ({
+                                                                    ...prev,
+                                                                    cust_name: cust.cust_name,
+                                                                    customer_id: cust.cust_id
+                                                                }));
+                                                                setShowModalCustDropdown(false);
+                                                            }}
+                                                            className="px-3 py-2 hover:bg-indigo-50 cursor-pointer flex items-center justify-between transition"
+                                                        >
+                                                            <span className="font-bold text-slate-800 uppercase">{cust.cust_name}</span>
+                                                            <span className="text-[10px] font-mono text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-100 shrink-0 ml-2">
+                                                                {cust.cust_id}
+                                                            </span>
+                                                        </div>
+                                                    ))
+                                                ) : (
+                                                    <div className="px-3 py-2.5 text-center text-slate-400 italic">
+                                                        Customer tidak ditemukan
                                                     </div>
-                                                ))
-                                            ) : (
-                                                <div className="px-3 py-2.5 text-center text-slate-400 italic">
-                                                    Customer tidak ditemukan
+                                                )}
+                                            </div>
+                                        );
+                                    })()}
+                                </div>
+
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="block mb-1 text-slate-600 uppercase">DN / OD / SJ NUMBER *</label>
+                                        <input
+                                            type="text"
+                                            required
+                                            maxLength={50}
+                                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono font-black text-indigo-950 bg-white outline-none focus:border-indigo-600"
+                                            placeholder="50 CHARACTERS MAX..."
+                                            value={formData.nodo}
+                                            onChange={e => setFormData({ ...formData, nodo: e.target.value })}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block mb-1 text-slate-600 uppercase">TANGGAL HANDOVER</label>
+                                        <input
+                                            type="date"
+                                            onClick={openDatePicker}
+                                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600 cursor-pointer"
+                                            value={formData.tanggal_handover}
+                                            onChange={e => setFormData({ ...formData, tanggal_handover: e.target.value })}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* 2. CONSIGNMENT NOTE */}
+                            <div className="space-y-3 pb-3 border-b border-slate-200">
+                                <h5 className="font-black text-xs text-indigo-900 uppercase">CONSIGNMENT NOTE</h5>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="block mb-1 text-slate-600 uppercase">NOMOR BTT</label>
+                                        <input
+                                            type="text"
+                                            maxLength={20}
+                                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono uppercase bg-white outline-none focus:border-indigo-600"
+                                            placeholder="NOMOR BTT..."
+                                            value={formData.noskb}
+                                            onChange={e => setFormData({ ...formData, noskb: e.target.value.toUpperCase() })}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block mb-1 text-slate-600 uppercase">PICKUP FROM</label>
+                                        <input
+                                            type="text"
+                                            maxLength={150}
+                                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs uppercase bg-white outline-none focus:border-indigo-600"
+                                            placeholder="LOKASI PICKUP..."
+                                            value={formData.pickup_from}
+                                            onChange={e => setFormData({ ...formData, pickup_from: e.target.value.toUpperCase() })}
+                                        />
+                                    </div>
+                                </div>
+                                <div>
+                                    <label className="block mb-1 text-slate-600 uppercase">KETERANGAN</label>
+                                    <input
+                                        type="text"
+                                        maxLength={150}
+                                        className="w-full p-2.5 border border-slate-300 rounded-lg text-xs uppercase bg-white outline-none focus:border-indigo-600"
+                                        placeholder="KETERANGAN TAMBAHAN..."
+                                        value={formData.keterangan}
+                                        onChange={e => setFormData({ ...formData, keterangan: e.target.value.toUpperCase() })}
+                                    />
+                                </div>
+                            </div>
+
+                            {/* 3. DELIVERY INFO */}
+                            <div className="space-y-3 pb-3 border-b border-slate-200">
+                                <h5 className="font-black text-xs text-indigo-900 uppercase">DELIVERY INFO</h5>
+                                <div className="grid grid-cols-3 gap-3">
+                                    <div>
+                                        <label className="block mb-1 text-slate-600 uppercase">TANGGAL BERANGKAT</label>
+                                        <input
+                                            type="date"
+                                            onClick={openDatePicker}
+                                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600 cursor-pointer"
+                                            value={formData.tanggal_berangkat}
+                                            onChange={e => setFormData({ ...formData, tanggal_berangkat: e.target.value })}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block mb-1 text-slate-600 uppercase">TANGGAL KENDARAAN TIBA</label>
+                                        <input
+                                            type="date"
+                                            onClick={openDatePicker}
+                                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600 cursor-pointer"
+                                            value={formData.tanggal_kendaraan_tiba}
+                                            onChange={e => setFormData({ ...formData, tanggal_kendaraan_tiba: e.target.value })}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block mb-1 text-slate-600 uppercase">TANGGAL PI DISETUJUI</label>
+                                        <input
+                                            type="date"
+                                            onClick={openDatePicker}
+                                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600 cursor-pointer"
+                                            value={formData.tanggal_pi_disetujui}
+                                            onChange={e => setFormData({ ...formData, tanggal_pi_disetujui: e.target.value })}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* 4. RECEIVE INFO */}
+                            <div className="space-y-3 pb-3 border-b border-slate-200">
+                                <h5 className="font-black text-xs text-indigo-900 uppercase">RECEIVE INFO</h5>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="block mb-1 text-slate-600 uppercase">
+                                            TANGGAL DITERIMA {formData.nama_penerima?.trim() ? '*' : ''}
+                                        </label>
+                                        <input
+                                            type="date"
+                                            required={Boolean(formData.nama_penerima?.trim())}
+                                            onClick={openDatePicker}
+                                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600 cursor-pointer"
+                                            value={formData.tanggal_diterima}
+                                            onChange={e => setFormData({ ...formData, tanggal_diterima: e.target.value })}
+                                        />
+                                    </div>
+                                    <div className="relative">
+                                        <label className="block mb-1 text-slate-600 uppercase">
+                                            NAMA PENERIMA {formData.tanggal_diterima ? '*' : ''}
+                                        </label>
+                                        <input
+                                            type="text"
+                                            required={Boolean(formData.tanggal_diterima)}
+                                            maxLength={50}
+                                            autoComplete="off"
+                                            className="w-full p-2.5 border border-slate-300 rounded-lg text-xs uppercase bg-white outline-none focus:border-indigo-600"
+                                            placeholder="Ketik atau pilih riwayat penerima..."
+                                            value={formData.nama_penerima}
+                                            onFocus={() => setShowPenerimaDropdown(true)}
+                                            onBlur={() => setTimeout(() => setShowPenerimaDropdown(false), 180)}
+                                            onChange={e => {
+                                                setFormData({ ...formData, nama_penerima: e.target.value.toUpperCase() });
+                                                setShowPenerimaDropdown(true);
+                                            }}
+                                        />
+
+                                        {showPenerimaDropdown && (() => {
+                                            const kw = (formData.nama_penerima || '').trim().toUpperCase();
+                                            const filteredHistory = penerimaHistory.filter(
+                                                (h) => !kw || (h.nama_penerima || '').includes(kw)
+                                            );
+                                            if (filteredHistory.length === 0) return null;
+
+                                            return (
+                                                <div className="absolute left-0 right-0 bottom-full mb-1 bg-white border border-indigo-300 rounded-xl shadow-2xl max-h-44 overflow-y-auto z-50 divide-y divide-slate-100 text-xs">
+                                                    <div className="px-3 py-1.5 bg-indigo-50 text-[10px] font-black text-indigo-800 uppercase tracking-wider sticky top-0">
+                                                        Riwayat Nama Penerima Sebelumnya
+                                                    </div>
+                                                    {filteredHistory.map((item, idx) => (
+                                                        <div
+                                                            key={idx}
+                                                            onMouseDown={() => {
+                                                                setFormData({ ...formData, nama_penerima: item.nama_penerima });
+                                                                setShowPenerimaDropdown(false);
+                                                            }}
+                                                            className="px-3 py-2 hover:bg-indigo-50 cursor-pointer flex items-center justify-between transition"
+                                                        >
+                                                            <span className="font-bold text-slate-800">{item.nama_penerima}</span>
+                                                            <span className="text-[10px] font-mono text-slate-400">
+                                                                {item.total_dipakai}x
+                                                            </span>
+                                                        </div>
+                                                    ))}
                                                 </div>
-                                            )}
-                                        </div>
-                                    );
-                                })()}
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label className="block mb-1 text-slate-600 uppercase">DN / OD / SJ NUMBER *</label>
-                                    <input
-                                        type="text"
-                                        required
-                                        maxLength={50}
-                                        className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono font-black bg-white text-indigo-900 focus:border-indigo-600"
-                                        placeholder="50 CHARACTERS MAX..."
-                                        value={formData.nodo}
-                                        onChange={e => setFormData({ ...formData, nodo: e.target.value })}
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block mb-1 text-slate-600 uppercase">TANGGAL HANDOVER</label>
-                                    <input
-                                        type="date"
-                                        className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white outline-none focus:border-indigo-600"
-                                        value={formData.tanggal_handover}
-                                        onChange={e => setFormData({ ...formData, tanggal_handover: e.target.value })}
-                                    />
+                                            );
+                                        })()}
+                                    </div>
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label className="block mb-1 text-slate-600 uppercase">NOMOR BTT</label>
-                                    <input
-                                        type="text"
-                                        className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono uppercase"
-                                        placeholder="NOMOR BTT..."
-                                        value={formData.noskb}
-                                        onChange={e => setFormData({ ...formData, noskb: e.target.value.toUpperCase() })}
-                                    />
+                            {/* 5. INV & DO ORIGINAL/COPY INFO */}
+                            <div className="space-y-2.5 pb-2">
+                                <div className="flex items-center justify-between">
+                                    <h5 className="font-black text-xs text-indigo-900 uppercase">
+                                        INV &amp; DO ORIGINAL/COPY INFO
+                                    </h5>
+                                    <span className="px-3 py-1 bg-[#04AA6D] text-white text-[10px] font-black rounded-md uppercase tracking-wide">
+                                        UBAH MARK Invoice &amp; DO Copy/Original
+                                    </span>
                                 </div>
-                                <div>
-                                    <label className="block mb-1 text-slate-600 uppercase">PICKUP FROM</label>
-                                    <input
-                                        type="text"
-                                        className="w-full p-2.5 border border-slate-300 rounded-lg text-xs uppercase"
-                                        placeholder="LOKASI PICKUP..."
-                                        value={formData.pickup_from}
-                                        onChange={e => setFormData({ ...formData, pickup_from: e.target.value.toUpperCase() })}
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label className="block mb-1 text-slate-600 uppercase">TANGGAL DITERIMA</label>
-                                    <input
-                                        type="date"
-                                        className="w-full p-2.5 border border-slate-300 rounded-lg text-xs font-mono bg-white"
-                                        value={formData.tanggal_diterima}
-                                        onChange={e => setFormData({ ...formData, tanggal_diterima: e.target.value })}
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block mb-1 text-slate-600 uppercase">NAMA PENERIMA</label>
-                                    <input
-                                        type="text"
-                                        className="w-full p-2.5 border border-slate-300 rounded-lg text-xs uppercase"
-                                        placeholder="NAMA PENERIMA..."
-                                        value={formData.nama_penerima}
-                                        onChange={e => setFormData({ ...formData, nama_penerima: e.target.value.toUpperCase() })}
-                                    />
+                                <div className="grid grid-cols-4 gap-2.5 pt-1">
+                                    {[
+                                        { key: 'inv', label: 'INVOICE (INV)' },
+                                        { key: 'grn', label: 'GRN' },
+                                        { key: 'faktur_pajak', label: 'FAKTUR PAJAK' },
+                                        { key: 'dokumen_lain', label: 'DO COPY / ORIG' }
+                                    ].map(doc => {
+                                        const active = Boolean(formData[doc.key]);
+                                        return (
+                                            <label
+                                                key={doc.key}
+                                                className={`flex items-center justify-between p-2.5 rounded-lg border cursor-pointer transition ${active
+                                                    ? 'bg-emerald-50 border-emerald-500 text-emerald-900'
+                                                    : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50'
+                                                    }`}
+                                            >
+                                                <span className="text-[11px] font-bold">{doc.label}</span>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={active}
+                                                    onChange={e => setFormData(prev => ({ ...prev, [doc.key]: e.target.checked }))}
+                                                    className="w-4 h-4 accent-[#04AA6D] cursor-pointer"
+                                                />
+                                            </label>
+                                        );
+                                    })}
                                 </div>
                             </div>
 
-                            <div>
-                                <label className="block mb-1 text-slate-600 uppercase">KETERANGAN</label>
-                                <input
-                                    type="text"
-                                    className="w-full p-2.5 border border-slate-300 rounded-lg text-xs uppercase"
-                                    placeholder="KETERANGAN..."
-                                    value={formData.keterangan}
-                                    onChange={e => setFormData({ ...formData, keterangan: e.target.value.toUpperCase() })}
-                                />
-                            </div>
+                            {/* FOOTER TOMBOL + USER INPUT INFORMATION */}
+                            <div className="flex items-center justify-between pt-3 border-t border-slate-200 mt-4">
+                                <span className="text-[11px] font-semibold text-slate-500">
+                                    User Input Information : <b className="text-indigo-900 font-mono">{currentUsername}</b>
+                                </span>
 
-                            <div className="flex justify-end gap-2 pt-3 border-t mt-4">
-                                <button
-                                    type="button"
-                                    onClick={() => setIsModalOpen(false)}
-                                    className="px-5 py-2.5 border text-slate-600 font-bold rounded-lg uppercase cursor-pointer hover:bg-slate-100"
-                                >
-                                    BATAL
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={saving}
-                                    className="px-6 py-2.5 bg-indigo-900 hover:bg-indigo-950 text-white font-bold rounded-lg uppercase shadow-md cursor-pointer disabled:opacity-60"
-                                >
-                                    {saving ? 'MENYIMPAN...' : 'SIMPAN V2'}
-                                </button>
+                                <div className="flex gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsModalOpen(false)}
+                                        className="px-5 py-2.5 border border-slate-300 text-slate-600 font-bold rounded-lg uppercase cursor-pointer hover:bg-slate-100"
+                                    >
+                                        RESET / BATAL
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        disabled={saving}
+                                        className="px-6 py-2.5 bg-indigo-900 hover:bg-indigo-950 text-white font-bold rounded-lg uppercase shadow-md cursor-pointer disabled:opacity-60"
+                                    >
+                                        {saving ? 'MENYIMPAN...' : 'SIMPAN'}
+                                    </button>
+                                </div>
                             </div>
                         </form>
                     </div>
                 </div>
             )}
 
-            {/* MODAL EDIT DETAIL CARGO PER DN (opr_t_lspb_detail_v2.asp) */}
+            {/* MODAL EDIT DETAIL CARGO PER DN */}
             {isDetailModalOpen && (
                 <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
                     <div className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border flex flex-col overflow-hidden">
