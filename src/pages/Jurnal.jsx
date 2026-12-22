@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom';
+import { useSearchParams } from 'react-router-dom';
 import api from '../api/axios';
 import DataTableTemplate from '../components/organisms/DataTableTemplate';
 import { useDarkMode } from '../context/DarkModeContext';
@@ -9,6 +10,7 @@ import logoDakota from '../assets/new_logo 2.png';
 
 const Jurnal = () => {
     const { isDarkMode } = useDarkMode();
+    const [searchParams, setSearchParams] = useSearchParams();
     const [data, setData] = useState([]);
     const [cabangList, setCabangList] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -435,6 +437,72 @@ const Jurnal = () => {
         });
         setIsModalOpen(true);
     };
+
+    // Otomatis buka form Edit Jurnal jika diarahkan dari halaman Jurnal Tidak Seimbang (?edit=NO_JURNAL)
+    useEffect(() => {
+        const editNo = (searchParams.get('edit') || '').trim();
+        if (!editNo) return;
+
+        const openEditFromUrl = async () => {
+            setSearchNoJurnal(editNo);
+            setIsFilterActive(true);
+            setIsEditMode(true);
+
+            try {
+                const token = localStorage.getItem('token');
+                const ptId = getActivePtId();
+                const res = await api.get(
+                    `/gl/jurnal/detail/${encodeURIComponent(editNo)}?pt_id=${encodeURIComponent(ptId)}`,
+                    { headers: { Authorization: `Bearer ${token}` } }
+                );
+
+                const hdr = res.data?.header || {};
+                const agenInfo = res.data?.agen_info || {};
+                const rawDetails = res.data?.details || [];
+                const tglHeader = hdr.tjurh_tanggal
+                    ? String(hdr.tjurh_tanggal).split('T')[0]
+                    : today;
+
+                setFormData({
+                    tjurh_no: hdr.tjurh_no || editNo,
+                    tjurh_tanggal: tglHeader,
+                    tjurh_type: hdr.tjurh_type || 'M',
+                    tjurh_keterangan: hdr.tjurh_keterangan && hdr.tjurh_keterangan !== '-' ? hdr.tjurh_keterangan : '',
+                    tjurh_cbid: agenInfo.agen_id || '1'
+                });
+
+                setDetails(rawDetails.map(d => ({
+                    ...d,
+                    ca_name: d.ca_name || d.sakun_nama || d.tjurd_acccode,
+                    tjurd_agenid: d.tjurd_agenid || '1',
+                    agen_nama: d.agen_nama || 'DLI PUSAT'
+                })));
+
+                setCoaKeyword('');
+                setEntryRow({
+                    tjurd_acccode: '',
+                    ca_name: '',
+                    tjurd_agenid: agenInfo.agen_id || '1',
+                    agen_nama: agenInfo.agen_nama || '',
+                    tjurd_keterangan: hdr.tjurh_keterangan && hdr.tjurh_keterangan !== '-' ? hdr.tjurh_keterangan : '',
+                    tjurd_debet: 0,
+                    tjurd_kredit: 0
+                });
+
+                setIsModalOpen(true);
+
+                // Bersihkan ?edit= dari URL agar modal tidak terbuka lagi saat halaman di-refresh
+                const nextParams = new URLSearchParams(searchParams);
+                nextParams.delete('edit');
+                setSearchParams(nextParams, { replace: true });
+            } catch (err) {
+                console.error('Gagal membuka edit jurnal dari URL:', err);
+                Swal.fire('Info', `Data jurnal ${editNo} tidak ditemukan.`, 'warning');
+            }
+        };
+
+        openEditFromUrl();
+    }, [searchParams]);
 
     const totalDebet = details.reduce((acc, curr) => acc + (parseFloat(curr.tjurd_debet) || 0), 0);
     const totalKredit = details.reduce((acc, curr) => acc + (parseFloat(curr.tjurd_kredit) || 0), 0);

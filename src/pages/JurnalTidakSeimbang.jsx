@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import DataTableTemplate from '../components/organisms/DataTableTemplate';
 import { useDarkMode } from '../context/DarkModeContext';
-import { Search, Scale, RefreshCw, FileSpreadsheet, Download, RotateCcw } from 'lucide-react';
+import { Search, Scale, RefreshCw, FileSpreadsheet, Download, RotateCcw, Pencil, Trash2, X, ExternalLink } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 const JurnalTidakSeimbang = () => {
@@ -58,11 +59,17 @@ const JurnalTidakSeimbang = () => {
         (!currentActiveAgen.id && !currentActiveAgen.nama);
 
     // 🔍 State Filter Modern (Tanpa Checkbox)
+    const navigate = useNavigate();
+    const [selectedJurnal, setSelectedJurnal] = useState(null);
+
+    // 🔍 State Filter Modern (Tanpa Checkbox)
     const [showFilter, setShowFilter] = useState(true);
-    const todayStr = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const todayStr = now.toISOString().split('T')[0];
+    const firstOfMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
     const [filterParams, setFilterParams] = useState({
         cabangId: isHoldingUser ? '' : currentActiveAgen.id,
-        tanggalStart: todayStr,
+        tanggalStart: firstOfMonthStr,
         tanggalEnd: todayStr,
         noJurnal: ''
     });
@@ -151,7 +158,7 @@ const JurnalTidakSeimbang = () => {
     const handleResetFilter = () => {
         const defaultFilter = {
             cabangId: isHoldingUser ? '' : currentActiveAgen.id,
-            tanggalStart: todayStr,
+            tanggalStart: firstOfMonthStr,
             tanggalEnd: todayStr,
             noJurnal: ''
         };
@@ -234,12 +241,66 @@ const JurnalTidakSeimbang = () => {
         }
     };
 
+    // ✏️ Arahkan ke halaman edit jurnal
+    const handleEditJurnal = (noJurnal) => {
+        setSelectedJurnal(null);
+        // Sesuaikan path route jika berbeda di App.jsx
+        navigate(`/general-ledger/jurnal?edit=${encodeURIComponent(noJurnal)}&from=unbalanced`);
+    };
+
+    // 🗑️ Hapus jurnal dari modal aksi
+    const handleHapusJurnal = async (item) => {
+        const confirm = await Swal.fire({
+            title: 'HAPUS JURNAL?',
+            html: `Apakah Anda yakin ingin menghapus jurnal <b class="font-mono">${item.no_jurnal}</b>?`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#e11d48',
+            cancelButtonColor: '#64748b',
+            confirmButtonText: 'Ya, Hapus',
+            cancelButtonText: 'Batal'
+        });
+
+        if (!confirm.isConfirmed) return;
+
+        try {
+            const token = localStorage.getItem('token');
+            const ptId = localStorage.getItem('pt_id') || 'C';
+            // Sesuaikan endpoint delete dengan router Go Anda
+            await api.delete(`/gl/jurnal/${encodeURIComponent(item.no_jurnal)}`, {
+                params: { pt_id: ptId },
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            setSelectedJurnal(null);
+            Swal.fire({
+                title: 'BERHASIL',
+                text: `Jurnal ${item.no_jurnal} dihapus.`,
+                icon: 'success',
+                timer: 1400,
+                showConfirmButton: false
+            });
+            fetchJurnalTidakSeimbang();
+        } catch (err) {
+            Swal.fire('GAGAL', err.response?.data?.message || 'Gagal menghapus jurnal.', 'error');
+        }
+    };
+
     // 📌 Kolom Tabel
     const columns = [
         {
             header: 'NO. JURNAL',
             accessor: 'no_jurnal',
-            render: (i) => <span className="font-mono font-black text-blue-700 tracking-wider">📑 {i.no_jurnal || '-'}</span>
+            render: (i) => (
+                <button
+                    type="button"
+                    onClick={() => setSelectedJurnal(i)}
+                    className="font-mono font-black text-blue-600 hover:text-blue-800 hover:underline tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition"
+                    title="Klik untuk Edit / Hapus Jurnal"
+                >
+                    📑 {i.no_jurnal || '-'}
+                    <ExternalLink size={12} className="opacity-60" />
+                </button>
+            )
         },
         {
             header: 'TANGGAL',
@@ -452,6 +513,76 @@ const JurnalTidakSeimbang = () => {
                 searchValue={globalSearch}
                 onSearchChange={(e) => setGlobalSearch(e.target.value)}
             />
+
+            {/* MODAL AKSI JURNAL (PENGGANTI OVERLAY spselect ASP LAWAS) */}
+            {selectedJurnal && (
+                <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+                    <div className={`w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden ${isDarkMode ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-slate-200 text-slate-800'}`}>
+                        <div className="px-5 py-3.5 bg-[#004b84] text-white flex items-center justify-between">
+                            <div>
+                                <p className="text-[10px] uppercase tracking-wider text-sky-200 font-semibold">Nomor Jurnal Dipilih</p>
+                                <h3 className="font-mono font-black text-sm">{selectedJurnal.no_jurnal}</h3>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setSelectedJurnal(null)}
+                                className="p-1 rounded-lg hover:bg-white/20 cursor-pointer transition"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        <div className="p-5 space-y-4 text-xs">
+                            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5 text-slate-700">
+                                <div className="flex justify-between">
+                                    <span className="text-slate-400 font-semibold">Tanggal</span>
+                                    <span className="font-bold">{selectedJurnal.tanggal || '-'}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-slate-400 font-semibold">Debet / Kredit</span>
+                                    <span className="font-mono font-bold">
+                                        Rp {(Number(selectedJurnal.debet) || 0).toLocaleString('en-US')} / Rp {(Number(selectedJurnal.kredit) || 0).toLocaleString('en-US')}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-slate-400 font-semibold">Selisih</span>
+                                    <span className="font-mono font-black text-amber-700">
+                                        Rp {(Number(selectedJurnal.selisih) || 0).toLocaleString('en-US')}
+                                    </span>
+                                </div>
+                                <div className="pt-1 border-t border-slate-200 text-[11px] text-slate-600">
+                                    {selectedJurnal.keterangan || '-'}
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2.5">
+                                <button
+                                    type="button"
+                                    onClick={() => handleEditJurnal(selectedJurnal.no_jurnal)}
+                                    className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition"
+                                >
+                                    <Pencil size={14} /> Edit Jurnal
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handleHapusJurnal(selectedJurnal)}
+                                    className="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer transition"
+                                >
+                                    <Trash2 size={14} /> Hapus
+                                </button>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={() => setSelectedJurnal(null)}
+                                className="w-full py-2 border border-slate-300 hover:bg-slate-100 text-slate-600 font-bold rounded-xl text-xs uppercase tracking-wider cursor-pointer transition"
+                            >
+                                Batal
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
         </div>
     );
