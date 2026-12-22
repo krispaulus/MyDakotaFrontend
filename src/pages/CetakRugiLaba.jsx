@@ -9,13 +9,16 @@ const CetakRugiLaba = () => {
 
     const now = new Date();
     const currentMonth = String(now.getMonth() + 1).padStart(2, '0');
+    const currentYear = String(now.getFullYear());
+    const activeAgenId = (localStorage.getItem('active_agen_id') || '1').trim();
+    const isPusat = activeAgenId === '' || activeAgenId === '1' || activeAgenId === '001' || activeAgenId.toUpperCase() === 'ALL';
 
     // 📊 State Filter Parameter
     const [filterParams, setFilterParams] = useState({
         bulan: currentMonth,
-        tahun: '2023',
+        tahun: currentYear,
         jnslap: 'H',   // 'H' = Header, 'D' = Detail
-        cabang: localStorage.getItem('active_agen_id') || '1'
+        cabang: activeAgenId
     });
 
     const [cabangList, setCabangList] = useState([]);
@@ -171,10 +174,11 @@ const CetakRugiLaba = () => {
                         <label className="font-bold text-slate-600 uppercase block">Agen / Cabang</label>
                         <select
                             value={filterParams.cabang}
+                            disabled={!isPusat}
                             onChange={e => setFilterParams({ ...filterParams, cabang: e.target.value })}
-                            className="w-full p-2.5 border border-slate-300 rounded-lg bg-white font-bold text-slate-900 outline-none"
+                            className={`w-full p-2.5 border border-slate-300 rounded-lg font-bold outline-none ${!isPusat ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white text-slate-900'}`}
                         >
-                            <option value="1">KONSOLIDASI (SEMUA AGEN)</option>
+                            {isPusat && <option value="1">KONSOLIDASI (SEMUA AGEN)</option>}
                             {cabangList.map((c) => (
                                 <option key={c.agen_id} value={c.agen_id}>{c.agen_nama}</option>
                             ))}
