@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import api from '../api/axios';
 import { useDarkMode } from '../context/DarkModeContext';
-import { Lock, RefreshCw, Send, FileText, CheckCircle2 } from 'lucide-react';
+import { Lock, Unlock, RefreshCw, Send, FileText, CheckCircle2 } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 const PostingJurnal = () => {
@@ -18,7 +18,11 @@ const PostingJurnal = () => {
         unposted_jurnal: 0,
         unposted_cashbank: 0,
         unposted_vendor: 0,
-        total_unposted: 0
+        total_unposted: 0,
+        posted_jurnal: 0,
+        posted_cashbank: 0,
+        posted_vendor: 0,
+        total_posted: 0
     });
     const [unpostedList, setUnpostedList] = useState([]);
 
@@ -79,6 +83,60 @@ const PostingJurnal = () => {
     useEffect(() => {
         fetchPostingStatus(false);
     }, [bulan, tahun]);
+
+    const handleProcessUnposting = () => {
+        Swal.fire({
+            title: 'PROSES UNPOSTING PEMBUKUAN?',
+            text: `Apakah Anda yakin ingin MEMBUKA KUNCI (Unposting) periode ${bulan}/${tahun}? Seluruh transaksi pada periode ini akan kembali berstatus UNPOSTED.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#e11d48',
+            cancelButtonColor: '#64748b',
+            confirmButtonText: 'Ya, Unposting Sekarang!',
+            cancelButtonText: 'Batal',
+            didOpen: () => {
+                const container = document.querySelector('.swal2-container');
+                if (container) container.style.zIndex = '9999999';
+            }
+        }).then(async (result) => {
+            if (result.isConfirmed) {
+                setProcessing(true);
+                try {
+                    const token = localStorage.getItem('token');
+                    await api.post('/gl/posting-jurnal/unposting', {
+                        bulan: bulan,
+                        tahun: tahun
+                    }, {
+                        headers: { Authorization: `Bearer ${token}` }
+                    });
+
+                    Swal.fire({
+                        title: 'BERHASIL!',
+                        text: `Unposting Periode ${bulan}/${tahun} Berhasil Diselesaikan!`,
+                        icon: 'success',
+                        didOpen: () => {
+                            const container = document.querySelector('.swal2-container');
+                            if (container) container.style.zIndex = '9999999';
+                        }
+                    });
+
+                    fetchPostingStatus(false);
+                } catch (err) {
+                    Swal.fire({
+                        title: 'GAGAL!',
+                        text: err.response?.data?.message || 'Gagal memproses unposting pembukuan.',
+                        icon: 'error',
+                        didOpen: () => {
+                            const container = document.querySelector('.swal2-container');
+                            if (container) container.style.zIndex = '9999999';
+                        }
+                    });
+                } finally {
+                    setProcessing(false);
+                }
+            }
+        });
+    };
 
     const handleProcessPosting = (e) => {
         e.preventDefault();
@@ -274,16 +332,35 @@ const PostingJurnal = () => {
                         )}
                     </div>
 
-                    <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
-                        {/* 🌟 TOMBOL PROSES POSTING DIBUAT DENGAN OPSI AKTIF/BISA DIKLIK KAPAN SAJA */}
-                        <button
-                            type="submit"
-                            disabled={processing}
-                            className="px-8 py-3 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl transition shadow-md uppercase cursor-pointer flex items-center gap-2 text-xs"
-                        >
-                            <Send size={16} />
-                            {processing ? 'MEMPROSES POSTING...' : `PROSES POSTING (${bulan}/${tahun})`}
-                        </button>
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
+                        <div className="text-xs font-semibold text-slate-500">
+                            Total Transaksi Sudah Diposting ({bulan}/{tahun}):{' '}
+                            <span className="font-mono font-black text-emerald-600">
+                                {statusSummary.total_posted || 0}
+                            </span>{' '}
+                            (Jurnal: {statusSummary.posted_jurnal || 0}, Kas/Bank: {statusSummary.posted_cashbank || 0}, Vendor: {statusSummary.posted_vendor || 0})
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-3">
+                            <button
+                                type="button"
+                                onClick={handleProcessUnposting}
+                                disabled={processing || (statusSummary.total_posted || 0) === 0}
+                                className="px-6 py-3 bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold rounded-xl transition shadow-md uppercase cursor-pointer flex items-center gap-2 text-xs"
+                            >
+                                <Unlock size={16} />
+                                {processing ? 'MEMPROSES...' : `UNPOSTING (${bulan}/${tahun})`}
+                            </button>
+
+                            <button
+                                type="submit"
+                                disabled={processing}
+                                className="px-8 py-3 bg-amber-500 hover:bg-amber-600 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold rounded-xl transition shadow-md uppercase cursor-pointer flex items-center gap-2 text-xs"
+                            >
+                                <Send size={16} />
+                                {processing ? 'MEMPROSES...' : `PROSES POSTING (${bulan}/${tahun})`}
+                            </button>
+                        </div>
                     </div>
                 </form>
             </div>
