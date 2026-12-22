@@ -75,7 +75,9 @@ const InsentifSuperadmin = () => {
     const fetchList = async (customFilter = filter) => {
         setLoading(true);
         try {
+            const ptId = localStorage.getItem('selected_pt') || 'C';
             const params = new URLSearchParams();
+            params.append('pt_id', ptId);
             if (customFilter.tgl1) params.append('tgl1', customFilter.tgl1);
             if (customFilter.tgl2) params.append('tgl2', customFilter.tgl2);
             if (customFilter.agenid) params.append('agenid', customFilter.agenid);
@@ -117,6 +119,41 @@ const InsentifSuperadmin = () => {
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;');
 
+        // Hitung Total Summary Atas (BTT)
+        const totalBiayaKirim = details.reduce((acc, d) => acc + Number(d.ipicd_biayakirim || 0), 0);
+        const totalBiayaPenerus = details.reduce((acc, d) => acc + Number(d.biaya_penerus || 0), 0);
+        const totalBiayaPacking = details.reduce((acc, d) => acc + Number(d.biaya_packing || 0), 0);
+        const totalTagihan = details.reduce((acc, d) => acc + Number(d.total_tagihan || 0), 0);
+        const totalInsentifDetail = details.reduce((acc, d) => acc + Number(d.ipicd_nilaiinsentif || 0), 0);
+
+        // Hitung Total Summary Bawah (Klaim)
+        const totalNilaiPotong = klaims.reduce((acc, k) => acc + Number(k.ipicdk_nilaipotong || 0), 0);
+        const totalPengurangKlaim = klaims.reduce((acc, k) => acc + Number(k.pengurangan_insentif || 0), 0);
+
+        // Hitung Total Rekap Per Customer
+        const rekapTotal = rekaps.reduce(
+            (acc, r) => ({
+                jml_btt: acc.jml_btt + Number(r.jml_btt || 0),
+                biaya_kirim: acc.biaya_kirim + Number(r.total_biaya_kirim || 0),
+                insentif_kotor: acc.insentif_kotor + Number(r.total_insentif_kotor || 0),
+                jml_klaim: acc.jml_klaim + Number(r.jml_klaim || 0),
+                nilai_potong: acc.nilai_potong + Number(r.total_nilai_potong || 0),
+                pengurang_insentif: acc.pengurang_insentif + Number(r.total_pengurang_insentif || 0),
+                insentif_bersih: acc.insentif_bersih + Number(r.insentif_bersih || 0),
+                jml_btt_lewat: acc.jml_btt_lewat + Number(r.jml_btt_lewat || 0),
+            }),
+            {
+                jml_btt: 0,
+                biaya_kirim: 0,
+                insentif_kotor: 0,
+                jml_klaim: 0,
+                nilai_potong: 0,
+                pengurang_insentif: 0,
+                insentif_bersih: 0,
+                jml_btt_lewat: 0,
+            }
+        );
+
         const detailRowsHtml = details
             .map(
                 (d, idx) => `
@@ -126,10 +163,14 @@ const InsentifSuperadmin = () => {
                     <td class="mono">${escapeHtml(d.ipicd_artihid || '-')}</td>
                     <td>${escapeHtml(d.ipicd_custname)}</td>
                     <td>${escapeHtml(d.kota_tujuan || '-')}</td>
+                    <td>${escapeHtml(d.nama_penerima || '-')}</td>
                     <td>${escapeHtml(d.layanan || '-')}</td>
                     <td class="center">${escapeHtml(d.ipicd_tgllunas || '-')}</td>
                     <td class="right">${formatNumberPrint(d.ipicd_biayakirim)}</td>
+                    <td class="right">${formatNumberPrint(d.biaya_penerus)}</td>
+                    <td class="right">${formatNumberPrint(d.biaya_packing)}</td>
                     <td class="right">${formatNumberPrint(d.total_tagihan)}</td>
+                    <td class="right">${Number(d.ipicd_perseninsentif || 0).toFixed(2)}%</td>
                     <td class="right bold">${formatNumberPrint(d.ipicd_nilaiinsentif)}</td>
                     <td class="center">${escapeHtml(d.ipicd_tglwajibkembali || '-')}</td>
                     <td class="center">${escapeHtml(d.ipicd_tglkembali || '-')}</td>
@@ -174,10 +215,7 @@ const InsentifSuperadmin = () => {
             )
             .join('');
 
-        const printWindow = window.open('', '_blank', 'width=1200,height=800');
-        if (!printWindow) return;
-
-        printWindow.document.write(`
+        const htmlContent = `
         <!DOCTYPE html>
         <html lang="id">
         <head>
@@ -186,18 +224,20 @@ const InsentifSuperadmin = () => {
             <style>
                 @page {
                     size: A4 landscape;
-                    margin: 10mm 12mm;
+                    margin: 8mm 10mm;
                 }
                 * {
                     box-sizing: border-box;
                     font-family: 'Segoe UI', Arial, sans-serif;
+                    -webkit-print-color-adjust: exact;
+                    print-color-adjust: exact;
                 }
                 body {
                     margin: 0;
                     padding: 0;
                     color: #1e293b;
-                    font-size: 10px;
-                    line-height: 1.35;
+                    font-size: 9px;
+                    line-height: 1.3;
                 }
                 .header-kop {
                     display: flex;
@@ -205,7 +245,7 @@ const InsentifSuperadmin = () => {
                     align-items: flex-start;
                     border-bottom: 2px solid #1e293b;
                     padding-bottom: 8px;
-                    margin-bottom: 12px;
+                    margin-bottom: 10px;
                 }
                 .pt-name {
                     font-size: 14px;
@@ -214,7 +254,7 @@ const InsentifSuperadmin = () => {
                     color: #0f172a;
                 }
                 .doc-title {
-                    font-size: 12px;
+                    font-size: 11px;
                     font-weight: 700;
                     color: #334155;
                     margin-top: 2px;
@@ -242,7 +282,7 @@ const InsentifSuperadmin = () => {
                     display: grid;
                     grid-template-columns: 1.3fr 1fr;
                     gap: 12px;
-                    margin-bottom: 12px;
+                    margin-bottom: 10px;
                 }
                 .box {
                     border: 1px solid #cbd5e1;
@@ -252,7 +292,7 @@ const InsentifSuperadmin = () => {
                 }
                 .meta-table td {
                     padding: 2px 6px 2px 0;
-                    font-size: 10px;
+                    font-size: 9.5px;
                 }
                 .meta-label {
                     color: #64748b;
@@ -264,22 +304,22 @@ const InsentifSuperadmin = () => {
                 }
                 .summary-table td {
                     padding: 2px 4px;
-                    font-size: 10px;
+                    font-size: 9.5px;
                 }
                 .summary-total td {
                     border-top: 1.5px solid #334155;
                     padding-top: 4px;
-                    font-size: 11px;
+                    font-size: 10.5px;
                     font-weight: 800;
                 }
                 .section-title {
-                    font-size: 10px;
+                    font-size: 9.5px;
                     font-weight: 800;
                     text-transform: uppercase;
-                    letter-spacing: 0.5px;
+                    letter-spacing: 0.4px;
                     background: #e2e8f0;
                     color: #0f172a;
-                    padding: 5px 8px;
+                    padding: 4px 8px;
                     border: 1px solid #cbd5e1;
                     border-bottom: none;
                     margin-top: 10px;
@@ -292,8 +332,8 @@ const InsentifSuperadmin = () => {
                 table.data-table th,
                 table.data-table td {
                     border: 1px solid #cbd5e1;
-                    padding: 4px 5px;
-                    font-size: 9px;
+                    padding: 3px 4px;
+                    font-size: 7.5px;
                     vertical-align: top;
                 }
                 table.data-table th {
@@ -301,6 +341,12 @@ const InsentifSuperadmin = () => {
                     font-weight: 700;
                     color: #334155;
                     text-transform: uppercase;
+                }
+                table.data-table tfoot td {
+                    background: #e2e8f0;
+                    font-weight: 800;
+                    font-size: 8px;
+                    border-top: 1.5px solid #334155;
                 }
                 table.data-table tr {
                     page-break-inside: avoid;
@@ -313,22 +359,22 @@ const InsentifSuperadmin = () => {
                 .center { text-align: center; }
                 .bold { font-weight: 700; }
                 .mono { font-family: Consolas, monospace; }
-                .small { font-size: 8.5px; }
+                .small { font-size: 7px; }
                 .muted { color: #64748b; padding: 8px !important; }
                 .text-danger { color: #be123c; }
                 .sign-grid {
                     display: grid;
                     grid-template-columns: repeat(3, 1fr);
                     gap: 24px;
-                    margin-top: 22px;
+                    margin-top: 20px;
                     page-break-inside: avoid;
                 }
                 .sign-box {
                     text-align: center;
-                    font-size: 10px;
+                    font-size: 9.5px;
                 }
                 .sign-space {
-                    height: 54px;
+                    height: 50px;
                 }
                 .sign-line {
                     border-top: 1px solid #334155;
@@ -398,7 +444,7 @@ const InsentifSuperadmin = () => {
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th style="width:28px;">No</th>
+                                <th style="width:24px;">No</th>
                                 <th>Customer</th>
                                 <th class="right">Jml BTT</th>
                                 <th class="right">Biaya Kirim</th>
@@ -411,6 +457,19 @@ const InsentifSuperadmin = () => {
                             </tr>
                         </thead>
                         <tbody>${rekapRowsHtml}</tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="2" class="right">TOTAL</td>
+                                <td class="right">${rekapTotal.jml_btt}</td>
+                                <td class="right">${formatNumberPrint(rekapTotal.biaya_kirim)}</td>
+                                <td class="right">${formatNumberPrint(rekapTotal.insentif_kotor)}</td>
+                                <td class="right">${rekapTotal.jml_klaim}</td>
+                                <td class="right">${formatNumberPrint(rekapTotal.nilai_potong)}</td>
+                                <td class="right text-danger">${formatNumberPrint(rekapTotal.pengurang_insentif)}</td>
+                                <td class="right">${formatNumberPrint(rekapTotal.insentif_bersih)}</td>
+                                <td class="right">${rekapTotal.jml_btt_lewat}</td>
+                            </tr>
+                        </tfoot>
                     </table>
                     `
                 : `
@@ -418,15 +477,19 @@ const InsentifSuperadmin = () => {
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th style="width:26px;">No</th>
+                                <th style="width:22px;">No</th>
                                 <th>No. BTT</th>
                                 <th>Invoice</th>
                                 <th>Customer</th>
                                 <th>Tujuan</th>
+                                <th>Nama Penerima</th>
                                 <th>Layanan</th>
                                 <th class="center">Tgl Lunas</th>
                                 <th class="right">Biaya Kirim</th>
+                                <th class="right">Biaya Penerus</th>
+                                <th class="right">Biaya Packing</th>
                                 <th class="right">Total Tagihan</th>
+                                <th class="right">% Insentif</th>
                                 <th class="right">Insentif</th>
                                 <th class="center">Wajib Kembali</th>
                                 <th class="center">Tgl Kembali</th>
@@ -434,13 +497,25 @@ const InsentifSuperadmin = () => {
                             </tr>
                         </thead>
                         <tbody>${detailRowsHtml}</tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="8" class="right">TOTAL</td>
+                                <td class="right">${formatNumberPrint(totalBiayaKirim)}</td>
+                                <td class="right">${formatNumberPrint(totalBiayaPenerus)}</td>
+                                <td class="right">${formatNumberPrint(totalBiayaPacking)}</td>
+                                <td class="right">${formatNumberPrint(totalTagihan)}</td>
+                                <td></td>
+                                <td class="right">${formatNumberPrint(totalInsentifDetail)}</td>
+                                <td colspan="3"></td>
+                            </tr>
+                        </tfoot>
                     </table>
 
                     <div class="section-title">Summary Bawah &mdash; Klaim Pengurang (${klaims.length} Klaim)</div>
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th style="width:26px;">No</th>
+                                <th style="width:22px;">No</th>
                                 <th>No. Klaim</th>
                                 <th>No. BTT</th>
                                 <th>Customer</th>
@@ -450,6 +525,16 @@ const InsentifSuperadmin = () => {
                             </tr>
                         </thead>
                         <tbody>${klaimRowsHtml}</tbody>
+                        ${klaims.length > 0
+                    ? `<tfoot>
+                                <tr>
+                                    <td colspan="5" class="right">TOTAL</td>
+                                    <td class="right">${formatNumberPrint(totalNilaiPotong)}</td>
+                                    <td class="right text-danger">${formatNumberPrint(totalPengurangKlaim)}</td>
+                                </tr>
+                            </tfoot>`
+                    : ''
+                }
                     </table>
                     `
             }
@@ -474,17 +559,34 @@ const InsentifSuperadmin = () => {
                     <div class="small muted">Manager Marketing / Keuangan</div>
                 </div>
             </div>
-
-            <script>
-                window.onload = function() {
-                    window.focus();
-                    window.print();
-                };
-            </script>
         </body>
         </html>
-        `);
-        printWindow.document.close();
+        `;
+
+        // Hapus iframe print lama jika masih ada
+        const oldFrame = document.getElementById('print-insentif-frame');
+        if (oldFrame) oldFrame.remove();
+
+        const iframe = document.createElement('iframe');
+        iframe.id = 'print-insentif-frame';
+        iframe.style.position = 'fixed';
+        iframe.style.right = '0';
+        iframe.style.bottom = '0';
+        iframe.style.width = '0';
+        iframe.style.height = '0';
+        iframe.style.border = '0';
+        document.body.appendChild(iframe);
+
+        const iframeDoc = iframe.contentWindow.document;
+        iframeDoc.open();
+        iframeDoc.write(htmlContent);
+        iframeDoc.close();
+
+        iframe.onload = () => {
+            iframe.contentWindow.focus();
+            iframe.contentWindow.print();
+            setTimeout(() => iframe.remove(), 1000);
+        };
     };
 
     // State Modal Generate
@@ -513,7 +615,8 @@ const InsentifSuperadmin = () => {
 
     const fetchOptions = async () => {
         try {
-            const res = await api.get('/marketing/insentif-pic/options', getAuthHeaders());
+            const ptId = localStorage.getItem('selected_pt') || 'C';
+            const res = await api.get(`/marketing/insentif-pic/options?pt_id=${ptId}`, getAuthHeaders());
             if (res.data?.status === 'success') {
                 setCabangs(res.data.cabangs || []);
                 setPersenParam(res.data.persen_param || '');
@@ -860,8 +963,8 @@ const InsentifSuperadmin = () => {
                         {showFilterPicDropdown && (
                             <div
                                 className={`absolute left-0 right-0 z-30 mt-1 max-h-56 overflow-y-auto rounded-xl border shadow-xl ${isDarkMode
-                                        ? 'bg-slate-800 border-slate-600 divide-y divide-slate-700'
-                                        : 'bg-white border-slate-200 divide-y divide-slate-100'
+                                    ? 'bg-slate-800 border-slate-600 divide-y divide-slate-700'
+                                    : 'bg-white border-slate-200 divide-y divide-slate-100'
                                     }`}
                             >
                                 {searchingFilterPic ? (
@@ -876,8 +979,8 @@ const InsentifSuperadmin = () => {
                                             key={p.nip}
                                             onMouseDown={() => handleSelectFilterPic(p)}
                                             className={`px-3 py-2 text-xs cursor-pointer transition flex items-center justify-between gap-2 ${isDarkMode
-                                                    ? 'hover:bg-indigo-600 hover:text-white'
-                                                    : 'hover:bg-indigo-50 hover:text-indigo-700'
+                                                ? 'hover:bg-indigo-600 hover:text-white'
+                                                : 'hover:bg-indigo-50 hover:text-indigo-700'
                                                 }`}
                                         >
                                             <span className="font-semibold truncate">{p.nama}</span>
@@ -914,6 +1017,8 @@ const InsentifSuperadmin = () => {
                                 onClick={() => {
                                     const empty = { tgl1: '', tgl2: '', agenid: '', picnama: '', status: '' };
                                     setFilter(empty);
+                                    setFilterPicDisplay('');
+                                    setShowFilterPicDropdown(false);
                                     fetchList(empty);
                                 }}
                                 className="self-end px-3 py-1.5 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 rounded-lg text-sm font-semibold transition"
@@ -932,7 +1037,19 @@ const InsentifSuperadmin = () => {
                 data={data}
                 loading={loading}
                 isDarkMode={isDarkMode}
-                onAdd={() => setShowGenerate(true)}
+                onAdd={() => {
+                    const today = new Date();
+                    const threeMonthsAgo = new Date();
+                    threeMonthsAgo.setMonth(today.getMonth() - 3);
+                    const toIso = (d) => d.toISOString().split('T')[0];
+
+                    setGenForm((prev) => ({
+                        ...prev,
+                        periodeawal: prev.periodeawal || toIso(threeMonthsAgo),
+                        periodeakhir: prev.periodeakhir || toIso(today),
+                    }));
+                    setShowGenerate(true);
+                }}
             />
 
             {/* MODAL GENERATE INSENTIF BARU */}
@@ -1383,10 +1500,14 @@ const InsentifSuperadmin = () => {
                                                             <th className="p-3 text-left">Invoice</th>
                                                             <th className="p-3 text-left">Customer</th>
                                                             <th className="p-3 text-left">Tujuan</th>
+                                                            <th className="p-3 text-left">Nama Penerima</th>
                                                             <th className="p-3 text-left">Layanan</th>
                                                             <th className="p-3 text-left">Tgl Lunas</th>
                                                             <th className="p-3 text-right">Biaya Kirim</th>
+                                                            <th className="p-3 text-right">Biaya Penerus</th>
+                                                            <th className="p-3 text-right">Biaya Packing</th>
                                                             <th className="p-3 text-right">Total Tagihan</th>
+                                                            <th className="p-3 text-right">% Insentif</th>
                                                             <th className="p-3 text-right">Nilai Insentif</th>
                                                             <th className="p-3 text-left">Wajib Kembali</th>
                                                             <th className="p-3 text-left">Tgl Kembali</th>
@@ -1415,12 +1536,18 @@ const InsentifSuperadmin = () => {
                                                                     <td className="p-3 font-mono whitespace-nowrap">{d.ipicd_artihid || '-'}</td>
                                                                     <td className="p-3 font-medium">{d.ipicd_custname}</td>
                                                                     <td className="p-3">{d.kota_tujuan}</td>
+                                                                    <td className="p-3">{d.nama_penerima || '-'}</td>
                                                                     <td className="p-3 whitespace-nowrap">
                                                                         {d.layanan} {d.jenis_kiriman ? `(${d.jenis_kiriman})` : ''}
                                                                     </td>
                                                                     <td className="p-3 whitespace-nowrap">{d.ipicd_tgllunas}</td>
                                                                     <td className="p-3 text-right whitespace-nowrap">{formatRp(d.ipicd_biayakirim)}</td>
-                                                                    <td className="p-3 text-right whitespace-nowrap">{formatRp(d.total_tagihan)}</td>
+                                                                    <td className="p-3 text-right whitespace-nowrap">{formatRp(d.biaya_penerus)}</td>
+                                                                    <td className="p-3 text-right whitespace-nowrap">{formatRp(d.biaya_packing)}</td>
+                                                                    <td className="p-3 text-right whitespace-nowrap font-medium">{formatRp(d.total_tagihan)}</td>
+                                                                    <td className="p-3 text-right whitespace-nowrap">
+                                                                        {Number(d.ipicd_perseninsentif || 0).toFixed(2)}%
+                                                                    </td>
                                                                     <td
                                                                         className={`p-3 text-right font-bold whitespace-nowrap ${isHangus ? 'text-rose-600' : 'text-emerald-600'
                                                                             }`}
@@ -1461,6 +1588,35 @@ const InsentifSuperadmin = () => {
                                                             );
                                                         })}
                                                     </tbody>
+                                                    <tfoot>
+                                                        <tr
+                                                            className={`font-bold border-t-2 ${isDarkMode
+                                                                ? 'bg-slate-700/70 border-slate-600 text-slate-100'
+                                                                : 'bg-slate-100 border-slate-300 text-slate-800'
+                                                                }`}
+                                                        >
+                                                            <td colSpan={7} className="p-3 text-right uppercase">
+                                                                Total
+                                                            </td>
+                                                            <td className="p-3 text-right whitespace-nowrap">
+                                                                {formatRp(detailData.header.ipich_totalbiayakirim)}
+                                                            </td>
+                                                            <td className="p-3 text-right whitespace-nowrap">
+                                                                {formatRp((detailData.details || []).reduce((acc, d) => acc + Number(d.biaya_penerus || 0), 0))}
+                                                            </td>
+                                                            <td className="p-3 text-right whitespace-nowrap">
+                                                                {formatRp((detailData.details || []).reduce((acc, d) => acc + Number(d.biaya_packing || 0), 0))}
+                                                            </td>
+                                                            <td className="p-3 text-right whitespace-nowrap">
+                                                                {formatRp((detailData.details || []).reduce((acc, d) => acc + Number(d.total_tagihan || 0), 0))}
+                                                            </td>
+                                                            <td className="p-3"></td>
+                                                            <td className="p-3 text-right whitespace-nowrap text-emerald-600">
+                                                                {formatRp(detailData.header.ipich_totalinsentifkotor)}
+                                                            </td>
+                                                            <td colSpan={3} className="p-3"></td>
+                                                        </tr>
+                                                    </tfoot>
                                                 </table>
                                             </div>
 
