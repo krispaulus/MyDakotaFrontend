@@ -1074,7 +1074,7 @@ const PenerimaanPembayaran = () => {
                                 <div class="info-row"><span class="info-lbl">TANGGAL</span><span class="info-val font-mono">: ${header.trecth_tanggal_str || (header.trecth_tanggal ? header.trecth_tanggal.split('T')[0] : '-')}</span></div>
                                 <div class="info-row"><span class="info-lbl">NO. JURNAL</span><span class="info-val font-mono">: ${header.trecth_tjurhno || header.nojurnal || '-'}</span></div>
                                 <div class="info-row"><span class="info-lbl">PELANGGAN</span><span class="info-val font-bold" style="text-transform: uppercase;">: ${header.trecth_custname || '-'}</span></div>
-                                <div class="info-row"><span class="info-lbl">CABANG</span><span class="info-val">: ${header.agen_nama || header.cabang || 'DLI PUSAT'}</span></div>
+                                <div class="info-row"><span class="info-lbl">CABANG</span><span class="info-val">: ${header.agen_nama || header.cabang || activeAgenNama || '-'}</span></div>
                                 <div class="info-row" style="grid-column: span 2;"><span class="info-lbl">KETERANGAN</span><span class="info-val">: ${header.trecth_keterangan || '-'}</span></div>
                             </div>
                         </div>
@@ -1175,7 +1175,7 @@ const PenerimaanPembayaran = () => {
                                 </tbody>
                                 <tfoot>
                                     <tr class="bg-total">
-                                        <td colspan="4" class="text-right font-bold">TOTAL KURANG: Rp ${totalKurang.toLocaleString('en-US')} \vert{} TOTAL LEBIH: Rp${totalLebih.toLocaleString('en-US')}</td>
+                                        <td colspan="4" class="text-right font-bold">TOTAL KURANG: Rp ${totalKurang.toLocaleString('en-US')} | TOTAL LEBIH: Rp ${totalLebih.toLocaleString('en-US')}</td>
                                         <td class="text-right font-mono font-bold">Rp ${(totalKurang + totalLebih).toLocaleString('en-US')}</td>
                                     </tr>
                                 </tfoot>
