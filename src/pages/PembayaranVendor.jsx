@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom';
 import api from '../api/axios';
 import DataTableTemplate from '../components/organisms/DataTableTemplate';
 import { useDarkMode } from '../context/DarkModeContext';
-import { Filter, Printer, X, RefreshCw, RotateCcw } from 'lucide-react';
+import { Filter, Printer, X, RefreshCw, RotateCcw, SquarePen, Trash2 } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 const PembayaranVendor = () => {
@@ -161,24 +161,29 @@ const PembayaranVendor = () => {
         }
     };
 
-    const fetchPembayaranVendorData = async (overrideCbId = '') => {
+    const fetchPembayaranVendorData = async (overrideCbId = null, forceFilter = null) => {
         setLoading(true);
         try {
             const token = localStorage.getItem('token');
             let queryParams = `/gl/pembayaran-vendor?limit=500`;
 
-            // Selalu kirim cbid sesuai cabang login / pilihan filter (tidak dicampur antar cabang)
-            const activeCbId = overrideCbId || selectedCabang || getLoginCabangId(cabangList);
+            const filterOn = forceFilter !== null ? forceFilter : isFilterActive;
+
+            // Jika filter aktif & user memilih "-- SEMUA CABANG --" (""), jangan dipaksa cbid login
+            const activeCbId = overrideCbId !== null
+                ? overrideCbId
+                : (filterOn ? selectedCabang : (selectedCabang || getLoginCabangId(cabangList)));
+
             if (activeCbId) {
                 queryParams += `&cbid=${encodeURIComponent(activeCbId)}`;
             }
 
-            if (isFilterActive) {
+            if (filterOn) {
                 if (startDate && endDate) queryParams += `&start_date=${startDate}&end_date=${endDate}`;
-                if (searchVendor) queryParams += `&vend_name=${encodeURIComponent(searchVendor)}`;
-                if (searchNoPayment) queryParams += `&no_payment=${encodeURIComponent(searchNoPayment)}`;
-                if (searchNoKwitansi) queryParams += `&no_kwitansi=${encodeURIComponent(searchNoKwitansi)}`;
-                if (searchNoInvoice) queryParams += `&no_invoice=${encodeURIComponent(searchNoInvoice)}`;
+                if (searchVendor) queryParams += `&vend_name=${encodeURIComponent(searchVendor.trim())}`;
+                if (searchNoPayment) queryParams += `&no_payment=${encodeURIComponent(searchNoPayment.trim())}`;
+                if (searchNoKwitansi) queryParams += `&no_kwitansi=${encodeURIComponent(searchNoKwitansi.trim())}`;
+                if (searchNoInvoice) queryParams += `&no_invoice=${encodeURIComponent(searchNoInvoice.trim())}`;
                 if (selectedPosting) queryParams += `&posting_yn=${selectedPosting}`;
             }
 
@@ -205,7 +210,7 @@ const PembayaranVendor = () => {
     const handleApplyFilter = (e) => {
         e.preventDefault();
         setIsFilterActive(true);
-        fetchPembayaranVendorData();
+        fetchPembayaranVendorData(selectedCabang, true);
     };
 
     const handleResetFilter = () => {
@@ -374,34 +379,377 @@ const PembayaranVendor = () => {
                 params: { no: item.tpayh_no },
                 headers: { Authorization: `Bearer ${token}` }
             });
-            const { header, details = [], jurnal = [] } = res.data;
+            const header = res.data?.header || {};
+            const details = Array.isArray(res.data?.details) ? res.data.details : [];
+            const jurnal = Array.isArray(res.data?.jurnal) ? res.data.jurnal : [];
 
-            const detailRows = details.map((d, i) => `
-            <tr>
-                <td>${i + 1}</td>
-                <td>${d.trectd_aptivhid}</td>
-                <td>${d.aptivh_tanggal}</td>
-                <td>${d.aptivh_keterangan || '-'}</td>
-                <td style="text-align:right">${Number(d.trectd_nilai || 0).toLocaleString('id-ID')}</td>
-            </tr>
-        `).join('');
+            const fmt = (n) => Number(n || 0).toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
 
-            const win = window.open('', '_blank', 'width=850,height=700');
+            const formatTgl = (tgl) => {
+                if (!tgl) return '-';
+                const clean = String(tgl).split('T')[0];
+                const p = clean.split('-');
+                return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : clean;
+            };
+
+            // Gunakan nilai DPP, PPN, PPH, dan Total Harus Bayar (bukan DPP saja)
+            const sumDetail = details.reduce((acc, d) => acc + (Number(d.trectd_nilai) || 0), 0);
+            const jumlahBayar = Number(sumDetail || header.tpayh_total || item.total_dpp || 0);
+            const ppnAmt = Number(header.tpayh_ppn ?? 0);
+            const pphAmt = Number(header.tpayh_pph ?? 0);
+            const totalHarusBayar = Number(
+                item.total_harus_bayar ?? (jumlahBayar + ppnAmt - pphAmt)
+            );
+
+            const ppnPct = jumlahBayar > 0 && ppnAmt > 0 ? ((ppnAmt / jumlahBayar) * 100).toFixed(2) : '0.00';
+            const pphPct = jumlahBayar > 0 && pphAmt > 0 ? ((pphAmt / jumlahBayar) * 100).toFixed(2) : '0.00';
+
+            const noPrefix = String(header.tpayh_no || item.tpayh_no || '').trim();
+            const prefixCbId = /^\d{3}/.test(noPrefix) ? noPrefix.slice(0, 3) : '';
+            const effectiveCbId = String(prefixCbId || header.tpayh_cbid || '1').trim();
+            const stripZero = (v) => String(v || '').trim().replace(/^0+/, '') || '0';
+
+            const cabangObj = cabangList.find((c) => stripZero(c.agen_id) === stripZero(effectiveCbId));
+            const cabangNama = cabangObj?.agen_nama || (stripZero(effectiveCbId) === '1' ? 'DLI PUSAT' : `CABANG ${effectiveCbId}`);
+
+            const logoUrl = `${window.location.origin}/logo.png`;
+            const statusPosting = header.tpayh_postingyn === 'Y' ? 'POSTING' : 'UNPOSTED';
+            const statusPrint = header.tpayh_printyn === 'Y' ? 'SUDAH DICETAK' : 'BELUM DICETAK';
+            const printTime = new Date().toLocaleString('id-ID');
+            const createdBy = header.tpayh_updateid || '-';
+
+            const detailRows = details.length > 0
+                ? details.map((d, i) => `
+                    <tr>
+                        <td class="center mono">${i + 1}</td>
+                        <td class="mono">${d.trectd_aptivhid || '-'}</td>
+                        <td class="mono">${String(d.aptivh_tanggal || '-').split('T')[0]}</td>
+                        <td>${d.aptivh_keterangan || '-'}</td>
+                        <td class="right mono">${fmt(d.trectd_nilai)}</td>
+                    </tr>
+                `).join('')
+                : `<tr><td colspan="5" class="center muted">Tidak ada detail invoice.</td></tr>`;
+
+            let totalDebet = 0;
+            let totalKredit = 0;
+            const jurnalRows = jurnal.map((j) => {
+                const deb = Number(j.tjurd_debet || 0);
+                const kre = Number(j.tjurd_kredit || 0);
+                totalDebet += deb;
+                totalKredit += kre;
+                const cc = String(j.tjurd_agenid || '1').replace(/^0+/, '') || '1';
+                const accLabel = j.acc_name ? `<strong>${String(j.acc_name).toUpperCase()}</strong> : ` : '';
+                return `
+                    <tr>
+                        <td class="mono">${j.tjurd_acccode || '-'}</td>
+                        <td class="center mono">${cc}</td>
+                        <td>${accLabel}${j.tjurd_keterangan || '-'}</td>
+                        <td class="right mono">${fmt(deb)}</td>
+                        <td class="right mono">${fmt(kre)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const win = window.open('', '_blank', 'width=960,height=780');
+            if (!win) {
+                throw new Error('Pop-up cetak diblokir browser. Izinkan pop-up untuk localhost.');
+            }
             win.document.write(`
-            <html><head><title>Cetak ${header.tpayh_no}</title>
-            <style>body{font-family:Arial;font-size:12px;padding:20px}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #000;padding:5px}</style>
-            </head><body>
-            <h2>BUKTI PEMBAYARAN VENDOR - ${header.tpayh_no}</h2>
-            <p>Tanggal: ${header.tpayh_tanggal} | Vendor: ${header.tpayh_vendname} | Posting: ${header.tpayh_postingyn === 'Y' ? 'POSTING' : 'BELUM POSTING'}</p>
-            <table><thead><tr><th>No</th><th>ID Invoice</th><th>Tanggal</th><th>Keterangan</th><th>Nilai Bayar</th></tr></thead><tbody>${detailRows}</tbody></table>
-            ${jurnal.length > 0 ? `<h3>Detail Jurnal</h3><p>No. Jurnal: ${header.tpayh_tjurhno}</p>` : ''}
-            <script>window.onload=()=>window.print()</script>
-            </body></html>
-        `);
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="utf-8" />
+                    <title>Bukti Pembayaran Vendor - ${header.tpayh_no || item.tpayh_no}</title>
+                    <style id="page-orientation">
+                        @page { size: A4 portrait; margin: 12mm; }
+                    </style>
+                    <style>
+                        * { box-sizing: border-box; }
+                        body {
+                            font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+                            font-size: 11px;
+                            color: #1e293b;
+                            margin: 0;
+                            padding: 20px;
+                            background: #f1f5f9;
+                        }
+                        .sheet {
+                            max-width: 780px;
+                            margin: 0 auto;
+                            background: #fff;
+                            border: 1px solid #e2e8f0;
+                            border-radius: 10px;
+                            padding: 24px 28px;
+                            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+                        }
+                        .top-header {
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: flex-start;
+                            padding-bottom: 12px;
+                            border-bottom: 2px solid #0f172a;
+                        }
+                        .brand-left { display: flex; gap: 14px; align-items: center; }
+                        .brand-left img { height: 42px; object-fit: contain; }
+                        .company-name { font-size: 14px; font-weight: 800; color: #0f172a; }
+                        .branch-name { font-size: 11px; font-weight: 700; color: #0284c7; margin-top: 1px; }
+                        .company-addr { font-size: 10px; color: #475569; line-height: 1.4; margin-top: 2px; }
+                        .doc-right { text-align: right; }
+                        .doc-title { font-size: 14px; font-weight: 800; color: #0f172a; letter-spacing: 0.4px; }
+                        .doc-no { font-size: 12px; font-weight: 700; color: #334155; margin-top: 3px; }
+
+                        table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11px; }
+                        th, td { border: 1px solid #cbd5e1; padding: 6px 9px; }
+                        .info-table td.lbl { background: #f8fafc; font-weight: 700; color: #475569; width: 18%; }
+                        .info-table td.val { color: #0f172a; font-weight: 600; width: 32%; }
+
+                        .section-title {
+                            font-size: 11.5px;
+                            font-weight: 800;
+                            color: #0f172a;
+                            margin: 16px 0 4px;
+                            text-transform: uppercase;
+                            letter-spacing: 0.3px;
+                        }
+                        .tax-table td.lbl { background: #f8fafc; font-weight: 700; color: #475569; }
+                        .tax-table tr.grand td {
+                            background: #ecfdf5;
+                            color: #065f46;
+                            font-weight: 800;
+                            font-size: 12px;
+                            border-top: 2px solid #10b981;
+                        }
+
+                        .data-table thead th {
+                            background: #1e293b;
+                            color: #fff;
+                            font-size: 10px;
+                            font-weight: 700;
+                            text-transform: uppercase;
+                            padding: 7px 9px;
+                            border-color: #1e293b;
+                        }
+                        .data-table tbody tr:nth-child(even) { background: #f8fafc; }
+                        .data-table tfoot td {
+                            background: #f1f5f9;
+                            font-weight: 800;
+                            border-top: 2px solid #94a3b8;
+                        }
+
+                        .sig-grid {
+                            display: grid;
+                            grid-template-columns: 1fr 1fr;
+                            gap: 80px;
+                            margin: 28px 0 18px;
+                            text-align: center;
+                            font-size: 11px;
+                        }
+                        .sig-line { border-top: 1px solid #334155; padding-top: 6px; margin-top: 52px; font-weight: 700; }
+                        .sig-meta { font-size: 10px; color: #475569; margin-top: 2px; }
+
+                        .badge {
+                            display: inline-block;
+                            padding: 2px 7px;
+                            border-radius: 4px;
+                            font-size: 10px;
+                            font-weight: 700;
+                        }
+                        .badge-ok { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
+                        .badge-warn { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+
+                        .mono { font-family: 'Consolas', 'Courier New', monospace; }
+                        .right { text-align: right; }
+                        .center { text-align: center; }
+                        .muted { color: #94a3b8; }
+
+                        .actions { text-align: center; margin-top: 18px; }
+                        .btn {
+                            padding: 8px 16px;
+                            border: none;
+                            border-radius: 6px;
+                            font-size: 11px;
+                            font-weight: 700;
+                            cursor: pointer;
+                            margin: 0 4px;
+                        }
+                        .btn-dark { background: #1e293b; color: #fff; }
+                        .btn-primary { background: #0284c7; color: #fff; }
+                        .btn-light { background: #e2e8f0; color: #334155; }
+
+                        @media print {
+                            body { background: #fff; padding: 0; }
+                            .sheet { border: none; box-shadow: none; padding: 0; max-width: 100%; }
+                            .no-print { display: none !important; }
+                            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="sheet">
+                        <div class="top-header">
+                            <div class="brand-left">
+                                <img src="${logoUrl}" alt="DAKOTA" onerror="this.style.display='none'" />
+                                <div>
+                                    <div class="company-name">DAKOTA LOGISTIK INDONESIA</div>
+                                    <div class="branch-name">${cabangNama}</div>
+                                    <div class="company-addr">
+                                        Jl. Wibawa Mukti II No. 8 Jatiasih, Bekasi<br />
+                                        BEKASI KOTA<br />
+                                        (021) 8603278 / (021) 86608589
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="doc-right">
+                                <div class="doc-title">BUKTI PEMBAYARAN VENDOR</div>
+                                <div class="doc-no mono">No. ${header.tpayh_no || item.tpayh_no}</div>
+                            </div>
+                        </div>
+
+                        <table class="info-table">
+                            <tr>
+                                <td class="lbl">Tanggal</td>
+                                <td class="val mono">${formatTgl(header.tpayh_tanggal)}</td>
+                                <td class="lbl">Vendor ID</td>
+                                <td class="val mono">${header.tpayh_vendid || '-'}</td>
+                            </tr>
+                            <tr>
+                                <td class="lbl">Nama Vendor</td>
+                                <td class="val" colspan="3">${header.tpayh_vendname || '-'}</td>
+                            </tr>
+                            <tr>
+                                <td class="lbl">Total Pembayaran</td>
+                                <td class="val mono">Rp ${fmt(totalHarusBayar)}</td>
+                                <td class="lbl">Jumlah Bayar (DPP)</td>
+                                <td class="val mono">Rp ${fmt(jumlahBayar)}</td>
+                            </tr>
+                            <tr>
+                                <td class="lbl">Status Posting</td>
+                                <td class="val">
+                                    <span class="badge ${header.tpayh_postingyn === 'Y' ? 'badge-ok' : 'badge-warn'}">${statusPosting}</span>
+                                </td>
+                                <td class="lbl">Status Print</td>
+                                <td class="val">${statusPrint}</td>
+                            </tr>
+                            <tr>
+                                <td class="lbl">Keterangan</td>
+                                <td class="val" colspan="3">${header.tpayh_keterangan || '-'}</td>
+                            </tr>
+                        </table>
+
+                        <div class="section-title">Ringkasan Pajak &amp; Total</div>
+                        <table class="tax-table">
+                            <tr>
+                                <td class="lbl" style="width:28%">Sub Total (Jumlah Bayar / DPP)</td>
+                                <td class="right mono" colspan="3">${fmt(jumlahBayar)}</td>
+                            </tr>
+                            <tr>
+                                <td class="lbl">PPN (${ppnPct}%)</td>
+                                <td class="right mono" style="width:22%">${fmt(ppnAmt)}</td>
+                                <td class="lbl" style="width:25%">PPH 23 (${pphPct}%)</td>
+                                <td class="right mono" style="width:25%">${fmt(pphAmt)}</td>
+                            </tr>
+                            <tr class="grand">
+                                <td>Total Harus Dibayar</td>
+                                <td class="right mono" colspan="3">Rp ${fmt(totalHarusBayar)}</td>
+                            </tr>
+                        </table>
+
+                        <div class="section-title">Detail Pembayaran</div>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th class="center" style="width:6%">No.</th>
+                                    <th style="width:22%">ID Invoice</th>
+                                    <th style="width:14%">Tanggal</th>
+                                    <th>Keterangan</th>
+                                    <th class="right" style="width:18%">Nilai Bayar</th>
+                                </tr>
+                            </thead>
+                            <tbody>${detailRows}</tbody>
+                        </table>
+
+                        <div class="sig-grid">
+                            <div>
+                                <div class="sig-line">Dibuat Oleh</div>
+                                <div class="sig-meta">${createdBy}</div>
+                                <div class="sig-meta">${printTime}</div>
+                            </div>
+                            <div>
+                                <div class="sig-line">Disetujui Oleh</div>
+                                <div class="sig-meta">&nbsp;</div>
+                            </div>
+                        </div>
+
+<div class="section-title">Detail Jurnal (${header.tpayh_tjurhno || '-'})</div>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:15%">Account</th>
+                                    <th class="center" style="width:6%">CC</th>
+                                    <th>Keterangan</th>
+                                    <th class="right" style="width:16%">Debet</th>
+                                    <th class="right" style="width:16%">Kredit</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${jurnal.length > 0
+                    ? jurnalRows
+                    : `<tr><td colspan="5" class="center muted">Data jurnal ${header.tpayh_tjurhno || '-'} tidak ditemukan di database.</td></tr>`
+                }
+                            </tbody>
+                            ${jurnal.length > 0 ? `
+                                <tfoot>
+                                    <tr>
+                                        <td colspan="3">TOTAL</td>
+                                        <td class="right mono">${fmt(totalDebet)}</td>
+                                        <td class="right mono">${fmt(totalKredit)}</td>
+                                    </tr>
+                                </tfoot>
+                            ` : ''}
+                        </table>
+                    </div>
+
+                    <div class="actions no-print">
+                        <button id="btn-portrait" class="btn btn-dark" onclick="setOrientation('portrait')">PORTRAIT</button>
+                        <button id="btn-landscape" class="btn btn-light" onclick="setOrientation('landscape')">LANDSCAPE</button>
+                        <button class="btn btn-primary" onclick="window.print()">CETAK</button>
+                        <button class="btn btn-light" onclick="window.close()">TUTUP</button>
+                    </div>
+
+                    <script>
+                        function setOrientation(mode) {
+                            var st = document.getElementById('page-orientation');
+                            var bp = document.getElementById('btn-portrait');
+                            var bl = document.getElementById('btn-landscape');
+                            var sh = document.querySelector('.sheet');
+                            if (mode === 'landscape') {
+                                st.innerHTML = '@page { size: A4 landscape; margin: 12mm; }';
+                                sh.style.maxWidth = '980px';
+                                bl.className = 'btn btn-dark';
+                                bp.className = 'btn btn-light';
+                            } else {
+                                st.innerHTML = '@page { size: A4 portrait; margin: 12mm; }';
+                                sh.style.maxWidth = '780px';
+                                bp.className = 'btn btn-dark';
+                                bl.className = 'btn btn-light';
+                            }
+                        }
+                    </script>
+                </body>
+                </html>
+            `);
             win.document.close();
             fetchPembayaranVendorData();
         } catch (err) {
-            Swal.fire('GAGAL!', err.response?.data?.message || 'Gagal memuat data cetak.', 'error');
+            console.error('Error print pembayaran vendor:', err.response || err);
+            Swal.fire(
+                'GAGAL!',
+                err.response?.data?.message || err.message || 'Gagal memuat data cetak.',
+                'error'
+            );
         }
     };
 
@@ -598,17 +946,35 @@ const PembayaranVendor = () => {
             }
         },
         {
-            header: 'PRINT',
-            accessor: 'print_action',
+            header: 'ACTION',
+            accessor: 'actions',
             render: (item) => (
-                <button
-                    type="button"
-                    onClick={() => handlePrint(item)}
-                    title="Cetak Bukti Pembayaran"
-                    className="p-1.5 bg-sky-50 text-sky-600 border border-sky-200 rounded-lg hover:bg-sky-100 transition cursor-pointer mx-auto flex items-center justify-center"
-                >
-                    <Printer size={15} />
-                </button>
+                <div className="flex items-center justify-center gap-1.5">
+                    <button
+                        type="button"
+                        onClick={() => handlePrint(item)}
+                        title="Cetak Bukti Pembayaran"
+                        className="p-1.5 bg-sky-50 text-sky-600 border border-sky-200 rounded-lg hover:bg-sky-100 transition cursor-pointer"
+                    >
+                        <Printer size={14} />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => handleEdit(item)}
+                        title="Edit"
+                        className="p-1.5 bg-blue-50 text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-100 transition cursor-pointer"
+                    >
+                        <SquarePen size={14} />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => handleDelete(item)}
+                        title="Hapus / Batalkan"
+                        className="p-1.5 bg-rose-50 text-rose-600 border border-rose-200 rounded-lg hover:bg-rose-100 transition cursor-pointer"
+                    >
+                        <Trash2 size={14} />
+                    </button>
+                </div>
             )
         }
     ];
@@ -1223,8 +1589,6 @@ const PembayaranVendor = () => {
                 loading={loading}
                 isDarkMode={isDarkMode}
                 onAdd={handleAdd}
-                onEdit={handleEdit}
-                onDelete={handleDelete}
                 onFilter={() => setShowFilter(prev => !prev)}
             />
 
