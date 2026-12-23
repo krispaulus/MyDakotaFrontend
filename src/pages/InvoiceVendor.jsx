@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom';
 import api from '../api/axios';
 import DataTableTemplate from '../components/organisms/DataTableTemplate';
 import { useDarkMode } from '../context/DarkModeContext';
-import { Filter, RotateCcw, Search, Building2, Users, Plus, Trash2, Printer, X, Lock } from 'lucide-react';
+import { Filter, RotateCcw, Search, Building2, Users, Plus, Trash2, Printer, X, Lock, SquarePen } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 const addDays = (dateStr, days) => {
@@ -518,8 +518,10 @@ const InvoiceVendor = () => {
                 <head>
                     <meta charset="utf-8" />
                     <title>Voucher Pengeluaran Kas - ${noTransaksi}</title>
+                    <style id="page-orientation">
+                        @page { size: A4 portrait; margin: 12mm; }
+                    </style>
                     <style>
-                        @page { size: A4 landscape; margin: 12mm; }
                         * { box-sizing: border-box; }
                         body {
                             font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
@@ -749,14 +751,31 @@ const InvoiceVendor = () => {
                     </div>
 
                     <div class="actions no-print">
-                        <button class="btn btn-print" onclick="window.print()">CETAK</button>
+                        <button id="btn-portrait" class="btn btn-print" onclick="setOrientation('portrait')">PORTRAIT</button>
+                        <button id="btn-landscape" class="btn btn-close" onclick="setOrientation('landscape')">LANDSCAPE</button>
+                        <button class="btn btn-print" style="background:#0284c7;margin-left:12px;" onclick="window.print()">CETAK</button>
                         <button class="btn btn-close" onclick="window.close()">TUTUP</button>
                     </div>
 
                     <script>
-                        window.onload = function() {
-                            setTimeout(function() { window.print(); }, 300);
-                        };
+                        function setOrientation(mode) {
+                            var styleEl = document.getElementById('page-orientation');
+                            var btnP = document.getElementById('btn-portrait');
+                            var btnL = document.getElementById('btn-landscape');
+                            var sheet = document.querySelector('.sheet');
+
+                            if (mode === 'landscape') {
+                                styleEl.innerHTML = '@page { size: A4; margin: 12mm; }';
+                                sheet.style.maxWidth = '960px';
+                                btnL.className = 'btn btn-print';
+                                btnP.className = 'btn btn-close';
+                            } else {
+                                styleEl.innerHTML = '@page { size: A4 portrait; margin: 12mm; }';
+                                sheet.style.maxWidth = '720px';
+                                btnP.className = 'btn btn-print';
+                                btnL.className = 'btn btn-close';
+                            }
+                        }
                     </script>
                 </body>
                 </html>
@@ -823,23 +842,52 @@ const InvoiceVendor = () => {
         { header: 'NO. KWITANSI', accessor: 'no_kw', render: (item) => <span className="font-mono text-xs">{item.no_kw || '-'}</span> },
         { header: 'NO. JURNAL', accessor: 'no_jurnal', render: (item) => <span className="font-mono text-xs text-purple-600 dark:text-purple-400">{item.no_jurnal || '-'}</span> },
         {
-            header: 'AKSI',
+            header: 'ACTION',
             accessor: 'actions',
             render: (item) => (
                 <div className="flex items-center justify-center gap-1.5">
                     {item.delete_yn !== 'Y' && (
                         item.posting_yn === 'Y' ? (
-                            <button type="button" onClick={() => handleUnposting(item.invoice_id)} className="px-2 py-1 text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 rounded-lg hover:bg-amber-100 cursor-pointer">
+                            <button
+                                type="button"
+                                onClick={() => handleUnposting(item.invoice_id)}
+                                className="px-2 py-1 text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 rounded-lg hover:bg-amber-100 cursor-pointer"
+                            >
                                 Unposting
                             </button>
                         ) : (
-                            <button type="button" onClick={() => handlePosting(item.invoice_id)} className="px-2 py-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg hover:bg-emerald-100 cursor-pointer">
+                            <button
+                                type="button"
+                                onClick={() => handlePosting(item.invoice_id)}
+                                className="px-2 py-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg hover:bg-emerald-100 cursor-pointer"
+                            >
                                 Posting
                             </button>
                         )
                     )}
-                    <button type="button" onClick={() => handlePrint(item)} className="p-1.5 bg-sky-50 text-sky-600 border border-sky-200 rounded-lg hover:bg-sky-100 cursor-pointer" title="Cetak">
+                    <button
+                        type="button"
+                        onClick={() => handlePrint(item)}
+                        className="p-1.5 bg-sky-50 text-sky-600 border border-sky-200 rounded-lg hover:bg-sky-100 cursor-pointer"
+                        title="Cetak"
+                    >
                         <Printer size={13} />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => handleEdit(item)}
+                        className="p-1.5 bg-blue-50 text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-100 cursor-pointer"
+                        title="Edit"
+                    >
+                        <SquarePen size={13} />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => handleDelete(item)}
+                        className="p-1.5 bg-rose-50 text-rose-600 border border-rose-200 rounded-lg hover:bg-rose-100 cursor-pointer"
+                        title="Hapus / Batalkan"
+                    >
+                        <Trash2 size={13} />
                     </button>
                 </div>
             )
@@ -1269,8 +1317,6 @@ const InvoiceVendor = () => {
                 loading={loading}
                 isDarkMode={isDarkMode}
                 onAdd={handleAdd}
-                onEdit={handleEdit}
-                onDelete={handleDelete}
                 onFilter={() => setShowFilter(prev => !prev)}
             />
 
