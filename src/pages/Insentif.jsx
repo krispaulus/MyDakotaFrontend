@@ -7,6 +7,9 @@ import { useDarkMode } from '../context/DarkModeContext';
 
 const InsentifSuperadmin = () => {
     const { isDarkMode } = useDarkMode();
+    const rawRole = (localStorage.getItem('role_akses') || '').toString().trim().toUpperCase();
+    const rawName = (localStorage.getItem('user_name') || '').toString().trim().toLowerCase();
+    const isSuperAdmin = rawRole === 'S' || rawRole === 'SUPERADMIN' || rawName.startsWith('super');
 
     // State Autocomplete Filter PIC (Bar Atas)
     const [filterPicDisplay, setFilterPicDisplay] = useState('');
@@ -665,6 +668,7 @@ const InsentifSuperadmin = () => {
 
     const handleSubmitGenerate = async (e) => {
         e.preventDefault();
+        if (!isSuperAdmin) return;
         if (!genForm.picnama) {
             showAlert('warning', 'PIC Belum Dipilih', 'Silakan pilih PIC / Marketing dari daftar dropdown yang muncul.');
             return;
@@ -721,6 +725,7 @@ const InsentifSuperadmin = () => {
     };
 
     const handleFinalisasi = async (noDok) => {
+        if (!isSuperAdmin) return;
         const confirm = await Swal.fire({
             ...swalTheme,
             icon: 'question',
@@ -759,6 +764,7 @@ const InsentifSuperadmin = () => {
     };
 
     const handleDeleteDraft = async (noDok) => {
+        if (!isSuperAdmin) return;
         const confirm = await Swal.fire({
             ...swalTheme,
             icon: 'warning',
@@ -1032,12 +1038,12 @@ const InsentifSuperadmin = () => {
 
             {/* Tabel Utama menggunakan DataTableTemplate */}
             <DataTableTemplate
-                title="INSENTIF KHUSUS SUPERADMIN"
+                title="INSENTIF PIC MARKETING"
                 columns={columns}
                 data={data}
                 loading={loading}
                 isDarkMode={isDarkMode}
-                onAdd={() => {
+                onAdd={isSuperAdmin ? () => {
                     const today = new Date();
                     const threeMonthsAgo = new Date();
                     threeMonthsAgo.setMonth(today.getMonth() - 3);
@@ -1049,12 +1055,11 @@ const InsentifSuperadmin = () => {
                         periodeakhir: prev.periodeakhir || toIso(today),
                     }));
                     setShowGenerate(true);
-                }}
+                } : undefined}
             />
 
             {/* MODAL GENERATE INSENTIF BARU */}
-            {/* MODAL GENERATE INSENTIF BARU */}
-            {showGenerate && (
+            {isSuperAdmin && showGenerate && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
                     <div
                         className={`w-full max-w-lg rounded-2xl shadow-2xl border overflow-visible ${isDarkMode
@@ -1308,7 +1313,7 @@ const InsentifSuperadmin = () => {
                                     </div>
 
                                     <div className="flex items-center gap-2">
-                                        {detailData.header.ipich_status === 'DRAFT' && (
+                                        {isSuperAdmin && detailData.header.ipich_status === 'DRAFT' && (
                                             <>
                                                 <button
                                                     disabled={processingAction}
