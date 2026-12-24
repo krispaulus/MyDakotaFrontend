@@ -99,13 +99,21 @@ const LaporanLSPB = () => {
         'ADMIN'
     ).toUpperCase();
 
-    // Filter States
+    // Filter States (default 3 hari: hari ini dan 2 hari sebelumnya)
     const today = new Date();
-    const firstDay = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().split('T')[0];
-    const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0).toISOString().split('T')[0];
+    const formatDateLocal = (d) => {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    };
 
-    const [filterTgla, setFilterTgla] = useState(firstDay);
-    const [filterTgle, setFilterTgle] = useState(lastDay);
+    const threeDaysAgo = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 2);
+    const defaultStartDate = formatDateLocal(threeDaysAgo);
+    const defaultEndDate = formatDateLocal(today);
+
+    const [filterTgla, setFilterTgla] = useState(defaultStartDate);
+    const [filterTgle, setFilterTgle] = useState(defaultEndDate);
     const [bypassTanggal, setBypassTanggal] = useState(false);
     const [filterCustomer, setFilterCustomer] = useState('');
     const [filterNobtt, setFilterNobtt] = useState('');

@@ -565,9 +565,9 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
     {
       name: 'Insentif',
       icon: <HandCoins size={20} />,
-      roles: ['S'],
+      roles: ['S', 'A'],
       children: [
-        { name: 'Insentif PIC / Marketing', path: '/insentif/insentif-pic', roles: ['S'] }
+        { name: 'Insentif PIC / Marketing', path: '/insentif/insentif-pic', roles: ['S', 'A'] }
       ]
     }
   ];
