@@ -10,8 +10,14 @@ import * as XLSX from 'xlsx';
 const KondisiBTT = () => {
     const { isDarkMode } = useDarkMode();
     const now = new Date();
-    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
-    const today = now.toISOString().split('T')[0];
+    const formatDateLocal = (d) => {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    };
+    const firstDay = formatDateLocal(new Date(now.getFullYear(), now.getMonth(), 1));
+    const today = formatDateLocal(now);
 
     const [showFilter, setShowFilter] = useState(true);
     const [cabangList, setCabangList] = useState([]);
@@ -203,7 +209,6 @@ const KondisiBTT = () => {
 
     useEffect(() => {
         fetchOptions();
-        fetchData();
 
         const syncCabang = () => {
             const agen = getActiveAgen();
