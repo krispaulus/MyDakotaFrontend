@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Swal from 'sweetalert2';
-import { Eye } from 'lucide-react';
+import { Eye, FileSpreadsheet } from 'lucide-react';
 import api from '../api/axios';
 import DataTableTemplate from '../components/organisms/DataTableTemplate';
 import { useDarkMode } from '../context/DarkModeContext';
+import { exportDataToExcel } from '../utils/exportTableHelper';
 
 const InsentifSuperadmin = () => {
     const { isDarkMode } = useDarkMode();
@@ -98,6 +99,157 @@ const InsentifSuperadmin = () => {
 
     // 3. Pembulatan Rupiah bersih
     const formatRp = (val) => `Rp ${Math.round(Number(val || 0)).toLocaleString('id-ID')}`;
+
+    const handleExportListExcel = () => {
+        const columnsExcel = [
+            { header: 'No', key: 'no', align: 'center' },
+            { header: 'No. Dokumen', key: 'ipich_no', align: 'left' },
+            { header: 'Tgl Generate', key: 'ipich_tanggal', align: 'center' },
+            { header: 'NIP PIC', key: 'ipich_picnama', align: 'left' },
+            { header: 'Nama PIC / Marketing', key: 'pic_kry_nama', align: 'left' },
+            {
+                header: 'Periode Pelunasan',
+                accessor: (row) => `${row.ipich_periodeawal || ''} s/d ${row.ipich_periodeakhir || ''}`,
+                align: 'center'
+            },
+            { header: 'Cabang', key: 'ipich_agenid', align: 'center' },
+            {
+                header: 'Insentif Kotor',
+                accessor: (row) => Math.round(Number(row.ipich_totalinsentifkotor || 0)),
+                align: 'right'
+            },
+            {
+                header: 'Potongan Klaim',
+                accessor: (row) => Math.round(Number(row.ipich_totalpenguranganklaim || 0)),
+                align: 'right'
+            },
+            {
+                header: 'Insentif Bersih',
+                accessor: (row) => Math.round(Number(row.ipich_totalinsentifbersih || 0)),
+                align: 'right'
+            },
+            { header: 'Status', key: 'ipich_status', align: 'center' }
+        ];
+
+        const tglSuffix = new Date().toISOString().split('T')[0];
+        exportDataToExcel({
+            filename: `LIST_INSENTIF_PIC_${tglSuffix}.xls`,
+            sheetName: 'List Insentif PIC',
+            title: 'DAFTAR DOKUMEN INSENTIF PIC / MARKETING',
+            columns: columnsExcel,
+            data
+        });
+    };
+
+    const handleExportDetailExcel = () => {
+        if (!detailData || !detailData.header) return;
+
+        const header = detailData.header;
+        const picInfo = `${header.ipich_picnama} - ${header.pic_kry_nama || '-'} | Periode: ${header.ipich_periodeawal} s/d ${header.ipich_periodeakhir} | Status: ${header.ipich_status}`;
+
+        if (detailTab === 'rekap') {
+            const rekapColumns = [
+                { header: 'No', key: 'no', align: 'center' },
+                { header: 'Customer', key: 'cust_name', align: 'left' },
+                { header: 'Jml BTT', key: 'jml_btt', align: 'right' },
+                {
+                    header: 'Biaya Kirim',
+                    accessor: (r) => Math.round(Number(r.total_biaya_kirim || 0)),
+                    align: 'right'
+                },
+                {
+                    header: 'Insentif Kotor',
+                    accessor: (r) => Math.round(Number(r.total_insentif_kotor || 0)),
+                    align: 'right'
+                },
+                { header: 'Jml Klaim', key: 'jml_klaim', align: 'right' },
+                {
+                    header: 'Potongan Klaim',
+                    accessor: (r) => Math.round(Number(r.total_nilai_potong || 0)),
+                    align: 'right'
+                },
+                {
+                    header: 'Pengurang Insentif',
+                    accessor: (r) => Math.round(Number(r.total_pengurang_insentif || 0)),
+                    align: 'right'
+                },
+                {
+                    header: 'Insentif Bersih',
+                    accessor: (r) => Math.round(Number(r.insentif_bersih || 0)),
+                    align: 'right'
+                },
+                { header: 'BTT Lewat Dok', key: 'jml_btt_lewat', align: 'right' }
+            ];
+
+            exportDataToExcel({
+                filename: `REKAP_INSENTIF_${header.ipich_no}.xls`,
+                sheetName: 'Rekap Per Customer',
+                title: `REKAPITULASI INSENTIF PER CUSTOMER - ${header.ipich_no}`,
+                customerName: picInfo,
+                columns: rekapColumns,
+                data: detailData.rekaps || []
+            });
+            return;
+        }
+
+        const detailColumns = [
+            { header: 'No', key: 'no', align: 'center' },
+            { header: 'No. BTT', key: 'ipicd_bttid', align: 'left' },
+            { header: 'Invoice', accessor: (d) => d.ipicd_artihid || '-', align: 'left' },
+            { header: 'Customer', key: 'ipicd_custname', align: 'left' },
+            { header: 'Tujuan', accessor: (d) => d.kota_tujuan || '-', align: 'left' },
+            { header: 'Nama Penerima', accessor: (d) => d.nama_penerima || '-', align: 'left' },
+            {
+                header: 'Layanan',
+                accessor: (d) => `${d.layanan || ''} ${d.jenis_kiriman ? `(${d.jenis_kiriman})` : ''}`.trim() || '-',
+                align: 'left'
+            },
+            { header: 'Tgl Lunas', accessor: (d) => d.ipicd_tgllunas || '-', align: 'center' },
+            {
+                header: 'Biaya Kirim',
+                accessor: (d) => Math.round(Number(d.ipicd_biayakirim || 0)),
+                align: 'right'
+            },
+            {
+                header: 'Biaya Penerus',
+                accessor: (d) => Math.round(Number(d.biaya_penerus || 0)),
+                align: 'right'
+            },
+            {
+                header: 'Biaya Packing',
+                accessor: (d) => Math.round(Number(d.biaya_packing || 0)),
+                align: 'right'
+            },
+            {
+                header: 'Total Tagihan',
+                accessor: (d) => Math.round(Number(d.total_tagihan || 0)),
+                align: 'right'
+            },
+            {
+                header: '% Insentif',
+                accessor: (d) => `${Number(d.ipicd_perseninsentif || 0).toFixed(2)}%`,
+                align: 'right'
+            },
+            {
+                header: 'Nilai Insentif',
+                accessor: (d) => Math.round(Number(d.ipicd_nilaiinsentif || 0)),
+                align: 'right'
+            },
+            { header: 'Wajib Kembali', accessor: (d) => d.ipicd_tglwajibkembali || '-', align: 'center' },
+            { header: 'Tgl Kembali', accessor: (d) => d.ipicd_tglkembali || '-', align: 'center' },
+            { header: 'Keterangan', accessor: (d) => d.ipicd_keterangan || 'OK', align: 'left' },
+            { header: 'Saran Perbaikan', accessor: (d) => d.saran_perbaikan || '-', align: 'left' }
+        ];
+
+        exportDataToExcel({
+            filename: `DETAIL_BTT_INSENTIF_${header.ipich_no}.xls`,
+            sheetName: 'Detail BTT',
+            title: `DETAIL BTT INSENTIF PIC - ${header.ipich_no}`,
+            customerName: picInfo,
+            columns: detailColumns,
+            data: detailData.details || []
+        });
+    };
 
     const handlePrintDokumen = () => {
         if (!detailData || !detailData.header) return;
@@ -1017,6 +1169,15 @@ const InsentifSuperadmin = () => {
                         >
                             Cari
                         </button>
+                        <button
+                            type="button"
+                            onClick={handleExportListExcel}
+                            title="Export list ke Excel"
+                            className="self-end px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-sm font-semibold transition inline-flex items-center gap-1.5 whitespace-nowrap"
+                        >
+                            <FileSpreadsheet size={15} />
+                            Excel
+                        </button>
                         {(filter.tgl1 || filter.tgl2 || filter.agenid || filter.picnama || filter.status) && (
                             <button
                                 type="button"
@@ -1331,6 +1492,14 @@ const InsentifSuperadmin = () => {
                                                 </button>
                                             </>
                                         )}
+                                        <button
+                                            type="button"
+                                            onClick={handleExportDetailExcel}
+                                            className="px-4 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white transition inline-flex items-center gap-1.5 shadow-sm"
+                                        >
+                                            <FileSpreadsheet size={14} />
+                                            Export Excel
+                                        </button>
                                         <button
                                             onClick={handlePrintDokumen}
                                             className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${isDarkMode
