@@ -115,6 +115,7 @@ const Loper = () => {
     const [availableBtts, setAvailableBtts] = useState([]);
     const [loadingAvailable, setLoadingAvailable] = useState(false);
     const [selectedAvailBtts, setSelectedAvailBtts] = useState([]);
+    const [previewPhoto, setPreviewPhoto] = useState(null);
 
     useEffect(() => {
         fetchLoperData();
@@ -929,6 +930,17 @@ const Loper = () => {
         } catch {
             Swal.fire('Gagal', 'Tidak dapat memuat data untuk cetak Surat Loper', 'error');
         }
+    };
+
+    const resolvePodUrl = (rawUrl) => {
+        if (!rawUrl) return '';
+        const clean = String(rawUrl).trim();
+        if (/^https?:\/\//i.test(clean) || clean.startsWith('data:')) return clean;
+
+        // Ambil origin dari baseURL axios (hapus akhiran /api atau /api/v1 jika ada)
+        const apiBase = String(api?.defaults?.baseURL || '').replace(/\/api(\/v\d+)?\/?$/i, '').replace(/\/$/, '');
+        if (!apiBase) return clean;
+        return `${apiBase}${clean.startsWith('/') ? '' : '/'}${clean}`;
     };
 
     const columns = [
@@ -2044,15 +2056,16 @@ const Loper = () => {
                                                 <th className="p-2">KOTA</th>
                                                 <th className="p-2 text-right">JUMLAH</th>
                                                 <th className="p-2 text-right">BERAT</th>
+                                                <th className="p-2 text-center">FOTO POD</th>
                                                 <th className="p-2 text-right">COD</th>
                                                 <th className="p-2 text-center w-14">HAPUS</th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-slate-100 font-semibold text-slate-700">
                                             {loadingEdit ? (
-                                                <tr><td colSpan={12} className="p-6 text-center text-slate-400">Memuat rincian BTT...</td></tr>
+                                                <tr><td colSpan={13} className="p-6 text-center text-slate-400">Memuat rincian BTT...</td></tr>
                                             ) : editDetails.length === 0 ? (
-                                                <tr><td colSpan={12} className="p-6 text-center text-slate-400 italic">Belum ada BTT yang terdaftar pada Manifes Loper ini. Silakan scan barcode atau pilih dari daftar BTT di bawah.</td></tr>
+                                                <tr><td colSpan={13} className="p-6 text-center text-slate-400 italic">Belum ada BTT yang terdaftar pada Manifes Loper ini. Silakan scan barcode atau pilih dari daftar BTT di bawah.</td></tr>
                                             ) : (
                                                 editDetails.map((row, idx) => {
                                                     const isChecked = selectedBttToDelete.includes(row.no_btt);
@@ -2068,6 +2081,22 @@ const Loper = () => {
                                                             <td className="p-2 uppercase">{row.kota}</td>
                                                             <td className="p-2 text-right font-mono">{row.jml_koli}</td>
                                                             <td className="p-2 text-right font-mono">{Number(row.berat).toLocaleString('id-ID')}</td>
+                                                            <td className="p-2 text-center">
+                                                                {row.foto_pod ? (
+                                                                    <img
+                                                                        src={resolvePodUrl(row.foto_pod)}
+                                                                        alt={`POD ${row.no_btt}`}
+                                                                        onClick={() => setPreviewPhoto({
+                                                                            url: resolvePodUrl(row.foto_pod),
+                                                                            title: `Bukti POD — ${row.no_btt} (${row.penerima || '-'})`
+                                                                        })}
+                                                                        className="w-10 h-10 object-cover rounded-lg border border-slate-300 shadow-2xs cursor-zoom-in hover:scale-105 transition mx-auto"
+                                                                        title="Klik untuk memperbesar foto"
+                                                                    />
+                                                                ) : (
+                                                                    <span className="text-slate-400 text-[11px]">-</span>
+                                                                )}
+                                                            </td>
                                                             <td className="p-2 text-right font-mono text-emerald-700">
                                                                 {Number(row.cod) > 0 ? Number(row.cod).toLocaleString('id-ID') : ''}
                                                             </td>
@@ -2411,6 +2440,51 @@ const Loper = () => {
                     </div>
                 </div>
             )}
+
+            {/* MODAL LIGHTBOX PREVIEW FOTO POD */}
+            {previewPhoto && (
+                <div
+                    className="fixed inset-0 z-[999999] bg-black/85 backdrop-blur-xs flex items-center justify-center p-4"
+                    onClick={() => setPreviewPhoto(null)}
+                >
+                    <div
+                        className="relative max-w-4xl w-full bg-slate-900 rounded-2xl overflow-hidden shadow-2xl border border-white/15"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="px-4 py-3 bg-indigo-950 text-white flex items-center justify-between">
+                            <span className="font-bold text-xs uppercase truncate pr-4">
+                                {previewPhoto.title}
+                            </span>
+                            <div className="flex items-center gap-3 shrink-0">
+                                <a
+                                    href={previewPhoto.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-[11px] font-bold px-2.5 py-1 bg-sky-600 hover:bg-sky-700 rounded-md"
+                                >
+                                    Buka Tab Baru
+                                </a>
+                                <button
+                                    type="button"
+                                    onClick={() => setPreviewPhoto(null)}
+                                    className="text-white hover:text-rose-400 cursor-pointer"
+                                >
+                                    <XIcon size={20} />
+                                </button>
+                            </div>
+                        </div>
+                        <div className="p-3 bg-black flex items-center justify-center">
+                            <img
+                                src={previewPhoto.url}
+                                alt={previewPhoto.title}
+                                className="max-h-[80vh] w-auto object-contain rounded-lg"
+                            />
+                        </div>
+                    </div>
+                </div>
+            )}
+
+
         </div>
     );
 };
