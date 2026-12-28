@@ -10,13 +10,15 @@ import {
 const LaporanPenjualanHarian = () => {
     const { isDarkMode } = useDarkMode();
     const now = new Date();
-    const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
-    const today = now.toISOString().split('T')[0];
+    const toYMD = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const firstDay = toYMD(new Date(now.getFullYear(), now.getMonth(), 1));
+    const lastDay = toYMD(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+    const today = toYMD(now);
 
     // Filter Form State
-    const [chkTanggal, setChkTanggal] = useState(false);
+    const [chkTanggal, setChkTanggal] = useState(true);
     const [startDate, setStartDate] = useState(firstDay);
-    const [endDate, setEndDate] = useState(today);
+    const [endDate, setEndDate] = useState(lastDay);
 
     const [chkCabang, setChkCabang] = useState(false);
     const [selectedCabang, setSelectedCabang] = useState('');
@@ -158,13 +160,13 @@ const LaporanPenjualanHarian = () => {
     };
 
     // Load BTT yang belum di-closing
-    const handleOpenCreateModal = async () => {
-        setIsCreateModalOpen(true);
-        setSelectedBTTIDs([]);
+    const loadAvailableBTT = async (bayar = createBayar, cabang = createCabang) => {
         setCreateLoading(true);
         try {
             const token = localStorage.getItem('token');
-            const res = await api.get(`/laporan/penjualan-harian/btt-tersedia?pembayaran=${createBayar}`, {
+            const params = new URLSearchParams({ pembayaran: bayar });
+            if (cabang) params.append('agen_id', cabang);
+            const res = await api.get(`/laporan/penjualan-harian/btt-tersedia?${params.toString()}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setAvailableBTT(res.data?.data || []);
@@ -174,6 +176,13 @@ const LaporanPenjualanHarian = () => {
         } finally {
             setCreateLoading(false);
         }
+    };
+
+    // Load BTT yang belum di-closing
+    const handleOpenCreateModal = async () => {
+        setIsCreateModalOpen(true);
+        setSelectedBTTIDs([]);
+        loadAvailableBTT(createBayar, createCabang);
     };
 
     const handleSaveNewLaporan = async () => {
@@ -210,6 +219,109 @@ const LaporanPenjualanHarian = () => {
     const totalSemuaResi = useMemo(() => dataList.reduce((acc, i) => acc + (i.total_btt || 0), 0), [dataList]);
     const totalSemuaColly = useMemo(() => dataList.reduce((acc, i) => acc + (i.total_colly || 0), 0), [dataList]);
     const totalSemuaNominal = useMemo(() => dataList.reduce((acc, i) => acc + (i.total_nominal || 0), 0), [dataList]);
+
+    const handlePrintHarian = () => {
+        if (!dataList || dataList.length === 0) return;
+
+        const escapeHtml = (str) =>
+            String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+        const rowsHtml = dataList
+            .map(
+                (item, idx) => `
+                <tr>
+                    <td class="center">${idx + 1}</td>
+                    <td class="mono bold">${escapeHtml(item.btth_id)}</td>
+                    <td class="center mono">${escapeHtml(item.btth_tanggal || '-')}</td>
+                    <td>${escapeHtml(item.agen_nama || '-')}</td>
+                    <td class="center">${escapeHtml(item.jnbayar || 'Tunai')}</td>
+                    <td class="right mono">${item.total_btt || 0}</td>
+                    <td class="mono">${escapeHtml(item.btth_cbid || '-')}</td>
+                    <td class="mono">${escapeHtml(item.btth_tjurhno || '-')}</td>
+                    <td class="mono">${escapeHtml(item.btth_nokw || '-')}</td>
+                    <td class="center">${item.btth_postingyn === 'Y' ? 'Ya' : 'Tidak'}</td>
+                    <td class="center">${item.btth_activeyn === 'N' ? 'Tidak' : 'Ya'}</td>
+                </tr>`
+            )
+            .join('');
+
+        const htmlContent = `
+            <!DOCTYPE html>
+            <html lang="id">
+            <head>
+                <meta charset="UTF-8" />
+                <title>Laporan Penjualan Harian</title>
+                <style>
+                    @page { size: A4 landscape; margin: 8mm; }
+                    * { box-sizing: border-box; font-family: Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+                    body { margin: 0; color: #000; font-size: 9px; }
+                    .kop { border-bottom: 2px solid #1e293b; padding-bottom: 6px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: flex-end; }
+                    .title { font-size: 13px; font-weight: 800; }
+                    table { width: 100%; border-collapse: collapse; }
+                    thead { display: table-header-group; }
+                    tr { page-break-inside: avoid; }
+                    th, td { border: 1px solid #94a3b8; padding: 4px 5px; font-size: 8px; }
+                    th { background: #334155; color: #fff; font-weight: 700; text-transform: uppercase; }
+                    .left { text-align: left; }
+                    .right { text-align: right; }
+                    .center { text-align: center; }
+                    .bold { font-weight: 700; }
+                    .mono { font-family: Consolas, monospace; white-space: nowrap; }
+                </style>
+            </head>
+            <body>
+                <div class="kop">
+                    <div>
+                        <div class="title">LAPORAN PENJUALAN HARIAN</div>
+                        <div>Periode: ${chkTanggal ? `${escapeHtml(startDate)} s/d ${escapeHtml(endDate)}` : 'Semua Tanggal'}</div>
+                    </div>
+                    <div>Tanggal Cetak: ${new Date().toLocaleDateString('id-ID')}</div>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th>No. Laporan</th>
+                            <th>Tanggal</th>
+                            <th>Cabang / Agen</th>
+                            <th>Pembayaran</th>
+                            <th>Jml Resi</th>
+                            <th>No. Kas Masuk</th>
+                            <th>No. Jurnal</th>
+                            <th>No. Kwitansi</th>
+                            <th>Posting</th>
+                            <th>Aktif</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+            </body>
+            </html>
+        `;
+
+        const oldFrame = document.getElementById('print-lph-frame');
+        if (oldFrame) oldFrame.remove();
+
+        const iframe = document.createElement('iframe');
+        iframe.id = 'print-lph-frame';
+        iframe.style.position = 'fixed';
+        iframe.style.right = '0';
+        iframe.style.bottom = '0';
+        iframe.style.width = '0';
+        iframe.style.height = '0';
+        iframe.style.border = '0';
+        document.body.appendChild(iframe);
+
+        const doc = iframe.contentWindow.document;
+        doc.open();
+        doc.write(htmlContent);
+        doc.close();
+        iframe.onload = () => {
+            iframe.contentWindow.focus();
+            iframe.contentWindow.print();
+            setTimeout(() => iframe.remove(), 1000);
+        };
+    };
 
     // Kolom Tabel Header
     const columns = [
@@ -259,10 +371,10 @@ const LaporanPenjualanHarian = () => {
                 const bayar = item.jnbayar && item.jnbayar !== '-' ? item.jnbayar : 'Tunai';
                 return (
                     <span className={`inline-block px-2.5 py-0.5 rounded font-black text-xs whitespace-nowrap ${bayar === 'Tunai'
-                            ? 'bg-emerald-200 text-emerald-950 border border-emerald-400'
-                            : bayar === 'Kredit'
-                                ? 'bg-amber-200 text-amber-950 border border-amber-400'
-                                : 'bg-rose-200 text-rose-950 border border-rose-400'
+                        ? 'bg-emerald-200 text-emerald-950 border border-emerald-400'
+                        : bayar === 'Kredit'
+                            ? 'bg-amber-200 text-amber-950 border border-amber-400'
+                            : 'bg-rose-200 text-rose-950 border border-rose-400'
                         }`}>
                         {bayar}
                     </span>
@@ -297,12 +409,33 @@ const LaporanPenjualanHarian = () => {
             )
         },
         {
+            header: 'NO. KWITANSI',
+            accessor: 'btth_nokw',
+            render: (item) => (
+                <span className="font-mono text-xs font-bold text-slate-800 block whitespace-nowrap">
+                    {item.btth_nokw || '-'}
+                </span>
+            )
+        },
+        {
+            header: 'AKTIF',
+            accessor: 'btth_activeyn',
+            render: (item) => (
+                <span className={`inline-block px-2 py-0.5 rounded font-black text-xs ${item.btth_activeyn === 'N'
+                    ? 'bg-rose-100 text-rose-800 border border-rose-300'
+                    : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                    }`}>
+                    {item.btth_activeyn === 'N' ? 'TIDAK' : 'YA'}
+                </span>
+            )
+        },
+        {
             header: 'POSTING',
             accessor: 'btth_postingyn',
             render: (item) => (
                 <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded font-black text-xs ${item.btth_postingyn === 'Y'
-                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                        : 'bg-amber-100 text-amber-800 border border-amber-300'
+                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                    : 'bg-amber-100 text-amber-800 border border-amber-300'
                     }`}>
                     {item.btth_postingyn === 'Y' ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
                     {item.btth_postingyn === 'Y' ? 'POSTED' : 'DRAFT'}
@@ -324,8 +457,8 @@ const LaporanPenjualanHarian = () => {
                     <button
                         onClick={() => handleTogglePosting(item.btth_id, item.btth_postingyn)}
                         className={`px-2.5 py-1 rounded-lg text-xs font-black flex items-center gap-1 cursor-pointer border ${item.btth_postingyn === 'Y'
-                                ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
-                                : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                            ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                            : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
                             }`}
                         title={item.btth_postingyn === 'Y' ? 'Batalkan Posting' : 'Posting ke Buku Besar'}
                     >
@@ -435,10 +568,22 @@ const LaporanPenjualanHarian = () => {
                                 <label className="flex items-center gap-1 cursor-pointer font-bold"><input type="radio" disabled={!chkPosting} name="posting" value="Y" checked={postingVal === 'Y'} onChange={() => setPostingVal('Y')} /> Posted (Ya)</label>
                                 <label className="flex items-center gap-1 cursor-pointer font-bold"><input type="radio" disabled={!chkPosting} name="posting" value="N" checked={postingVal === 'N'} onChange={() => setPostingVal('N')} /> Draft (Tidak)</label>
                             </div>
+                            <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-900 ml-4">
+                                <input type="checkbox" checked={chkNoBTT} onChange={(e) => setChkNoBTT(e.target.checked)} className="w-4 h-4 text-blue-600 rounded" />
+                                <span>NO. BTT :</span>
+                            </label>
+                            <input
+                                type="text"
+                                disabled={!chkNoBTT}
+                                placeholder="Ketik No. BTT..."
+                                value={noBTTText}
+                                onChange={(e) => setNoBTTText(e.target.value)}
+                                className={`p-1.5 border rounded-lg font-mono font-bold text-xs outline-none w-44 ${!chkNoBTT ? 'bg-slate-100 border-slate-200 text-slate-400' : 'bg-white border-slate-300 text-slate-900 focus:border-blue-600'}`}
+                            />
                         </div>
 
                         <div className="flex items-center gap-2">
-                            <button type="button" onClick={() => window.print()} className="px-5 py-2 border border-slate-400 text-slate-900 hover:bg-slate-100 font-black rounded-xl transition flex items-center gap-1.5 uppercase cursor-pointer text-xs">
+                            <button type="button" onClick={handlePrintHarian} className="px-5 py-2 border border-slate-400 text-slate-900 hover:bg-slate-100 font-black rounded-xl transition flex items-center gap-1.5 uppercase cursor-pointer text-xs">
                                 <Printer size={15} /> Cetak
                             </button>
                             <button type="submit" className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-xl uppercase transition shadow-md cursor-pointer flex items-center gap-1.5 text-xs">
@@ -590,7 +735,16 @@ const LaporanPenjualanHarian = () => {
                                 </div>
                                 <div>
                                     <label className="font-bold text-slate-900 block mb-1">CABANG / AGEN :</label>
-                                    <select value={createCabang} onChange={(e) => setCreateCabang(e.target.value)} className="w-full p-2 border border-slate-300 rounded-lg font-bold bg-white text-slate-900">
+                                    <select
+                                        value={createCabang}
+                                        onChange={(e) => {
+                                            const val = e.target.value;
+                                            setCreateCabang(val);
+                                            setSelectedBTTIDs([]);
+                                            loadAvailableBTT(createBayar, val);
+                                        }}
+                                        className="w-full p-2 border border-slate-300 rounded-lg font-bold bg-white text-slate-900"
+                                    >
                                         {cabangOptions.map((cb, idx) => (<option key={idx} value={cb}>{cb}</option>))}
                                     </select>
                                 </div>
@@ -599,8 +753,10 @@ const LaporanPenjualanHarian = () => {
                                     <select
                                         value={createBayar}
                                         onChange={(e) => {
-                                            setCreateBayar(e.target.value);
+                                            const val = e.target.value;
+                                            setCreateBayar(val);
                                             setSelectedBTTIDs([]);
+                                            loadAvailableBTT(val, createCabang);
                                         }}
                                         className="w-full p-2 border border-slate-300 rounded-lg font-bold bg-white text-slate-900"
                                     >

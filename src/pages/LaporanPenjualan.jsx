@@ -11,13 +11,13 @@ const LaporanPenjualan = () => {
     const { isDarkMode } = useDarkMode();
     const now = new Date();
     const firstDay = formatLocalYMD(new Date(now.getFullYear(), now.getMonth(), 1));
-    const today = formatLocalYMD(now);
+    const lastDay = formatLocalYMD(new Date(now.getFullYear(), now.getMonth() + 1, 0));
 
     // Filter Form State (Menyamai seluruh parameter laporan lawas)
     const [penjualanVal, setPenjualanVal] = useState('0'); // 0: Semua, 1: Tunai, 2: Kredit, 3: Tagih Tujuan
     const [useTanggal, setUseTanggal] = useState(true);
     const [startDate, setStartDate] = useState(firstDay);
-    const [endDate, setEndDate] = useState(today);
+    const [endDate, setEndDate] = useState(lastDay);
     const [tipeLaporan, setTipeLaporan] = useState('1'); // 1: Detail, 2: Rekap Omset, 3: Omset Admin, 4: BTT Nonaktif/Batal
     const [selectedCabang, setSelectedCabang] = useState('');
     const [cabangOptions, setCabangOptions] = useState([]);
@@ -73,7 +73,9 @@ const LaporanPenjualan = () => {
         const timer = setTimeout(async () => {
             try {
                 const token = localStorage.getItem('token');
-                const res = await api.get(`/marketing/transport-planning/suggest-customer?q=${encodeURIComponent(q)}`, {
+                const suggestParams = new URLSearchParams({ q });
+                if (selectedCabang) suggestParams.append('cabang', selectedCabang);
+                const res = await api.get(`/marketing/transport-planning/suggest-customer?${suggestParams.toString()}`, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
                 setCustSuggestions(res.data?.data || []);
@@ -171,6 +173,22 @@ const LaporanPenjualan = () => {
             { totalBaris: 0, totalColly: 0, totalBerat: 0, totalVolume: 0, totalHarga: 0, totalPenerus: 0, totalPacking: 0, totalOmset: 0, subTunai: 0, subKredit: 0, subTagih: 0 }
         );
     }, [dataList, tipeLaporan]);
+
+    // Export Excel (Menyamai ExportXLS-laporanpenjualan_print1.asp)
+    const handleResetFilter = () => {
+        setPenjualanVal('0');
+        setUseTanggal(true);
+        setStartDate(firstDay);
+        setEndDate(lastDay);
+        setTipeLaporan('1');
+        setSelectedCabang('');
+        setCustName('');
+        setCustId('');
+        setCustSuggestions([]);
+        setShowCustDropdown(false);
+        setTujuanKota('');
+        setUrutVal('1');
+    };
 
     // Export Excel (Menyamai ExportXLS-laporanpenjualan_print1.asp)
     const handleExportExcel = () => {
@@ -430,10 +448,10 @@ const LaporanPenjualan = () => {
                     const bayar = item.jnbayar || 'Tunai';
                     return (
                         <span className={`inline-block px-2.5 py-0.5 rounded-full font-black text-[11px] whitespace-nowrap ${bayar === 'Tunai'
-                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                : bayar === 'Kredit'
-                                    ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                                    : 'bg-rose-100 text-rose-800 border border-rose-300'
+                            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                            : bayar === 'Kredit'
+                                ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                                : 'bg-rose-100 text-rose-800 border border-rose-300'
                             }`}>
                             {bayar}
                         </span>
@@ -499,6 +517,285 @@ const LaporanPenjualan = () => {
 
     const labelJenisPenjualan = penjualanVal === '1' ? 'Tunai' : penjualanVal === '2' ? 'Kredit' : penjualanVal === '3' ? 'Tagih Tujuan' : 'Semua';
     const labelCabangJudul = selectedCabang || 'DLI PUSAT (SEMUA CABANG)';
+
+    const handlePrintLaporan = () => {
+        if (!dataList || dataList.length === 0) return;
+
+        const escapeHtml = (str) =>
+            String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        const fmtRp = (v) => Math.round(Number(v || 0)).toLocaleString('id-ID');
+
+        let tableHtml = '';
+
+        if (tipeLaporan === '2' || tipeLaporan === '3') {
+            const rows = dataList
+                .map(
+                    (row, idx) => `
+                    <tr>
+                        <td class="right">${idx + 1}</td>
+                        <td class="bold">${escapeHtml(row.agen_nama)}</td>
+                        <td class="right mono">${fmtRp(row.harga_tunai)}</td>
+                        <td class="right mono">${fmtRp(row.penerus_tunai)}</td>
+                        <td class="right mono">${fmtRp(row.harga_kredit)}</td>
+                        <td class="right mono">${fmtRp(row.harga_tagih)}</td>
+                        <td class="right mono">${fmtRp(row.packing)}</td>
+                        <td class="right mono bold">${fmtRp(row.total_omset)}</td>
+                        <td class="right mono">${Number(row.berat || 0).toFixed(2)}</td>
+                        <td class="right mono">${row.jumlah_btt || 0}</td>
+                    </tr>`
+                )
+                .join('');
+
+            tableHtml = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th class="left">Cabang / Agen</th>
+                            <th class="right">Tunai (Kirim)</th>
+                            <th class="right">Tunai (Penerus)</th>
+                            <th class="right">Kredit (Kirim)</th>
+                            <th class="right">Tagih (Kirim)</th>
+                            <th class="right">Packing</th>
+                            <th class="right">Total Omset</th>
+                            <th class="right">Berat (Kg)</th>
+                            <th class="right">Jml BTT</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="2" class="center">TOTAL KESELURUHAN</td>
+                            <td class="right mono">${fmtRp(summary.subTunai)}</td>
+                            <td class="right mono">-</td>
+                            <td class="right mono">${fmtRp(summary.subKredit)}</td>
+                            <td class="right mono">${fmtRp(summary.subTagih)}</td>
+                            <td class="right mono">${fmtRp(summary.totalPacking)}</td>
+                            <td class="right mono">${fmtRp(summary.totalOmset)}</td>
+                            <td class="right mono">${summary.totalBerat.toFixed(2)}</td>
+                            <td class="right mono">${summary.totalColly.toLocaleString('id-ID')}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            `;
+        } else {
+            const rows = dataList
+                .map(
+                    (row, idx) => `
+                    <tr>
+                        <td class="right">${idx + 1}</td>
+                        <td class="mono">${escapeHtml(row.bttt_asalcustid)}</td>
+                        <td class="bold">${escapeHtml(row.cust_name)}</td>
+                        <td>${escapeHtml(row.bttt_tujuannama)}</td>
+                        <td class="mono">${escapeHtml(row.bttt_id)}</td>
+                        <td>${escapeHtml(row.jnbayar)}</td>
+                        <td class="center mono">${escapeHtml(row.bttt_tanggal)}</td>
+                        <td>${escapeHtml(row.bttt_tujuankota)}</td>
+                        <td>${escapeHtml(tipeLaporan === '4' ? `${row.bttt_updateid} (${row.bttt_updatetime})` : row.bttt_updateid)}</td>
+                        <td class="right mono">${Number(row.berat || 0).toFixed(2)}</td>
+                        <td class="right mono">${Number(row.volume || 0).toFixed(2)}</td>
+                        <td class="right mono">${row.colly || 0}</td>
+                        <td class="right mono">${fmtRp(row.biaya_kirim)}</td>
+                        <td class="right mono">${fmtRp(row.biaya_penerus)}</td>
+                        <td class="right mono">${fmtRp(row.packing)}</td>
+                        <td class="right mono bold">${fmtRp(row.total)}</td>
+                    </tr>`
+                )
+                .join('');
+
+            tableHtml = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No</th>
+                            <th colspan="2">Customer</th>
+                            <th>Penerima</th>
+                            <th>No. BTT / Resi</th>
+                            <th>Pembayaran</th>
+                            <th>Tanggal</th>
+                            <th>Tujuan</th>
+                            <th>${tipeLaporan === '4' ? 'Dinonaktifkan Oleh' : 'Pembuat BTT'}</th>
+                            <th class="right">Berat</th>
+                            <th class="right">Volume</th>
+                            <th class="right">Colly</th>
+                            <th class="right">Biaya Kirim</th>
+                            <th class="right">Tambahan</th>
+                            <th class="right">Packing</th>
+                            <th class="right">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                    <tfoot>
+                        <tr class="subtotal">
+                            <td colspan="9" class="center">SUBTOTAL TUNAI</td>
+                            <td colspan="3"></td>
+                            <td class="right mono">${fmtRp(summary.subTunai)}</td>
+                            <td colspan="3"></td>
+                        </tr>
+                        <tr class="subtotal">
+                            <td colspan="9" class="center">SUBTOTAL KREDIT</td>
+                            <td colspan="3"></td>
+                            <td class="right mono">${fmtRp(summary.subKredit)}</td>
+                            <td colspan="3"></td>
+                        </tr>
+                        <tr class="subtotal">
+                            <td colspan="9" class="center">SUBTOTAL TAGIH</td>
+                            <td colspan="3"></td>
+                            <td class="right mono">${fmtRp(summary.subTagih)}</td>
+                            <td colspan="3"></td>
+                        </tr>
+                        <tr class="grandtotal">
+                            <td colspan="9" class="center">TOTAL KESELURUHAN</td>
+                            <td class="right mono">${summary.totalBerat.toFixed(2)}</td>
+                            <td class="right mono">${summary.totalVolume.toFixed(2)}</td>
+                            <td class="right mono">${summary.totalColly.toLocaleString('id-ID')}</td>
+                            <td class="right mono">${fmtRp(summary.totalHarga)}</td>
+                            <td class="right mono">${fmtRp(summary.totalPenerus)}</td>
+                            <td class="right mono">${fmtRp(summary.totalPacking)}</td>
+                            <td class="right mono">${fmtRp(summary.totalOmset)}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            `;
+        }
+
+        const htmlContent = `
+            <!DOCTYPE html>
+            <html lang="id">
+            <head>
+                <meta charset="UTF-8" />
+                <title>Laporan Penjualan - ${escapeHtml(labelCabangJudul)}</title>
+                <style>
+                    @page {
+                        size: A4 landscape;
+                        margin: 8mm;
+                    }
+                    * {
+                        box-sizing: border-box;
+                        font-family: Arial, 'Segoe UI', sans-serif;
+                        -webkit-print-color-adjust: exact;
+                        print-color-adjust: exact;
+                    }
+                    body {
+                        margin: 0;
+                        padding: 0;
+                        color: #000;
+                        font-size: 8px;
+                    }
+                    .kop {
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: flex-start;
+                        border-bottom: 2px solid #1e293b;
+                        padding-bottom: 6px;
+                        margin-bottom: 8px;
+                    }
+                    .kop-left { font-size: 8px; line-height: 1.3; }
+                    .kop-left .pt { font-size: 10px; font-weight: 800; }
+                    .kop-center { text-align: center; }
+                    .kop-center .title { font-size: 12px; font-weight: 800; text-transform: uppercase; }
+                    .kop-center .periode { font-size: 9px; font-weight: 700; margin-top: 2px; }
+                    .kop-right { text-align: right; font-size: 8px; line-height: 1.35; }
+                    table {
+                        width: 100%;
+                        border-collapse: collapse;
+                        table-layout: auto;
+                    }
+                    thead { display: table-header-group; }
+                    tr { page-break-inside: avoid; }
+                    th, td {
+                        border: 1px solid #94a3b8;
+                        padding: 3px 4px;
+                        font-size: 7.2px;
+                        vertical-align: top;
+                        word-wrap: break-word;
+                    }
+                    th {
+                        background: #334155;
+                        color: #fff;
+                        font-weight: 700;
+                        text-align: center;
+                    }
+                    tr.subtotal td { background: #e2e8f0; font-weight: 700; }
+                    tr.grandtotal td, tfoot td { background: #cbd5e1; font-weight: 800; }
+                    .left { text-align: left; }
+                    .right { text-align: right; }
+                    .center { text-align: center; }
+                    .bold { font-weight: 700; }
+                    .mono { font-family: Consolas, monospace; white-space: nowrap; }
+                    .sign {
+                        display: grid;
+                        grid-template-columns: 1fr 1fr;
+                        margin-top: 24px;
+                        text-align: center;
+                        font-size: 9px;
+                        font-weight: 700;
+                        page-break-inside: avoid;
+                    }
+                    .sign-space { height: 48px; }
+                </style>
+            </head>
+            <body>
+                <div class="kop">
+                    <div class="kop-left">
+                        <div class="pt">${escapeHtml(activePtNama)}</div>
+                        <div>Jl. Wibawa Mukti II No. 8 Jatiasih, Bekasi</div>
+                        <div>BEKASI KOTA - Telp: (021) 8603278 / (021) 86608589</div>
+                    </div>
+                    <div class="kop-center">
+                        <div class="title">LAPORAN PENJUALAN ${escapeHtml(labelCabangJudul)}</div>
+                        <div class="periode">Periode : ${useTanggal ? `${escapeHtml(startDate)} s/d ${escapeHtml(endDate)}` : 'Semua Periode'}</div>
+                    </div>
+                    <div class="kop-right">
+                        <div>Tanggal Cetak : <b>${new Date().toLocaleDateString('id-ID')}</b></div>
+                        <div>Tujuan Pengiriman : <b>${escapeHtml(tujuanKota || 'Semua Kota Tujuan')}</b></div>
+                        <div>Jenis Penjualan : <b>${escapeHtml(labelJenisPenjualan)}</b></div>
+                    </div>
+                </div>
+                ${tableHtml}
+                <div class="sign">
+                    <div>
+                        <div>PEMBUAT LAPORAN</div>
+                        <div class="sign-space"></div>
+                        <div>( ${escapeHtml(currentUsername)} )</div>
+                    </div>
+                    <div>
+                        <div>MENGETAHUI</div>
+                        <div class="sign-space"></div>
+                        <div>( _______________________ )</div>
+                    </div>
+                </div>
+            </body>
+            </html>
+        `;
+
+        const oldFrame = document.getElementById('print-penjualan-frame');
+        if (oldFrame) oldFrame.remove();
+
+        const iframe = document.createElement('iframe');
+        iframe.id = 'print-penjualan-frame';
+        iframe.style.position = 'fixed';
+        iframe.style.right = '0';
+        iframe.style.bottom = '0';
+        iframe.style.width = '0';
+        iframe.style.height = '0';
+        iframe.style.border = '0';
+        document.body.appendChild(iframe);
+
+        const iframeDoc = iframe.contentWindow.document;
+        iframeDoc.open();
+        iframeDoc.write(htmlContent);
+        iframeDoc.close();
+
+        iframe.onload = () => {
+            iframe.contentWindow.focus();
+            iframe.contentWindow.print();
+            setTimeout(() => iframe.remove(), 1000);
+        };
+    };
 
     return (
         <div className="space-y-5">
@@ -712,6 +1009,13 @@ const LaporanPenjualan = () => {
                         <div className="md:col-span-4 flex flex-wrap items-center justify-end gap-2">
                             <button
                                 type="button"
+                                onClick={handleResetFilter}
+                                className="px-4 py-2.5 border border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200 font-black rounded-xl transition uppercase cursor-pointer"
+                            >
+                                Reset
+                            </button>
+                            <button
+                                type="button"
                                 onClick={handleExportExcel}
                                 className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl transition flex items-center gap-1.5 uppercase cursor-pointer shadow-xs"
                             >
@@ -719,7 +1023,7 @@ const LaporanPenjualan = () => {
                             </button>
                             <button
                                 type="button"
-                                onClick={() => window.print()}
+                                onClick={handlePrintLaporan}
                                 className="px-4 py-2.5 border border-slate-300 bg-white text-slate-800 hover:bg-slate-100 font-black rounded-xl transition flex items-center gap-1.5 uppercase cursor-pointer"
                             >
                                 <Printer size={15} /> Cetak
@@ -823,80 +1127,126 @@ const LaporanPenjualan = () => {
                     </div>
                 </div>
 
-                {/* Tabel Cetak Lengkap 15 Kolom */}
-                <table className="w-full border-collapse border border-slate-400 text-[9px]">
-                    <thead>
-                        <tr className="bg-slate-700 text-white font-bold">
-                            <th className="border border-slate-400 p-1">No</th>
-                            <th className="border border-slate-400 p-1" colSpan={2}>Customer</th>
-                            <th className="border border-slate-400 p-1">Penerima</th>
-                            <th className="border border-slate-400 p-1">No. BTT / Resi</th>
-                            <th className="border border-slate-400 p-1">Pembayaran</th>
-                            <th className="border border-slate-400 p-1">Tanggal</th>
-                            <th className="border border-slate-400 p-1">Tujuan</th>
-                            <th className="border border-slate-400 p-1">Pembuat BTT</th>
-                            <th className="border border-slate-400 p-1 text-right">Berat</th>
-                            <th className="border border-slate-400 p-1 text-right">Volume</th>
-                            <th className="border border-slate-400 p-1 text-right">Colly</th>
-                            <th className="border border-slate-400 p-1 text-right">Biaya Kirim</th>
-                            <th className="border border-slate-400 p-1 text-right">Tambahan</th>
-                            <th className="border border-slate-400 p-1 text-right">Packing</th>
-                            <th className="border border-slate-400 p-1 text-right">Total</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {dataList.map((row, idx) => (
-                            <tr key={idx}>
-                                <td className="border border-slate-300 p-1 text-right">{idx + 1}</td>
-                                <td className="border border-slate-300 p-1 font-mono">{row.bttt_asalcustid}</td>
-                                <td className="border border-slate-300 p-1 font-bold">{row.cust_name}</td>
-                                <td className="border border-slate-300 p-1">{row.bttt_tujuannama}</td>
-                                <td className="border border-slate-300 p-1 font-mono">{row.bttt_id}</td>
-                                <td className="border border-slate-300 p-1">{row.jnbayar}</td>
-                                <td className="border border-slate-300 p-1">{row.bttt_tanggal}</td>
-                                <td className="border border-slate-300 p-1">{row.bttt_tujuankota}</td>
-                                <td className="border border-slate-300 p-1">{row.bttt_updateid}</td>
-                                <td className="border border-slate-300 p-1 text-right font-mono">{Number(row.berat || 0).toFixed(2)}</td>
-                                <td className="border border-slate-300 p-1 text-right font-mono">{Number(row.volume || 0).toFixed(2)}</td>
-                                <td className="border border-slate-300 p-1 text-right font-mono">{row.colly}</td>
-                                <td className="border border-slate-300 p-1 text-right font-mono">{Math.round(row.biaya_kirim || 0).toLocaleString('id-ID')}</td>
-                                <td className="border border-slate-300 p-1 text-right font-mono">{Math.round(row.biaya_penerus || 0).toLocaleString('id-ID')}</td>
-                                <td className="border border-slate-300 p-1 text-right font-mono">{Math.round(row.packing || 0).toLocaleString('id-ID')}</td>
-                                <td className="border border-slate-300 p-1 text-right font-mono font-bold">{Math.round(row.total || 0).toLocaleString('id-ID')}</td>
+                {/* Tabel Cetak Sesuai Tipe Laporan (1: Detail, 2/3: Rekap, 4: Nonaktif/Batal) */}
+                {tipeLaporan === '2' || tipeLaporan === '3' ? (
+                    <table className="w-full border-collapse border border-slate-400 text-[9px]">
+                        <thead>
+                            <tr className="bg-slate-700 text-white font-bold">
+                                <th className="border border-slate-400 p-1">No</th>
+                                <th className="border border-slate-400 p-1 text-left">Cabang / Agen</th>
+                                <th className="border border-slate-400 p-1 text-right">Tunai (Kirim)</th>
+                                <th className="border border-slate-400 p-1 text-right">Tunai (Penerus)</th>
+                                <th className="border border-slate-400 p-1 text-right">Kredit (Kirim)</th>
+                                <th className="border border-slate-400 p-1 text-right">Tagih (Kirim)</th>
+                                <th className="border border-slate-400 p-1 text-right">Packing</th>
+                                <th className="border border-slate-400 p-1 text-right">Total Omset</th>
+                                <th className="border border-slate-400 p-1 text-right">Berat (Kg)</th>
+                                <th className="border border-slate-400 p-1 text-right">Jml BTT</th>
                             </tr>
-                        ))}
+                        </thead>
+                        <tbody>
+                            {dataList.map((row, idx) => (
+                                <tr key={idx}>
+                                    <td className="border border-slate-300 p-1 text-right">{idx + 1}</td>
+                                    <td className="border border-slate-300 p-1 font-bold">{row.agen_nama}</td>
+                                    <td className="border border-slate-300 p-1 text-right font-mono">{Math.round(row.harga_tunai || 0).toLocaleString('id-ID')}</td>
+                                    <td className="border border-slate-300 p-1 text-right font-mono">{Math.round(row.penerus_tunai || 0).toLocaleString('id-ID')}</td>
+                                    <td className="border border-slate-300 p-1 text-right font-mono">{Math.round(row.harga_kredit || 0).toLocaleString('id-ID')}</td>
+                                    <td className="border border-slate-300 p-1 text-right font-mono">{Math.round(row.harga_tagih || 0).toLocaleString('id-ID')}</td>
+                                    <td className="border border-slate-300 p-1 text-right font-mono">{Math.round(row.packing || 0).toLocaleString('id-ID')}</td>
+                                    <td className="border border-slate-300 p-1 text-right font-mono font-bold">{Math.round(row.total_omset || 0).toLocaleString('id-ID')}</td>
+                                    <td className="border border-slate-300 p-1 text-right font-mono">{Number(row.berat || 0).toFixed(2)}</td>
+                                    <td className="border border-slate-300 p-1 text-right font-mono">{row.jumlah_btt || 0}</td>
+                                </tr>
+                            ))}
+                            <tr className="bg-slate-300 font-black">
+                                <td colSpan={2} className="border border-slate-400 p-1 text-center">TOTAL KESELURUHAN</td>
+                                <td className="border border-slate-400 p-1 text-right font-mono">{Math.round(summary.subTunai).toLocaleString('id-ID')}</td>
+                                <td className="border border-slate-400 p-1 text-right font-mono">-</td>
+                                <td className="border border-slate-400 p-1 text-right font-mono">{Math.round(summary.subKredit).toLocaleString('id-ID')}</td>
+                                <td className="border border-slate-400 p-1 text-right font-mono">{Math.round(summary.subTagih).toLocaleString('id-ID')}</td>
+                                <td className="border border-slate-400 p-1 text-right font-mono">{Math.round(summary.totalPacking).toLocaleString('id-ID')}</td>
+                                <td className="border border-slate-400 p-1 text-right font-mono">{Math.round(summary.totalOmset).toLocaleString('id-ID')}</td>
+                                <td className="border border-slate-400 p-1 text-right font-mono">{summary.totalBerat.toFixed(2)}</td>
+                                <td className="border border-slate-400 p-1 text-right font-mono">{summary.totalColly.toLocaleString('id-ID')}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                ) : (
+                    <table className="w-full border-collapse border border-slate-400 text-[9px]">
+                        <thead>
+                            <tr className="bg-slate-700 text-white font-bold">
+                                <th className="border border-slate-400 p-1">No</th>
+                                <th className="border border-slate-400 p-1" colSpan={2}>Customer</th>
+                                <th className="border border-slate-400 p-1">Penerima</th>
+                                <th className="border border-slate-400 p-1">No. BTT / Resi</th>
+                                <th className="border border-slate-400 p-1">Pembayaran</th>
+                                <th className="border border-slate-400 p-1">Tanggal</th>
+                                <th className="border border-slate-400 p-1">Tujuan</th>
+                                <th className="border border-slate-400 p-1">{tipeLaporan === '4' ? 'Dinonaktifkan Oleh' : 'Pembuat BTT'}</th>
+                                <th className="border border-slate-400 p-1 text-right">Berat</th>
+                                <th className="border border-slate-400 p-1 text-right">Volume</th>
+                                <th className="border border-slate-400 p-1 text-right">Colly</th>
+                                <th className="border border-slate-400 p-1 text-right">Biaya Kirim</th>
+                                <th className="border border-slate-400 p-1 text-right">Tambahan</th>
+                                <th className="border border-slate-400 p-1 text-right">Packing</th>
+                                <th className="border border-slate-400 p-1 text-right">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {dataList.map((row, idx) => (
+                                <tr key={idx}>
+                                    <td className="border border-slate-300 p-1 text-right">{idx + 1}</td>
+                                    <td className="border border-slate-300 p-1 font-mono">{row.bttt_asalcustid}</td>
+                                    <td className="border border-slate-300 p-1 font-bold">{row.cust_name}</td>
+                                    <td className="border border-slate-300 p-1">{row.bttt_tujuannama}</td>
+                                    <td className="border border-slate-300 p-1 font-mono">{row.bttt_id}</td>
+                                    <td className="border border-slate-300 p-1">{row.jnbayar}</td>
+                                    <td className="border border-slate-300 p-1">{row.bttt_tanggal}</td>
+                                    <td className="border border-slate-300 p-1">{row.bttt_tujuankota}</td>
+                                    <td className="border border-slate-300 p-1">{tipeLaporan === '4' ? `${row.bttt_updateid} (${row.bttt_updatetime})` : row.bttt_updateid}</td>
+                                    <td className="border border-slate-300 p-1 text-right font-mono">{Number(row.berat || 0).toFixed(2)}</td>
+                                    <td className="border border-slate-300 p-1 text-right font-mono">{Number(row.volume || 0).toFixed(2)}</td>
+                                    <td className="border border-slate-300 p-1 text-right font-mono">{row.colly}</td>
+                                    <td className="border border-slate-300 p-1 text-right font-mono">{Math.round(row.biaya_kirim || 0).toLocaleString('id-ID')}</td>
+                                    <td className="border border-slate-300 p-1 text-right font-mono">{Math.round(row.biaya_penerus || 0).toLocaleString('id-ID')}</td>
+                                    <td className="border border-slate-300 p-1 text-right font-mono">{Math.round(row.packing || 0).toLocaleString('id-ID')}</td>
+                                    <td className="border border-slate-300 p-1 text-right font-mono font-bold">{Math.round(row.total || 0).toLocaleString('id-ID')}</td>
+                                </tr>
+                            ))}
 
-                        {/* Baris Subtotal & Total Keseluruhan Sesuai Laporan Lawas */}
-                        <tr className="bg-slate-200 font-bold">
-                            <td colSpan={9} className="border border-slate-400 p-1 text-center">SUBTOTAL TUNAI</td>
-                            <td colSpan={3} className="border border-slate-400 p-1"></td>
-                            <td className="border border-slate-400 p-1 text-right font-mono">{Math.round(summary.subTunai).toLocaleString('id-ID')}</td>
-                            <td colSpan={3} className="border border-slate-400 p-1"></td>
-                        </tr>
-                        <tr className="bg-slate-200 font-bold">
-                            <td colSpan={9} className="border border-slate-400 p-1 text-center">SUBTOTAL KREDIT</td>
-                            <td colSpan={3} className="border border-slate-400 p-1"></td>
-                            <td className="border border-slate-400 p-1 text-right font-mono">{Math.round(summary.subKredit).toLocaleString('id-ID')}</td>
-                            <td colSpan={3} className="border border-slate-400 p-1"></td>
-                        </tr>
-                        <tr className="bg-slate-200 font-bold">
-                            <td colSpan={9} className="border border-slate-400 p-1 text-center">SUBTOTAL TAGIH</td>
-                            <td colSpan={3} className="border border-slate-400 p-1"></td>
-                            <td className="border border-slate-400 p-1 text-right font-mono">{Math.round(summary.subTagih).toLocaleString('id-ID')}</td>
-                            <td colSpan={3} className="border border-slate-400 p-1"></td>
-                        </tr>
-                        <tr className="bg-slate-300 font-black">
-                            <td colSpan={9} className="border border-slate-400 p-1 text-center">TOTAL KESELURUHAN</td>
-                            <td className="border border-slate-400 p-1 text-right font-mono">{summary.totalBerat.toFixed(2)}</td>
-                            <td className="border border-slate-400 p-1 text-right font-mono">{summary.totalVolume.toFixed(2)}</td>
-                            <td className="border border-slate-400 p-1 text-right font-mono">{summary.totalColly.toLocaleString('id-ID')}</td>
-                            <td className="border border-slate-400 p-1 text-right font-mono">{Math.round(summary.totalHarga).toLocaleString('id-ID')}</td>
-                            <td className="border border-slate-400 p-1 text-right font-mono">{Math.round(summary.totalPenerus).toLocaleString('id-ID')}</td>
-                            <td className="border border-slate-400 p-1 text-right font-mono">{Math.round(summary.totalPacking).toLocaleString('id-ID')}</td>
-                            <td className="border border-slate-400 p-1 text-right font-mono">{Math.round(summary.totalOmset).toLocaleString('id-ID')}</td>
-                        </tr>
-                    </tbody>
-                </table>
+                            {/* Baris Subtotal & Total Keseluruhan Sesuai Laporan Lawas */}
+                            <tr className="bg-slate-200 font-bold">
+                                <td colSpan={9} className="border border-slate-400 p-1 text-center">SUBTOTAL TUNAI</td>
+                                <td colSpan={3} className="border border-slate-400 p-1"></td>
+                                <td className="border border-slate-400 p-1 text-right font-mono">{Math.round(summary.subTunai).toLocaleString('id-ID')}</td>
+                                <td colSpan={3} className="border border-slate-400 p-1"></td>
+                            </tr>
+                            <tr className="bg-slate-200 font-bold">
+                                <td colSpan={9} className="border border-slate-400 p-1 text-center">SUBTOTAL KREDIT</td>
+                                <td colSpan={3} className="border border-slate-400 p-1"></td>
+                                <td className="border border-slate-400 p-1 text-right font-mono">{Math.round(summary.subKredit).toLocaleString('id-ID')}</td>
+                                <td colSpan={3} className="border border-slate-400 p-1"></td>
+                            </tr>
+                            <tr className="bg-slate-200 font-bold">
+                                <td colSpan={9} className="border border-slate-400 p-1 text-center">SUBTOTAL TAGIH</td>
+                                <td colSpan={3} className="border border-slate-400 p-1"></td>
+                                <td className="border border-slate-400 p-1 text-right font-mono">{Math.round(summary.subTagih).toLocaleString('id-ID')}</td>
+                                <td colSpan={3} className="border border-slate-400 p-1"></td>
+                            </tr>
+                            <tr className="bg-slate-300 font-black">
+                                <td colSpan={9} className="border border-slate-400 p-1 text-center">TOTAL KESELURUHAN</td>
+                                <td className="border border-slate-400 p-1 text-right font-mono">{summary.totalBerat.toFixed(2)}</td>
+                                <td className="border border-slate-400 p-1 text-right font-mono">{summary.totalVolume.toFixed(2)}</td>
+                                <td className="border border-slate-400 p-1 text-right font-mono">{summary.totalColly.toLocaleString('id-ID')}</td>
+                                <td className="border border-slate-400 p-1 text-right font-mono">{Math.round(summary.totalHarga).toLocaleString('id-ID')}</td>
+                                <td className="border border-slate-400 p-1 text-right font-mono">{Math.round(summary.totalPenerus).toLocaleString('id-ID')}</td>
+                                <td className="border border-slate-400 p-1 text-right font-mono">{Math.round(summary.totalPacking).toLocaleString('id-ID')}</td>
+                                <td className="border border-slate-400 p-1 text-right font-mono">{Math.round(summary.totalOmset).toLocaleString('id-ID')}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                )}
 
                 {/* Tanda Tangan Pembuat Laporan & Mengetahui */}
                 <div className="grid grid-cols-2 mt-8 text-center font-bold text-xs">
