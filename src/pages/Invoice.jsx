@@ -638,6 +638,10 @@ const Invoice = () => {
         const printWindow = window.open('', '_blank', 'width=1350,height=850');
         if (!printWindow) return;
 
+        let totalJasaKirim = 0;
+        let totalPenerus = 0;
+        let totalPacking = 0;
+        let totalAsuransi = 0;
         let totalHargaJual = 0;
         let totalPPN = 0;
         let totalPiutang = 0;
@@ -655,6 +659,7 @@ const Invoice = () => {
                     ? String(item.cust_npwp_name).trim()
                     : (item.cust_name || item.artih_custname || '-')
             );
+
             let hargaJual = Number(item.artih_dpp || 0);
             if (hargaJual <= 0 && piutangUsaha > 0) {
                 hargaJual = Math.round((piutangUsaha / 1.011) * 100) / 100;
@@ -666,6 +671,15 @@ const Invoice = () => {
                 utangPPN = Math.round((hargaJual * 0.011) * 100) / 100;
             }
 
+            const penerus = Number(item.total_penerus || 0);
+            const packing = Number(item.total_packing || 0);
+            const asuransi = Number(item.total_asuransi || 0);
+            const jasaKirim = Math.max(hargaJual - penerus - packing, 0);
+
+            totalJasaKirim += jasaKirim;
+            totalPenerus += penerus;
+            totalPacking += packing;
+            totalAsuransi += asuransi;
             totalHargaJual += hargaJual;
             totalPPN += utangPPN;
             totalPiutang += piutangUsaha;
@@ -695,10 +709,10 @@ const Invoice = () => {
                     <td style="border:1px solid #444; padding:3px;">${namaPelangganResmi}</td>
                     <td style="border:1px solid #444; padding:3px; font-size:9px;">${alamatCustomer}</td>
                     <td style="border:1px solid #444; padding:3px; font-size:9px; text-align:center;">${npwpCustomer}</td>
-                    <td style="border:1px solid #444; padding:3px; text-align:right;">${hargaJual.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    <td style="border:1px solid #444; padding:3px; text-align:right;">${jasaKirim.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                     <td style="border:1px solid #444; padding:3px; text-align:right;">0,00</td>
-                    <td style="border:1px solid #444; padding:3px; text-align:right;">0,00</td>
-                    <td style="border:1px solid #444; padding:3px; text-align:right;">0,00</td>
+                    <td style="border:1px solid #444; padding:3px; text-align:right;">${penerus.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                    <td style="border:1px solid #444; padding:3px; text-align:right;">${packing.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                     <td style="border:1px solid #444; padding:3px; text-align:right; font-weight:bold;">${hargaJual.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                     <td style="border:1px solid #444; padding:3px; text-align:right; font-weight:bold;">${hargaJual.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                     <td style="border:1px solid #444; padding:3px; text-align:right; color:#0f172a;">${utangPPN.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
@@ -707,7 +721,7 @@ const Invoice = () => {
                     <td style="border:1px solid #444; padding:3px;">${item.cust_name || item.artih_custname || '-'}</td>
                     <td style="border:1px solid #444; padding:3px; text-align:center;">${item.tgl_tukar_faktur || '-'}</td>
                     <td style="border:1px solid #444; padding:3px; text-align:center;">${item.nama_tukar_faktur || '-'}</td>
-                    <td style="border:1px solid #444; padding:3px; text-align:right;">0,00</td>
+                    <td style="border:1px solid #444; padding:3px; text-align:right;">${asuransi.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                 </tr>
             `;
         }).join('');
@@ -781,16 +795,17 @@ const Invoice = () => {
                     <tfoot>
                         <tr style="background:#cbd5e1; font-weight:bold; font-size:10px; font-family:monospace;">
                             <td colspan="8" style="border:1px solid #444; padding:5px; text-align:right;">TOTAL KESELURUHAN</td>
-                            <td style="border:1px solid #444; padding:5px; text-align:right;">${totalHargaJual.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td style="border:1px solid #444; padding:5px; text-align:right;">${totalJasaKirim.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                             <td style="border:1px solid #444; padding:5px; text-align:right;">0,00</td>
-                            <td style="border:1px solid #444; padding:5px; text-align:right;">0,00</td>
-                            <td style="border:1px solid #444; padding:5px; text-align:right;">0,00</td>
+                            <td style="border:1px solid #444; padding:5px; text-align:right;">${totalPenerus.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                            <td style="border:1px solid #444; padding:5px; text-align:right;">${totalPacking.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                             <td style="border:1px solid #444; padding:5px; text-align:right;">${totalHargaJual.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                             <td style="border:1px solid #444; padding:5px; text-align:right;">${totalHargaJual.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                             <td style="border:1px solid #444; padding:5px; text-align:right;">${totalPPN.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                             <td style="border:1px solid #444; padding:5px; text-align:right; color:#b91c1c;">${totalPiutang.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                             <td style="border:1px solid #444; padding:5px; text-align:right;">${totalHargaJual.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                            <td colspan="4" style="border:1px solid #444;"></td>
+                            <td colspan="3" style="border:1px solid #444;"></td>
+                            <td style="border:1px solid #444; padding:5px; text-align:right;">${totalAsuransi.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                         </tr>
                     </tfoot>
                 </table>
