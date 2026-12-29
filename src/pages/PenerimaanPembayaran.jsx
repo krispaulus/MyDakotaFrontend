@@ -449,7 +449,10 @@ const PenerimaanPembayaran = () => {
                 },
                 headers: { Authorization: `Bearer ${token}` }
             });
-            setUnpaidInvoices(res.data?.data || []);
+            const rawList = res.data?.data || [];
+            setUnpaidInvoices(
+                rawList.filter((inv) => bulatkanRupiah(inv.jumlah_tagihan || inv.jumlahTagihan || 0) > 0)
+            );
         } catch (err) {
             console.error("Gagal memuat faktur belum lunas:", err);
             setUnpaidInvoices([]);
