@@ -11,6 +11,7 @@ import Swal from 'sweetalert2';
 import { QRCodeSVG } from 'qrcode.react';
 import { Search as SearchIcon, CheckCircle } from 'lucide-react';
 import dliLogo from '../assets/logoDLI.png';
+import { exportDataToExcel } from '../utils/exportTableHelper'; // sesuaikan path foldernya
 
 const SuratTugas = () => {
     const { isDarkMode } = useDarkMode();
@@ -164,12 +165,45 @@ const SuratTugas = () => {
     };
 
     const handleExportExcel = () => {
-        if (stList.length === 0) {
+        const exportRows = filteredList.length > 0 ? filteredList : stList;
+        if (exportRows.length === 0) {
             Swal.fire('Info', 'Tidak ada data Surat Tugas untuk diekspor.', 'info');
             return;
         }
-        const token = localStorage.getItem('token');
-        window.open(`${api.defaults.baseURL}/operasional/surattugas-export?tgla=${filterTgla}&tgle=${filterTgle}&cabang=${filterCabang}&token=${token}`, '_blank');
+
+        exportDataToExcel({
+            filename: `Laporan_Surat_Tugas_${filterTgla}_sd_${filterTgle}.xls`,
+            sheetName: 'Surat Tugas',
+            title: 'LAPORAN SURAT TUGAS / SURAT JALAN SUPIR',
+            subtitle: `Periode: ${filterTgla || '-'} s/d ${filterTgle || '-'}  |  Cabang: ${filterCabang || 'SEMUA CABANG'}`,
+            data: exportRows,
+            showTotalRow: true,
+            totalLabel: `TOTAL UANG MUKA (${exportRows.length} DATA) :`,
+            totalColSpan: 10,
+            columns: [
+                { header: 'NO', key: 'no', align: 'center', width: 45 },
+                { header: 'NO. SURAT TUGAS', key: 'sjh_id', type: 'text', width: 165, cellStyle: 'font-weight:bold; color:#004b84;' },
+                { header: 'TANGGAL BERANGKAT', key: 'sjh_tanggal', align: 'center', width: 145 },
+                { header: 'TANGGAL KEMBALI', key: 'sjh_tanggalkembali', align: 'center', width: 145 },
+                { header: 'NO. MOBIL', key: 'sjh_kendid', align: 'center', width: 100, cellStyle: 'font-weight:bold;' },
+                { header: 'SOPIR 1', accessor: (r) => r.nmsopir1 || r.sjh_sopir1_nip || '-', width: 150 },
+                { header: 'SOPIR 2', accessor: (r) => r.nmsopir2 || r.sjh_sopir2_nip || '-', width: 150 },
+                { header: 'ASSIGNMENT', accessor: (r) => r.ass_nama || '-', align: 'center', width: 110 },
+                { header: 'BERANGKAT DARI', accessor: (r) => r.cbgmulai || '-', align: 'center', width: 115 },
+                { header: 'PULANG KE', accessor: (r) => r.cbgselesai || '-', align: 'center', width: 115 },
+                { header: 'UANG MUKA (RP)', key: 'nominal_um', type: 'number', align: 'right', sum: true, width: 130, cellStyle: 'font-weight:bold; color:#047857;' },
+                {
+                    header: 'STATUS',
+                    accessor: (r) => r.sjh_completeyn === 'Y' ? 'SELESAI' : 'BERJALAN',
+                    align: 'center',
+                    width: 100,
+                    cellStyle: (val) => val === 'SELESAI'
+                        ? 'background-color:#d1fae5; color:#065f46; font-weight:bold;'
+                        : 'background-color:#fef3c7; color:#92400e; font-weight:bold;'
+                },
+                { header: 'KETERANGAN', accessor: (r) => r.sjh_keterangan || '-', width: 220 },
+            ]
+        });
     };
 
     const handleOpenStopST = () => {
@@ -969,8 +1003,6 @@ const SuratTugas = () => {
         : window.location.hostname;
 
     const validationUrl = `http://${currentHost}/operasional/scan-surat-tugas?no=${encodeURIComponent(officialNoSuratTugas)}`;
-
-
 
     return (
         <div className="space-y-4 font-sans">
