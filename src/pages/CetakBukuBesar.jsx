@@ -28,6 +28,8 @@ const CetakBukuBesar = () => {
     const [agens, setAgens] = useState([]);
     const [searchCoaA, setSearchCoaA] = useState([]);
     const [searchCoaE, setSearchCoaE] = useState([]);
+    const [akunaDisplay, setAkunaDisplay] = useState('');
+    const [akuneDisplay, setAkuneDisplay] = useState('');
     const [loading, setLoading] = useState(false);
     const [reportData, setReportData] = useState([]);
     const [reportHeader, setReportHeader] = useState({
@@ -63,7 +65,9 @@ const CetakBukuBesar = () => {
 
     // Live Search COA Awal
     const handleSearchCoaA = async (val) => {
-        setFilterParams(prev => ({ ...prev, akuna: val }));
+        setAkunaDisplay(val);
+        const codeOnly = val.split(' - ')[0].trim();
+        setFilterParams(prev => ({ ...prev, akuna: codeOnly }));
         if (val.trim().length < 2) return setSearchCoaA([]);
         try {
             const ptId = localStorage.getItem('pt_id') || 'C';
@@ -76,7 +80,9 @@ const CetakBukuBesar = () => {
 
     // Live Search COA Akhir
     const handleSearchCoaE = async (val) => {
-        setFilterParams(prev => ({ ...prev, akune: val }));
+        setAkuneDisplay(val);
+        const codeOnly = val.split(' - ')[0].trim();
+        setFilterParams(prev => ({ ...prev, akune: codeOnly }));
         if (val.trim().length < 2) return setSearchCoaE([]);
         try {
             const ptId = localStorage.getItem('pt_id') || 'C';
@@ -742,7 +748,7 @@ const CetakBukuBesar = () => {
                             type="text"
                             placeholder="Ketik Kode / Nama Akun Awal..."
                             disabled={!filterParams.useAkun}
-                            value={filterParams.akuna}
+                            value={akunaDisplay}
                             onChange={e => handleSearchCoaA(e.target.value)}
                             onBlur={() => setTimeout(() => setSearchCoaA([]), 180)}
                             className="w-full p-2.5 border border-slate-300 rounded-lg bg-white font-mono font-bold text-slate-900 uppercase disabled:opacity-40 outline-none focus:border-blue-500"
@@ -754,6 +760,7 @@ const CetakBukuBesar = () => {
                                         key={`${item.ca_id}-${idx}`}
                                         onMouseDown={() => {
                                             setFilterParams(prev => ({ ...prev, akuna: item.ca_id }));
+                                            setAkunaDisplay(`${item.ca_id} - ${item.ca_name}`);
                                             setSearchCoaA([]);
                                         }}
                                         className="p-2 hover:bg-blue-50 cursor-pointer text-[11px] font-mono border-b border-slate-100"
@@ -771,7 +778,7 @@ const CetakBukuBesar = () => {
                             type="text"
                             placeholder="Ketik Kode / Nama Akun Akhir..."
                             disabled={!filterParams.useAkun}
-                            value={filterParams.akune}
+                            value={akuneDisplay}
                             onChange={e => handleSearchCoaE(e.target.value)}
                             onBlur={() => setTimeout(() => setSearchCoaE([]), 180)}
                             className="w-full p-2.5 border border-slate-300 rounded-lg bg-white font-mono font-bold text-slate-900 uppercase disabled:opacity-40 outline-none focus:border-blue-500"
@@ -783,6 +790,7 @@ const CetakBukuBesar = () => {
                                         key={`${item.ca_id}-${idx}`}
                                         onMouseDown={() => {
                                             setFilterParams(prev => ({ ...prev, akune: item.ca_id }));
+                                            setAkuneDisplay(`${item.ca_id} - ${item.ca_name}`);
                                             setSearchCoaE([]);
                                         }}
                                         className="p-2 hover:bg-blue-50 cursor-pointer text-[11px] font-mono border-b border-slate-100"
