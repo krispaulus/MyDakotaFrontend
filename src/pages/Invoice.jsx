@@ -227,10 +227,57 @@ const Invoice = () => {
         };
     }
 
+    function canAccessAllCabangInvoice() {
+        let userObj = {};
+        try {
+            userObj = JSON.parse(localStorage.getItem('user') || '{}') || {};
+        } catch {
+            userObj = {};
+        }
+
+        const username = String(
+            localStorage.getItem('username') ||
+            userObj.username ||
+            ''
+        ).trim().toUpperCase();
+
+        const nama = String(
+            localStorage.getItem('nama') ||
+            localStorage.getItem('user_nama') ||
+            localStorage.getItem('fullname') ||
+            userObj.nama ||
+            userObj.name ||
+            userObj.fullname ||
+            ''
+        ).trim().toUpperCase();
+
+        const role = String(
+            localStorage.getItem('role') ||
+            localStorage.getItem('user_role') ||
+            localStorage.getItem('jabatan') ||
+            userObj.role ||
+            userObj.jabatan ||
+            ''
+        ).trim().toUpperCase();
+
+        // Daftar akun/jabatan yang diizinkan akses semua cabang (sesuaikan dengan username/role di DB)
+        const allowedUsernames = ['TRI', 'TRISUGIARTI', 'KEPALA_KEUANGAN', 'KEPALAKET', 'KADEP_KEUANGAN'];
+        const isTri = allowedUsernames.some(u => username === u) || username.includes('TRI') || nama.includes('TRI SUGIARTI');
+        const isKepalaKeuangan =
+            allowedUsernames.some(u => username === u) ||
+            role.includes('KEPALA KEUANGAN') ||
+            role.includes('HEAD OF FINANCE') ||
+            role.includes('MANAGER KEUANGAN') ||
+            nama.includes('KEPALA KEUANGAN');
+
+        return isTri || isKepalaKeuangan;
+    }
+
     const currentActiveAgen = getActiveAgen();
     const isHoldingUser =
         String(currentActiveAgen.nama || '').toUpperCase().includes('HOLDING') ||
-        (!currentActiveAgen.id && !currentActiveAgen.nama);
+        (!currentActiveAgen.id && !currentActiveAgen.nama) ||
+        canAccessAllCabangInvoice();
 
     // Filter Utama Dashboard
     // const [startDate, setStartDate] = useState(firstDay);
@@ -387,7 +434,8 @@ const Invoice = () => {
             const activeAgen = getActiveAgen();
             const holding =
                 String(activeAgen.nama || '').toUpperCase().includes('HOLDING') ||
-                (!activeAgen.id && !activeAgen.nama);
+                (!activeAgen.id && !activeAgen.nama) ||
+                canAccessAllCabangInvoice();
             const effectiveCabang = overrideCabang !== null
                 ? overrideCabang
                 : (!holding ? activeAgen.id : selectedCabang);
@@ -420,7 +468,8 @@ const Invoice = () => {
             const latestAgen = getActiveAgen();
             const holding =
                 String(latestAgen.nama || '').toUpperCase().includes('HOLDING') ||
-                (!latestAgen.id && !latestAgen.nama);
+                (!latestAgen.id && !latestAgen.nama) ||
+                canAccessAllCabangInvoice();
             const nextCabang = holding ? '' : latestAgen.id;
             setSelectedCabang(nextCabang);
             fetchInvoiceList(nextCabang);

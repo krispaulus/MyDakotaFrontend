@@ -913,8 +913,8 @@ const MutasiPiutang = () => {
                                         <tr
                                             key={idx}
                                             className={`transition-colors ${isDarkMode
-                                                    ? `${idx % 2 === 1 ? 'bg-gray-900/20' : ''} hover:bg-gray-700/30 text-gray-200`
-                                                    : `${idx % 2 === 1 ? 'bg-slate-50/40' : 'bg-white'} hover:bg-sky-50/40 text-slate-700`
+                                                ? `${idx % 2 === 1 ? 'bg-gray-900/20' : ''} hover:bg-gray-700/30 text-gray-200`
+                                                : `${idx % 2 === 1 ? 'bg-slate-50/40' : 'bg-white'} hover:bg-sky-50/40 text-slate-700`
                                                 }`}
                                         >
                                             <td className="px-4 py-3 whitespace-nowrap">
@@ -931,8 +931,8 @@ const MutasiPiutang = () => {
                                                 {row.cust_name}
                                             </td>
                                             <td className={`px-4 py-3 text-right font-mono text-[11px] whitespace-nowrap ${Number(row.saldo_awal || 0) < 0
-                                                    ? (isDarkMode ? 'text-teal-300' : 'text-teal-600')
-                                                    : (isDarkMode ? 'text-gray-300' : 'text-slate-500')
+                                                ? (isDarkMode ? 'text-teal-300' : 'text-teal-600')
+                                                : (isDarkMode ? 'text-gray-300' : 'text-slate-500')
                                                 }`}>
                                                 {formatAngka(row.saldo_awal)}
                                             </td>
@@ -949,15 +949,15 @@ const MutasiPiutang = () => {
                                             <td className="px-4 py-3 text-right whitespace-nowrap">
                                                 {isLunas ? (
                                                     <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${isDarkMode
-                                                            ? 'bg-emerald-950/60 text-emerald-300 border-emerald-800'
-                                                            : 'bg-emerald-50 text-emerald-600 border-emerald-200/70'
+                                                        ? 'bg-emerald-950/60 text-emerald-300 border-emerald-800'
+                                                        : 'bg-emerald-50 text-emerald-600 border-emerald-200/70'
                                                         }`}>
                                                         <CheckCircle2 size={11} /> LUNAS
                                                     </span>
                                                 ) : isLebihBayar ? (
                                                     <span className={`font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md border ${isDarkMode
-                                                            ? 'bg-teal-950/50 text-teal-300 border-teal-800'
-                                                            : 'bg-teal-50 text-teal-700 border-teal-200/70'
+                                                        ? 'bg-teal-950/50 text-teal-300 border-teal-800'
+                                                        : 'bg-teal-50 text-teal-700 border-teal-200/70'
                                                         }`}>
                                                         Rp {formatAngka(saldo)}
                                                     </span>
@@ -972,7 +972,7 @@ const MutasiPiutang = () => {
                                 })}
                             </tbody>
                             <tfoot>
-                                <tr className={`font-black border-t-2 text-xs ${isDarkMode ? 'bg-gray-900 border-gray-600 text-white' : 'bg-slate-100 border-slate-300 text-slate-900'}`}>
+                                <tr className={`font-bold border-t text-xs ${isDarkMode ? 'bg-gray-900/80 border-gray-700 text-white' : 'bg-slate-50/90 border-slate-200 text-slate-800'}`}>
                                     <td colSpan={3} className="px-4 py-3.5 text-right uppercase tracking-wider text-[11px]">
                                         Grand Total
                                     </td>
