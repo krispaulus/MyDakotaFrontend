@@ -259,6 +259,7 @@ const PembayaranVendor = () => {
             const res = await api.get(`/gl/pembayaran-vendor/${encodeURIComponent(item.tpayh_no)}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
+
             const header = res.data?.header || {};
             const details = Array.isArray(res.data?.details) ? res.data.details : [];
 

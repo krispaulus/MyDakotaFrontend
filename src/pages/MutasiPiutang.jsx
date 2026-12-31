@@ -405,6 +405,111 @@ const MutasiPiutang = () => {
         printWindow.document.close();
     };
 
+    const handleExportExcel = () => {
+        const currentData = Array.isArray(reportData) ? reportData : [];
+        if (currentData.length === 0) {
+            Swal.fire('DATA KOSONG', 'Silakan klik PROSES FILTER terlebih dahulu.', 'warning');
+            return;
+        }
+
+        let htmlTable = '';
+        if (modeLaporan === '2') {
+            const rows = currentData.map((r, i) => `
+            <tr>
+                <td>${i + 1}</td>
+                <td>${r.cabang_nama || '-'}</td>
+                <td style="mso-number-format:'\\@'">${r.cust_id || '-'}</td>
+                <td>${r.cust_name || '-'}</td>
+                <td>${Number(r.saldo_awal || 0)}</td>
+                <td>${Number(r.transaksi || 0)}</td>
+                <td>${Number(r.pembayaran || 0)}</td>
+                <td>${Number(r.saldo_akhir || 0)}</td>
+            </tr>`).join('');
+
+            htmlTable = `
+            <table border="1">
+                <thead>
+                    <tr>
+                        <th>NO</th><th>CABANG</th><th>KODE</th><th>PELANGGAN</th>
+                        <th>SALDO AWAL</th><th>TRANSAKSI</th><th>PEMBAYARAN</th><th>SALDO AKHIR</th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="4"><b>GRAND TOTAL</b></td>
+                        <td><b>${grand.awal}</b></td>
+                        <td><b>${grand.trans}</b></td>
+                        <td><b>${grand.bayar}</b></td>
+                        <td><b>${grand.akhir}</b></td>
+                    </tr>
+                </tfoot>
+            </table>`;
+        } else if (modeLaporan === '1') {
+            const rows = currentData.flatMap(g =>
+                (g.details || []).map(d => `
+                <tr>
+                    <td style="mso-number-format:'\\@'">${g.cust_id || '-'}</td>
+                    <td>${g.cust_name || '-'}</td>
+                    <td>${d.tanggal || '-'}</td>
+                    <td style="mso-number-format:'\\@'">${d.no_bukti || '-'}</td>
+                    <td>${Number(d.invoice_nominal || 0)}</td>
+                    <td>${Number(d.total_terbayar || 0)}</td>
+                    <td>${Number(d.pengurang_piutang || 0)}</td>
+                    <td>${Number(d.bayar_kwitansi || 0)}</td>
+                    <td>${Number(d.selisih_penambah || 0)}</td>
+                </tr>`)
+            ).join('');
+
+            htmlTable = `
+            <table border="1">
+                <thead>
+                    <tr>
+                        <th>KODE</th><th>PELANGGAN</th><th>TANGGAL</th><th>NO BUKTI</th>
+                        <th>INVOICE</th><th>TOTAL TERBAYAR</th><th>PENGURANG</th><th>KWITANSI</th><th>SELISIH</th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>`;
+        } else {
+            const rows = currentData.flatMap(g =>
+                (g.rows || []).map(r => `
+                <tr>
+                    <td style="mso-number-format:'\\@'">${g.cust_id || '-'}</td>
+                    <td>${g.cust_name || '-'}</td>
+                    <td>${r.tanggal || '-'}</td>
+                    <td style="mso-number-format:'\\@'">${r.no_bukti || '-'}</td>
+                    <td>${r.keterangan || '-'}</td>
+                    <td>${Number(r.penjualan || 0)}</td>
+                    <td>${Number(r.pembayaran || 0)}</td>
+                    <td>${Number(r.saldo || 0)}</td>
+                </tr>`)
+            ).join('');
+
+            htmlTable = `
+            <table border="1">
+                <thead>
+                    <tr>
+                        <th>KODE</th><th>PELANGGAN</th><th>TANGGAL</th><th>NO BUKTI</th>
+                        <th>KETERANGAN</th><th>PENJUALAN</th><th>PEMBAYARAN</th><th>SALDO</th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>`;
+        }
+
+        const excelHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body><h3>MUTASI PIUTANG (${startDate} s/d ${endDate})</h3>${htmlTable}</body></html>`;
+        const blob = new Blob(['\uFEFF' + excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Mutasi_Piutang_Mode${modeLaporan}_${startDate}_${endDate}.xls`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    };
+
     // Kalkulasi Total Grand
     const calculateGrandTotal = () => {
         if (!reportData || !Array.isArray(reportData) || reportData.length === 0) {
@@ -454,6 +559,13 @@ const MutasiPiutang = () => {
                         </div>
                     </div>
                     <div className="flex gap-2">
+                        <button
+                            type="button"
+                            onClick={handleExportExcel}
+                            className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 transition shadow-sm cursor-pointer"
+                        >
+                            <FileText size={16} /> EXPORT EXCEL
+                        </button>
                         <button
                             type="button"
                             onClick={handlePrint}
