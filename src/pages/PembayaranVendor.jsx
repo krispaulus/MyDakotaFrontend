@@ -97,7 +97,11 @@ const PembayaranVendor = () => {
             ''
         ).trim().toUpperCase();
 
-        const stripZeros = (v) => String(v || '').trim().replace(/^0+/, '') || '0';
+        const to3Digit = (v) => {
+            const digits = String(v || '').replace(/\D/g, '');
+            return digits ? digits.padStart(3, '0').slice(-3) : '';
+        };
+        const stripZeros = (v) => String(v || '').replace(/\D/g, '').replace(/^0+/, '') || '0';
 
         const matched = list.find((c) => {
             const cId = String(c.agen_id ?? '').trim();
@@ -117,11 +121,11 @@ const PembayaranVendor = () => {
             contoh: list.slice(0, 3)
         });
 
-        // Jika ketemu di list pakai ID dari list; jika tidak ketemu tetap pakai loginId (JANGAN fallback ke list[0])
+        // Jika ketemu di list pakai ID dari list (dinormalisasi 3 digit); jika tidak ketemu pakai loginId 3 digit
         if (matched && matched.agen_id != null) {
-            return String(matched.agen_id);
+            return to3Digit(matched.agen_id) || String(matched.agen_id);
         }
-        return loginId || '';
+        return to3Digit(loginId) || '001';
     };
 
     const fetchCabangList = async () => {
@@ -1143,11 +1147,11 @@ const PembayaranVendor = () => {
                                         const raw = String(formData.tpayh_cbid).trim();
                                         const digits = raw.replace(/\D/g, '').replace(/^0+/, '') || '';
                                         const matchedByDigits = digits
-                                            ? cabangList.find((c) => String(c.agen_id ?? '').replace(/^0+/, '') === digits)
+                                            ? cabangList.find((c) => String(c.agen_id ?? '').replace(/\D/g, '').replace(/^0+/, '') === digits)
                                             : null;
                                         const label = matchedByDigits
                                             ? `${matchedByDigits.agen_nama} (${raw})`
-                                            : (digits === '1' ? `DLI PUSAT (${raw})` : `CABANG (${raw})`);
+                                            : (digits === '1' || digits === '' ? `DLI PUSAT (001)` : `CABANG (${raw})`);
                                         return <option value={raw}>{label}</option>;
                                     })()}
                                 {cabangList.map((cabang, idx) => {
