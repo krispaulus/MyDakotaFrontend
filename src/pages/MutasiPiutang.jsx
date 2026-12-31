@@ -800,8 +800,8 @@ const MutasiPiutang = () => {
                             onChange={(e) => setTableSearch(e.target.value)}
                             placeholder="Cari pelanggan / kode / cabang..."
                             className={`w-full pl-9 pr-3 py-2 text-xs font-medium rounded-xl border outline-none transition ${isDarkMode
-                                    ? 'bg-gray-900 border-gray-600 text-white focus:border-sky-500'
-                                    : 'bg-white border-slate-200 text-slate-800 focus:border-sky-500 focus:ring-2 focus:ring-sky-100'
+                                ? 'bg-gray-900 border-gray-600 text-white focus:border-sky-500'
+                                : 'bg-white border-slate-200 text-slate-800 focus:border-sky-500 focus:ring-2 focus:ring-sky-100'
                                 }`}
                         />
                     </div>
@@ -893,7 +893,7 @@ const MutasiPiutang = () => {
                     <div className="overflow-x-auto text-xs">
                         <table className="w-full text-left border-collapse">
                             <thead>
-                                <tr className={`text-[10px] font-black uppercase tracking-wider border-b ${isDarkMode ? 'bg-gray-900 border-gray-700 text-gray-400' : 'bg-slate-800 border-slate-800 text-slate-100'}`}>
+                                <tr className={`text-[10px] font-bold uppercase tracking-wider border-b ${isDarkMode ? 'bg-gray-900/80 border-gray-700 text-gray-400' : 'bg-slate-50 border-slate-200/80 text-slate-500'}`}>
                                     <th className="px-4 py-3.5">Cabang</th>
                                     <th className="px-4 py-3.5">Kode</th>
                                     <th className="px-4 py-3.5">Pelanggan</th>
@@ -903,7 +903,7 @@ const MutasiPiutang = () => {
                                     <th className="px-4 py-3.5 text-right">Saldo Akhir Piutang</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 dark:divide-gray-700/70">
+                            <tbody className={`divide-y ${isDarkMode ? 'divide-gray-700/60' : 'divide-slate-100'}`}>
                                 {filteredReportData.map((row, idx) => {
                                     const saldo = Number(row.saldo_akhir || 0);
                                     const isLunas = Math.abs(saldo) < 1;
@@ -913,47 +913,56 @@ const MutasiPiutang = () => {
                                         <tr
                                             key={idx}
                                             className={`transition-colors ${isDarkMode
-                                                    ? `${idx % 2 === 1 ? 'bg-gray-900/20' : ''} hover:bg-gray-700/40 text-gray-200`
-                                                    : `${idx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'} hover:bg-sky-50/70 text-slate-800`
+                                                    ? `${idx % 2 === 1 ? 'bg-gray-900/20' : ''} hover:bg-gray-700/30 text-gray-200`
+                                                    : `${idx % 2 === 1 ? 'bg-slate-50/40' : 'bg-white'} hover:bg-sky-50/40 text-slate-700`
                                                 }`}
                                         >
                                             <td className="px-4 py-3 whitespace-nowrap">
-                                                <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${isDarkMode ? 'bg-gray-700/60 border-gray-600 text-gray-200' : 'bg-slate-100 border-slate-200 text-slate-600'}`}>
+                                                <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold ${isDarkMode ? 'bg-gray-700/50 text-gray-300' : 'bg-slate-100/80 text-slate-500'}`}>
                                                     {row.cabang_nama}
                                                 </span>
                                             </td>
                                             <td className="px-4 py-3 whitespace-nowrap">
-                                                <span className={`font-mono text-[11px] font-bold px-2 py-0.5 rounded-md ${isDarkMode ? 'bg-sky-950/60 text-sky-300' : 'bg-sky-50 text-sky-700'}`}>
+                                                <span className={`font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md ${isDarkMode ? 'bg-sky-950/50 text-sky-300' : 'bg-sky-50/80 text-sky-600'}`}>
                                                     {row.cust_id}
                                                 </span>
                                             </td>
-                                            <td className="px-4 py-3 font-bold uppercase text-[11px] tracking-tight">
+                                            <td className={`px-4 py-3 font-semibold uppercase text-[11px] tracking-tight ${isDarkMode ? 'text-gray-100' : 'text-slate-700'}`}>
                                                 {row.cust_name}
                                             </td>
-                                            <td className={`px-4 py-3 text-right font-mono text-[11px] whitespace-nowrap ${Number(row.saldo_awal || 0) < 0 ? 'text-teal-600 dark:text-teal-400' : ''}`}>
+                                            <td className={`px-4 py-3 text-right font-mono text-[11px] whitespace-nowrap ${Number(row.saldo_awal || 0) < 0
+                                                    ? (isDarkMode ? 'text-teal-300' : 'text-teal-600')
+                                                    : (isDarkMode ? 'text-gray-300' : 'text-slate-500')
+                                                }`}>
                                                 {formatAngka(row.saldo_awal)}
                                             </td>
-                                            <td className="px-4 py-3 text-right font-mono text-[11px] font-bold text-sky-600 dark:text-sky-400 whitespace-nowrap">
+                                            <td className={`px-4 py-3 text-right font-mono text-[11px] font-semibold whitespace-nowrap ${isDarkMode ? 'text-sky-300' : 'text-sky-600'}`}>
                                                 {Number(row.transaksi || 0) === 0 ? (
-                                                    <span className="text-slate-300 dark:text-gray-600 font-normal">-</span>
+                                                    <span className={isDarkMode ? 'text-gray-600 font-normal' : 'text-slate-300 font-normal'}>-</span>
                                                 ) : formatAngka(row.transaksi)}
                                             </td>
-                                            <td className="px-4 py-3 text-right font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                                            <td className={`px-4 py-3 text-right font-mono text-[11px] font-semibold whitespace-nowrap ${isDarkMode ? 'text-emerald-300' : 'text-emerald-600'}`}>
                                                 {Number(row.pembayaran || 0) === 0 ? (
-                                                    <span className="text-slate-300 dark:text-gray-600 font-normal">-</span>
+                                                    <span className={isDarkMode ? 'text-gray-600 font-normal' : 'text-slate-300 font-normal'}>-</span>
                                                 ) : formatAngka(row.pembayaran)}
                                             </td>
                                             <td className="px-4 py-3 text-right whitespace-nowrap">
                                                 {isLunas ? (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                                                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${isDarkMode
+                                                            ? 'bg-emerald-950/60 text-emerald-300 border-emerald-800'
+                                                            : 'bg-emerald-50 text-emerald-600 border-emerald-200/70'
+                                                        }`}>
                                                         <CheckCircle2 size={11} /> LUNAS
                                                     </span>
                                                 ) : isLebihBayar ? (
-                                                    <span className="font-mono text-[11px] font-black px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300">
+                                                    <span className={`font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md border ${isDarkMode
+                                                            ? 'bg-teal-950/50 text-teal-300 border-teal-800'
+                                                            : 'bg-teal-50 text-teal-700 border-teal-200/70'
+                                                        }`}>
                                                         Rp {formatAngka(saldo)}
                                                     </span>
                                                 ) : (
-                                                    <span className="font-mono text-[11px] font-black text-rose-600 dark:text-rose-400">
+                                                    <span className={`font-mono text-[11px] font-semibold ${isDarkMode ? 'text-rose-300' : 'text-rose-600'}`}>
                                                         Rp {formatAngka(saldo)}
                                                     </span>
                                                 )}
