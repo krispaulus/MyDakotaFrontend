@@ -259,7 +259,8 @@ const PembayaranVendor = () => {
             const res = await api.get(`/gl/pembayaran-vendor/${encodeURIComponent(item.tpayh_no)}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            const { header, details = [] } = res.data || {};
+            const header = res.data?.header || {};
+            const details = Array.isArray(res.data?.details) ? res.data.details : [];
 
             setFormData({
                 tpayh_cbid: header?.tpayh_cbid || item.tpayh_cbid || (cabangList.length > 0 ? (cabangList[0].agen_id || cabangList[0].agen_nama) : ''),
