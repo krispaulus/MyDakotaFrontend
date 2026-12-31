@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import api from '../api/axios';
 import { useDarkMode } from '../context/DarkModeContext';
-import { FileText, Search, Printer, Calendar, Building, User, Layers } from 'lucide-react';
+import {
+    FileText, Search, Printer, Calendar, Building, User, Layers,
+    Wallet, TrendingUp, ArrowDownLeft, ArrowUpRight, CheckCircle2, Filter
+} from 'lucide-react';
 import Swal from 'sweetalert2';
 import dakotaLogo from '../assets/new_logo 2.png';
 
@@ -23,6 +26,26 @@ const MutasiPiutang = () => {
 
     // Result Data
     const [reportData, setReportData] = useState([]);
+
+    const [tableSearch, setTableSearch] = useState('');
+
+    // Helper format angka konsisten (2 desimal agar sejajar secara vertikal)
+    const formatAngka = (val) =>
+        Number(val || 0).toLocaleString('id-ID', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        });
+
+    // Filter cepat di sisi client untuk Mode 1, 2, dan 3
+    const filteredReportData = (Array.isArray(reportData) ? reportData : []).filter((item) => {
+        const q = tableSearch.trim().toLowerCase();
+        if (!q) return true;
+        return (
+            String(item.cust_name || '').toLowerCase().includes(q) ||
+            String(item.cust_id || '').toLowerCase().includes(q) ||
+            String(item.cabang_nama || '').toLowerCase().includes(q)
+        );
+    });
 
     // Fetch Master Options
     useEffect(() => {
@@ -696,95 +719,166 @@ const MutasiPiutang = () => {
             </div>
 
             {/* TABEL AREA TAMPILAN LAPORAN */}
-            <div className={`p-6 rounded-2xl border shadow-sm transition-all ${isDarkMode ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-slate-200 text-slate-800'
-                }`}>
-                {/* Header Judul Periode */}
-                <div className={`text-center space-y-1 mb-6 border-b pb-4 ${isDarkMode ? 'border-gray-700' : 'border-slate-100'
-                    }`}>
-                    <h2 className="text-lg font-black tracking-wide uppercase">
-                        {modeLaporan === '1' && 'LAPORAN MUTASI PIUTANG DETAIL'}
-                        {modeLaporan === '2' && 'LAPORAN REKAP MUTASI PIUTANG PELANGGAN'}
-                        {modeLaporan === '3' && 'LAPORAN KARTU PIUTANG PELANGGAN'}
-                    </h2>
-                    <p className={`text-xs font-mono ${isDarkMode ? 'text-gray-400' : 'text-slate-500'}`}>
-                        Periode: {startDate} s/d {endDate}
-                    </p>
+            {/* KARTU KPI RINGKASAN (UNTUK MODE DETAIL & REKAP) */}
+            {(modeLaporan === '1' || modeLaporan === '2') && filteredReportData.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 print:hidden">
+                    <div className={`p-4 rounded-2xl border shadow-xs flex items-center gap-3.5 transition ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-slate-200'}`}>
+                        <div className={`p-3 rounded-xl shrink-0 ${isDarkMode ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>
+                            <Wallet size={20} />
+                        </div>
+                        <div className="min-w-0">
+                            <p className={`text-[10px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-gray-400' : 'text-slate-500'}`}>Total Saldo Awal</p>
+                            <p className={`text-sm font-black font-mono truncate ${isDarkMode ? 'text-white' : 'text-slate-800'}`}>
+                                Rp {formatAngka(grand.awal)}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className={`p-4 rounded-2xl border shadow-xs flex items-center gap-3.5 transition ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-slate-200'}`}>
+                        <div className={`p-3 rounded-xl shrink-0 ${isDarkMode ? 'bg-sky-950 text-sky-400' : 'bg-sky-50 text-sky-600'}`}>
+                            <ArrowUpRight size={20} />
+                        </div>
+                        <div className="min-w-0">
+                            <p className={`text-[10px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-gray-400' : 'text-slate-500'}`}>Total Transaksi (Invoice)</p>
+                            <p className="text-sm font-black font-mono truncate text-sky-600 dark:text-sky-400">
+                                Rp {formatAngka(grand.trans)}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className={`p-4 rounded-2xl border shadow-xs flex items-center gap-3.5 transition ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-slate-200'}`}>
+                        <div className={`p-3 rounded-xl shrink-0 ${isDarkMode ? 'bg-emerald-950 text-emerald-400' : 'bg-emerald-50 text-emerald-600'}`}>
+                            <ArrowDownLeft size={20} />
+                        </div>
+                        <div className="min-w-0">
+                            <p className={`text-[10px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-gray-400' : 'text-slate-500'}`}>Total Pembayaran</p>
+                            <p className="text-sm font-black font-mono truncate text-emerald-600 dark:text-emerald-400">
+                                Rp {formatAngka(grand.bayar)}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className={`p-4 rounded-2xl border shadow-xs flex items-center gap-3.5 transition ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-slate-200'}`}>
+                        <div className={`p-3 rounded-xl shrink-0 ${isDarkMode ? 'bg-rose-950 text-rose-400' : 'bg-rose-50 text-rose-600'}`}>
+                            <TrendingUp size={20} />
+                        </div>
+                        <div className="min-w-0">
+                            <p className={`text-[10px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-gray-400' : 'text-slate-500'}`}>Saldo Akhir Piutang</p>
+                            <p className="text-sm font-black font-mono truncate text-rose-600 dark:text-rose-400">
+                                Rp {formatAngka(grand.akhir)}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* TABEL AREA TAMPILAN LAPORAN */}
+            <div className={`rounded-2xl border shadow-sm overflow-hidden transition-all ${isDarkMode ? 'bg-gray-800 border-gray-700 text-white' : 'bg-white border-slate-200 text-slate-800'}`}>
+                {/* Header Judul & Live Search */}
+                <div className={`px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b ${isDarkMode ? 'bg-gray-900/40 border-gray-700' : 'bg-slate-50/70 border-slate-100'}`}>
+                    <div>
+                        <div className="flex items-center gap-2">
+                            <h2 className="text-sm font-black tracking-wide uppercase">
+                                {modeLaporan === '1' && 'Laporan Mutasi Piutang Detail'}
+                                {modeLaporan === '2' && 'Laporan Rekap Mutasi Piutang Pelanggan'}
+                                {modeLaporan === '3' && 'Laporan Kartu Piutang Pelanggan'}
+                            </h2>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${isDarkMode ? 'bg-sky-950 text-sky-300 border border-sky-800' : 'bg-sky-50 text-sky-700 border border-sky-200'}`}>
+                                {filteredReportData.length} Pelanggan
+                            </span>
+                        </div>
+                        <p className={`text-[11px] font-mono mt-0.5 ${isDarkMode ? 'text-gray-400' : 'text-slate-500'}`}>
+                            Periode: {startDate} s/d {endDate}
+                        </p>
+                    </div>
+
+                    <div className="relative w-full sm:w-72 print:hidden">
+                        <Filter size={14} className={`absolute left-3 top-1/2 -translate-y-1/2 ${isDarkMode ? 'text-gray-400' : 'text-slate-400'}`} />
+                        <input
+                            type="text"
+                            value={tableSearch}
+                            onChange={(e) => setTableSearch(e.target.value)}
+                            placeholder="Cari pelanggan / kode / cabang..."
+                            className={`w-full pl-9 pr-3 py-2 text-xs font-medium rounded-xl border outline-none transition ${isDarkMode
+                                    ? 'bg-gray-900 border-gray-600 text-white focus:border-sky-500'
+                                    : 'bg-white border-slate-200 text-slate-800 focus:border-sky-500 focus:ring-2 focus:ring-sky-100'
+                                }`}
+                        />
+                    </div>
                 </div>
 
+                {/* Loading State */}
+                {loading && (
+                    <div className="p-12 text-center space-y-2">
+                        <div className="w-8 h-8 border-4 border-sky-200 border-t-sky-600 rounded-full animate-spin mx-auto" />
+                        <p className={`text-xs font-bold ${isDarkMode ? 'text-gray-400' : 'text-slate-500'}`}>
+                            Menghitung mutasi piutang...
+                        </p>
+                    </div>
+                )}
+
                 {/* 1. TAMPILAN MODE DETAIL */}
-                {modeLaporan === '1' && (
-                    <div className="space-y-6 overflow-x-auto text-xs">
-                        {(reportData || []).map((group, gIdx) => (
-                            <div key={gIdx} className={`border rounded-xl overflow-hidden shadow-xs ${isDarkMode ? 'border-gray-700 bg-gray-900/40' : 'border-slate-200 bg-white'
-                                }`}>
-                                {/* Header Group Customer */}
-                                <div className={`p-3.5 flex justify-between items-center font-bold border-b ${isDarkMode
-                                    ? 'bg-cyan-950/40 border-cyan-800 text-cyan-200'
-                                    : 'bg-cyan-100 border-cyan-200 text-cyan-950'
-                                    }`}>
+                {!loading && modeLaporan === '1' && (
+                    <div className="p-5 space-y-5 overflow-x-auto text-xs">
+                        {filteredReportData.map((group, gIdx) => (
+                            <div key={gIdx} className={`border rounded-xl overflow-hidden shadow-xs ${isDarkMode ? 'border-gray-700 bg-gray-900/30' : 'border-slate-200 bg-white'}`}>
+                                <div className={`px-4 py-3 flex flex-wrap justify-between items-center gap-2 border-b ${isDarkMode ? 'bg-slate-800/80 border-gray-700' : 'bg-gradient-to-r from-sky-50 to-white border-slate-200'}`}>
                                     <div className="flex items-center gap-2">
-                                        <span className="text-sky-600 font-black">CUSTOMER:</span>
-                                        <span className="font-bold">{group.cust_name}</span>
-                                        <span className={`font-mono text-[11px] ${isDarkMode ? 'text-gray-400' : 'text-slate-500'}`}>
-                                            ({group.cust_id})
+                                        <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-600 text-white">
+                                            {group.cust_id}
+                                        </span>
+                                        <span className="font-black text-slate-800 dark:text-white uppercase">
+                                            {group.cust_name}
                                         </span>
                                     </div>
-                                    <div>
-                                        <span className={isDarkMode ? 'text-gray-400' : 'text-slate-500'}>SALDO AWAL: </span>
-                                        <strong className={`font-mono ${group.saldo_awal < 0 ? 'text-rose-600' : 'text-slate-800 dark:text-white'}`}>
-                                            Rp {Number(group.saldo_awal || 0).toLocaleString('id-ID')}
+                                    <div className="text-[11px]">
+                                        <span className={isDarkMode ? 'text-gray-400' : 'text-slate-500'}>Saldo Awal: </span>
+                                        <strong className={`font-mono ${group.saldo_awal < 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-800 dark:text-white'}`}>
+                                            Rp {formatAngka(group.saldo_awal)}
                                         </strong>
                                     </div>
                                 </div>
 
                                 <table className="w-full text-left border-collapse">
                                     <thead>
-                                        <tr className={`border-b font-black text-[11px] uppercase ${isDarkMode
-                                            ? 'bg-gray-800/80 border-gray-700 text-gray-300'
-                                            : 'bg-white border-slate-200 text-slate-700'
-                                            }`}>
-                                            <th className="p-3">Tanggal</th>
-                                            <th className="p-3">No. Bukti</th>
-                                            <th className="p-3 text-right">Invoice</th>
-                                            <th className="p-3 text-right">Total Terbayar</th>
-                                            <th className="p-3 text-right">Pengurang Piutang</th>
-                                            <th className="p-3 text-right">Kwitansi</th>
-                                            <th className="p-3 text-right">Selisih</th>
+                                        <tr className={`border-b text-[10px] font-black uppercase tracking-wider ${isDarkMode ? 'bg-gray-900 border-gray-700 text-gray-400' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>
+                                            <th className="px-4 py-2.5">Tanggal</th>
+                                            <th className="px-4 py-2.5">No. Bukti</th>
+                                            <th className="px-4 py-2.5 text-right">Invoice</th>
+                                            <th className="px-4 py-2.5 text-right">Total Terbayar</th>
+                                            <th className="px-4 py-2.5 text-right">Pengurang</th>
+                                            <th className="px-4 py-2.5 text-right">Kwitansi</th>
+                                            <th className="px-4 py-2.5 text-right">Selisih</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-slate-100 dark:divide-gray-700 font-mono">
+                                    <tbody className="divide-y divide-slate-100 dark:divide-gray-700/70 font-mono text-[11px]">
                                         {(group.details || []).map((d, dIdx) => (
-                                            <tr key={dIdx} className={`transition ${isDarkMode ? 'hover:bg-gray-800/50 text-gray-200' : 'hover:bg-slate-50/80 text-slate-800'
-                                                }`}>
-                                                <td className="p-3">{d.tanggal}</td>
-                                                <td className="p-3 font-bold text-slate-700 dark:text-slate-200">{d.no_bukti}</td>
-                                                <td className="p-3 text-right font-bold text-sky-600 dark:text-sky-400">{Number(d.invoice_nominal || 0).toLocaleString('id-ID')}</td>
-                                                <td className="p-3 text-right">{Number(d.total_terbayar || 0).toLocaleString('id-ID')}</td>
-                                                <td className="p-3 text-right text-rose-500">{Number(d.pengurang_piutang || 0).toLocaleString('id-ID')}</td>
-                                                <td className="p-3 text-right font-bold text-emerald-600 dark:text-emerald-400">{Number(d.bayar_kwitansi || 0).toLocaleString('id-ID')}</td>
-                                                <td className="p-3 text-right">{Number(d.selisih_penambah || 0).toLocaleString('id-ID')}</td>
+                                            <tr key={dIdx} className={`transition ${isDarkMode ? 'hover:bg-gray-800/60 text-gray-200' : 'hover:bg-sky-50/50 text-slate-700'}`}>
+                                                <td className="px-4 py-2.5 whitespace-nowrap">{d.tanggal}</td>
+                                                <td className="px-4 py-2.5 font-bold whitespace-nowrap">{d.no_bukti}</td>
+                                                <td className="px-4 py-2.5 text-right text-sky-600 dark:text-sky-400">{d.invoice_nominal ? formatAngka(d.invoice_nominal) : '-'}</td>
+                                                <td className="px-4 py-2.5 text-right">{d.total_terbayar ? formatAngka(d.total_terbayar) : '-'}</td>
+                                                <td className="px-4 py-2.5 text-right text-rose-500">{d.pengurang_piutang ? formatAngka(d.pengurang_piutang) : '-'}</td>
+                                                <td className="px-4 py-2.5 text-right font-bold text-emerald-600 dark:text-emerald-400">{d.bayar_kwitansi ? formatAngka(d.bayar_kwitansi) : '-'}</td>
+                                                <td className="px-4 py-2.5 text-right">{d.selisih_penambah ? formatAngka(d.selisih_penambah) : '-'}</td>
                                             </tr>
                                         ))}
                                     </tbody>
                                     <tfoot>
-                                        <tr className={`font-black border-t ${isDarkMode
-                                            ? 'bg-gray-900 border-gray-700 text-gray-200'
-                                            : 'bg-slate-100 border-slate-200 text-slate-800'
-                                            }`}>
-                                            <td colSpan={2} className="p-3 text-right uppercase">SUBTOTAL :</td>
-                                            <td className="p-3 text-right font-mono text-sky-600 dark:text-sky-400">{Number(group.subtotal_invoice || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-3 text-right font-mono">{Number(group.subtotal_terbayar || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-3 text-right font-mono text-rose-500">{Number(group.subtotal_potongan || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-3 text-right font-mono text-emerald-600 dark:text-emerald-400">{Number(group.subtotal_kwitansi || 0).toLocaleString('id-ID')}</td>
-                                            <td className="p-3 text-right font-mono">{Number(group.subtotal_penambah || 0).toLocaleString('id-ID')}</td>
+                                        <tr className={`font-bold text-[11px] border-t ${isDarkMode ? 'bg-gray-900 border-gray-700 text-gray-200' : 'bg-slate-50 border-slate-200 text-slate-700'}`}>
+                                            <td colSpan={2} className="px-4 py-2.5 text-right uppercase tracking-wider text-[10px]">Subtotal</td>
+                                            <td className="px-4 py-2.5 text-right font-mono text-sky-600 dark:text-sky-400">{formatAngka(group.subtotal_invoice)}</td>
+                                            <td className="px-4 py-2.5 text-right font-mono">{formatAngka(group.subtotal_terbayar)}</td>
+                                            <td className="px-4 py-2.5 text-right font-mono text-rose-500">{formatAngka(group.subtotal_potongan)}</td>
+                                            <td className="px-4 py-2.5 text-right font-mono text-emerald-600 dark:text-emerald-400">{formatAngka(group.subtotal_kwitansi)}</td>
+                                            <td className="px-4 py-2.5 text-right font-mono">{formatAngka(group.subtotal_penambah)}</td>
                                         </tr>
-                                        <tr className={`font-black border-t ${isDarkMode
-                                            ? 'bg-sky-950/40 border-sky-900 text-sky-300'
-                                            : 'bg-sky-100 border-sky-100 text-sky-900'
-                                            }`}>
-                                            <td colSpan={6} className="p-3 text-right uppercase tracking-wide">SALDO AKHIR CUSTOMER :</td>
-                                            <td className="p-3 text-right font-mono text-rose-600 dark:text-rose-400 text-sm">
-                                                Rp {Number(group.saldo_akhir || 0).toLocaleString('id-ID')}
+                                        <tr className={`font-black border-t ${isDarkMode ? 'bg-sky-950/40 border-sky-900' : 'bg-sky-50/70 border-sky-100'}`}>
+                                            <td colSpan={6} className="px-4 py-2.5 text-right uppercase tracking-wider text-[10px] text-slate-600 dark:text-sky-200">
+                                                Saldo Akhir Customer
+                                            </td>
+                                            <td className={`px-4 py-2.5 text-right font-mono text-xs ${group.saldo_akhir < -1 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                                                Rp {formatAngka(group.saldo_akhir)}
                                             </td>
                                         </tr>
                                     </tfoot>
@@ -795,50 +889,96 @@ const MutasiPiutang = () => {
                 )}
 
                 {/* 2. TAMPILAN MODE REKAP */}
-                {modeLaporan === '2' && (
+                {!loading && modeLaporan === '2' && (
                     <div className="overflow-x-auto text-xs">
-                        <table className={`w-full text-left border-collapse border rounded-xl ${isDarkMode ? 'border-gray-700' : 'border-slate-200'
-                            }`}>
+                        <table className="w-full text-left border-collapse">
                             <thead>
-                                <tr className={`font-black uppercase text-[11px] border-b ${isDarkMode
-                                    ? 'bg-gray-900 border-gray-700 text-gray-300'
-                                    : 'bg-slate-50 border-slate-200 text-slate-700'
-                                    }`}>
-                                    <th className="p-3.5">Cabang</th>
-                                    <th className="p-3.5">Kode</th>
-                                    <th className="p-3.5">Pelanggan</th>
-                                    <th className="p-3.5 text-right">Saldo Awal</th>
-                                    <th className="p-3.5 text-right">Transaksi (Invoice)</th>
-                                    <th className="p-3.5 text-right">Pembayaran</th>
-                                    <th className="p-3.5 text-right">Saldo Akhir Piutang</th>
+                                <tr className={`text-[10px] font-black uppercase tracking-wider border-b ${isDarkMode ? 'bg-gray-900 border-gray-700 text-gray-400' : 'bg-slate-800 border-slate-800 text-slate-100'}`}>
+                                    <th className="px-4 py-3.5">Cabang</th>
+                                    <th className="px-4 py-3.5">Kode</th>
+                                    <th className="px-4 py-3.5">Pelanggan</th>
+                                    <th className="px-4 py-3.5 text-right">Saldo Awal</th>
+                                    <th className="px-4 py-3.5 text-right">Transaksi (Invoice)</th>
+                                    <th className="px-4 py-3.5 text-right">Pembayaran</th>
+                                    <th className="px-4 py-3.5 text-right">Saldo Akhir Piutang</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 dark:divide-gray-700 font-medium">
-                                {(reportData || []).map((row, idx) => (
-                                    <tr key={idx} className={`transition ${isDarkMode ? 'hover:bg-gray-700/30 text-gray-200' : 'hover:bg-slate-50 text-slate-800'
-                                        }`}>
-                                        <td className="p-3.5">{row.cabang_nama}</td>
-                                        <td className="p-3.5 font-mono font-bold text-sky-600 dark:text-sky-400">{row.cust_id}</td>
-                                        <td className="p-3.5 font-bold">{row.cust_name}</td>
-                                        <td className="p-3.5 text-right font-mono">{Number(row.saldo_awal || 0).toLocaleString('id-ID')}</td>
-                                        <td className="p-3.5 text-right font-mono font-bold text-sky-600 dark:text-sky-400">{Number(row.transaksi || 0).toLocaleString('id-ID')}</td>
-                                        <td className="p-3.5 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400">{Number(row.pembayaran || 0).toLocaleString('id-ID')}</td>
-                                        <td className="p-3.5 text-right font-mono font-black text-rose-600 dark:text-rose-400">
-                                            Rp {Number(row.saldo_akhir || 0).toLocaleString('id-ID')}
-                                        </td>
-                                    </tr>
-                                ))}
+                            <tbody className="divide-y divide-slate-100 dark:divide-gray-700/70">
+                                {filteredReportData.map((row, idx) => {
+                                    const saldo = Number(row.saldo_akhir || 0);
+                                    const isLunas = Math.abs(saldo) < 1;
+                                    const isLebihBayar = saldo <= -1;
+
+                                    return (
+                                        <tr
+                                            key={idx}
+                                            className={`transition-colors ${isDarkMode
+                                                    ? `${idx % 2 === 1 ? 'bg-gray-900/20' : ''} hover:bg-gray-700/40 text-gray-200`
+                                                    : `${idx % 2 === 1 ? 'bg-slate-50/50' : 'bg-white'} hover:bg-sky-50/70 text-slate-800`
+                                                }`}
+                                        >
+                                            <td className="px-4 py-3 whitespace-nowrap">
+                                                <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${isDarkMode ? 'bg-gray-700/60 border-gray-600 text-gray-200' : 'bg-slate-100 border-slate-200 text-slate-600'}`}>
+                                                    {row.cabang_nama}
+                                                </span>
+                                            </td>
+                                            <td className="px-4 py-3 whitespace-nowrap">
+                                                <span className={`font-mono text-[11px] font-bold px-2 py-0.5 rounded-md ${isDarkMode ? 'bg-sky-950/60 text-sky-300' : 'bg-sky-50 text-sky-700'}`}>
+                                                    {row.cust_id}
+                                                </span>
+                                            </td>
+                                            <td className="px-4 py-3 font-bold uppercase text-[11px] tracking-tight">
+                                                {row.cust_name}
+                                            </td>
+                                            <td className={`px-4 py-3 text-right font-mono text-[11px] whitespace-nowrap ${Number(row.saldo_awal || 0) < 0 ? 'text-teal-600 dark:text-teal-400' : ''}`}>
+                                                {formatAngka(row.saldo_awal)}
+                                            </td>
+                                            <td className="px-4 py-3 text-right font-mono text-[11px] font-bold text-sky-600 dark:text-sky-400 whitespace-nowrap">
+                                                {Number(row.transaksi || 0) === 0 ? (
+                                                    <span className="text-slate-300 dark:text-gray-600 font-normal">-</span>
+                                                ) : formatAngka(row.transaksi)}
+                                            </td>
+                                            <td className="px-4 py-3 text-right font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                                                {Number(row.pembayaran || 0) === 0 ? (
+                                                    <span className="text-slate-300 dark:text-gray-600 font-normal">-</span>
+                                                ) : formatAngka(row.pembayaran)}
+                                            </td>
+                                            <td className="px-4 py-3 text-right whitespace-nowrap">
+                                                {isLunas ? (
+                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                                                        <CheckCircle2 size={11} /> LUNAS
+                                                    </span>
+                                                ) : isLebihBayar ? (
+                                                    <span className="font-mono text-[11px] font-black px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300">
+                                                        Rp {formatAngka(saldo)}
+                                                    </span>
+                                                ) : (
+                                                    <span className="font-mono text-[11px] font-black text-rose-600 dark:text-rose-400">
+                                                        Rp {formatAngka(saldo)}
+                                                    </span>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
                             </tbody>
                             <tfoot>
-                                <tr className={`font-black border-t-2 ${isDarkMode
-                                    ? 'bg-gray-900 border-gray-600 text-white'
-                                    : 'bg-slate-100 border-slate-300 text-slate-900'
-                                    }`}>
-                                    <td colSpan={3} className="p-3.5 text-right uppercase">GRAND TOTAL :</td>
-                                    <td className="p-3.5 text-right font-mono">Rp {grand.awal.toLocaleString('id-ID')}</td>
-                                    <td className="p-3.5 text-right font-mono text-sky-600 dark:text-sky-400">Rp {grand.trans.toLocaleString('id-ID')}</td>
-                                    <td className="p-3.5 text-right font-mono text-emerald-600 dark:text-emerald-400">Rp {grand.bayar.toLocaleString('id-ID')}</td>
-                                    <td className="p-3.5 text-right font-mono text-rose-600 dark:text-rose-400 text-sm">Rp {grand.akhir.toLocaleString('id-ID')}</td>
+                                <tr className={`font-black border-t-2 text-xs ${isDarkMode ? 'bg-gray-900 border-gray-600 text-white' : 'bg-slate-100 border-slate-300 text-slate-900'}`}>
+                                    <td colSpan={3} className="px-4 py-3.5 text-right uppercase tracking-wider text-[11px]">
+                                        Grand Total
+                                    </td>
+                                    <td className="px-4 py-3.5 text-right font-mono whitespace-nowrap">
+                                        Rp {formatAngka(grand.awal)}
+                                    </td>
+                                    <td className="px-4 py-3.5 text-right font-mono text-sky-600 dark:text-sky-400 whitespace-nowrap">
+                                        Rp {formatAngka(grand.trans)}
+                                    </td>
+                                    <td className="px-4 py-3.5 text-right font-mono text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                                        Rp {formatAngka(grand.bayar)}
+                                    </td>
+                                    <td className="px-4 py-3.5 text-right font-mono text-rose-600 dark:text-rose-400 whitespace-nowrap text-sm">
+                                        Rp {formatAngka(grand.akhir)}
+                                    </td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -846,56 +986,43 @@ const MutasiPiutang = () => {
                 )}
 
                 {/* 3. TAMPILAN MODE KARTU PIUTANG */}
-                {modeLaporan === '3' && (
-                    <div className="space-y-6 overflow-x-auto text-xs">
-                        {(reportData || []).map((group, kIdx) => (
-                            <div key={kIdx} className={`border rounded-xl overflow-hidden shadow-xs ${isDarkMode ? 'border-gray-700 bg-gray-900/40' : 'border-slate-200 bg-white'
-                                }`}>
-                                <div className={`p-3.5 flex justify-between items-center font-bold border-b ${isDarkMode
-                                    ? 'bg-gray-900 border-gray-700 text-white'
-                                    : 'bg-slate-50 border-slate-200 text-slate-800'
-                                    }`}>
+                {!loading && modeLaporan === '3' && (
+                    <div className="p-5 space-y-5 overflow-x-auto text-xs">
+                        {filteredReportData.map((group, kIdx) => (
+                            <div key={kIdx} className={`border rounded-xl overflow-hidden shadow-xs ${isDarkMode ? 'border-gray-700 bg-gray-900/30' : 'border-slate-200 bg-white'}`}>
+                                <div className={`px-4 py-3 flex flex-wrap justify-between items-center gap-2 border-b ${isDarkMode ? 'bg-slate-800/80 border-gray-700' : 'bg-gradient-to-r from-slate-50 to-white border-slate-200'}`}>
                                     <div className="flex items-center gap-2">
-                                        <span className="text-sky-600 font-black">KARTU PIUTANG:</span>
-                                        <span className="font-bold">{group.cust_name}</span>
-                                        <span className={`font-mono text-[11px] ${isDarkMode ? 'text-gray-400' : 'text-slate-500'}`}>
-                                            ({group.cust_id})
+                                        <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-white dark:bg-sky-600">
+                                            {group.cust_id}
                                         </span>
+                                        <span className="font-black uppercase">{group.cust_name}</span>
                                     </div>
-                                    <div>
-                                        <span className={isDarkMode ? 'text-gray-400' : 'text-slate-500'}>SALDO AWAL: </span>
-                                        <strong className="font-mono text-slate-800 dark:text-white">
-                                            Rp {Number(group.saldo_awal || 0).toLocaleString('id-ID')}
-                                        </strong>
+                                    <div className="text-[11px]">
+                                        <span className={isDarkMode ? 'text-gray-400' : 'text-slate-500'}>Saldo Awal: </span>
+                                        <strong className="font-mono">Rp {formatAngka(group.saldo_awal)}</strong>
                                     </div>
                                 </div>
 
                                 <table className="w-full text-left border-collapse">
                                     <thead>
-                                        <tr className={`border-b font-black text-[11px] uppercase ${isDarkMode
-                                            ? 'bg-gray-800/80 border-gray-700 text-gray-300'
-                                            : 'bg-white border-slate-200 text-slate-700'
-                                            }`}>
-                                            <th className="p-3 text-left">Tanggal</th>
-                                            <th className="p-3 text-left">No. Bukti</th>
-                                            <th className="p-3 text-left">Keterangan</th>
-                                            <th className="p-3 text-right">Penjualan (Debet)</th>
-                                            <th className="p-3 text-right">Pembayaran (Kredit)</th>
-                                            <th className="p-3 text-right">Saldo</th>
+                                        <tr className={`border-b text-[10px] font-black uppercase tracking-wider ${isDarkMode ? 'bg-gray-900 border-gray-700 text-gray-400' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>
+                                            <th className="px-4 py-2.5">Tanggal</th>
+                                            <th className="px-4 py-2.5">No. Bukti</th>
+                                            <th className="px-4 py-2.5">Keterangan</th>
+                                            <th className="px-4 py-2.5 text-right">Penjualan (Debet)</th>
+                                            <th className="px-4 py-2.5 text-right">Pembayaran (Kredit)</th>
+                                            <th className="px-4 py-2.5 text-right">Saldo</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-slate-100 dark:divide-gray-700 font-mono">
+                                    <tbody className="divide-y divide-slate-100 dark:divide-gray-700/70 font-mono text-[11px]">
                                         {(group.rows || []).map((r, rIdx) => (
-                                            <tr key={rIdx} className={`transition ${isDarkMode ? 'hover:bg-gray-800/50 text-gray-200' : 'hover:bg-slate-50/80 text-slate-800'
-                                                }`}>
-                                                <td className="p-3">{r.tanggal}</td>
-                                                <td className="p-3 font-bold text-slate-700 dark:text-slate-200">{r.no_bukti}</td>
-                                                <td className="p-3 font-sans font-medium">{r.keterangan}</td>
-                                                <td className="p-3 text-right text-sky-600 dark:text-sky-400">{r.penjualan ? Number(r.penjualan).toLocaleString('id-ID') : '-'}</td>
-                                                <td className="p-3 text-right text-emerald-600 dark:text-emerald-400">{r.pembayaran ? Number(r.pembayaran).toLocaleString('id-ID') : '-'}</td>
-                                                <td className="p-3 text-right font-black text-slate-800 dark:text-white">
-                                                    Rp {Number(r.saldo || 0).toLocaleString('id-ID')}
-                                                </td>
+                                            <tr key={rIdx} className={`transition ${isDarkMode ? 'hover:bg-gray-800/60 text-gray-200' : 'hover:bg-sky-50/50 text-slate-700'}`}>
+                                                <td className="px-4 py-2.5 whitespace-nowrap">{r.tanggal}</td>
+                                                <td className="px-4 py-2.5 font-bold whitespace-nowrap">{r.no_bukti}</td>
+                                                <td className="px-4 py-2.5 font-sans font-medium">{r.keterangan}</td>
+                                                <td className="px-4 py-2.5 text-right text-sky-600 dark:text-sky-400">{r.penjualan ? formatAngka(r.penjualan) : '-'}</td>
+                                                <td className="px-4 py-2.5 text-right text-emerald-600 dark:text-emerald-400">{r.pembayaran ? formatAngka(r.pembayaran) : '-'}</td>
+                                                <td className="px-4 py-2.5 text-right font-black whitespace-nowrap">Rp {formatAngka(r.saldo)}</td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -906,9 +1033,12 @@ const MutasiPiutang = () => {
                 )}
 
                 {/* Empty State */}
-                {(!reportData || reportData.length === 0) && !loading && (
-                    <div className="p-12 text-center text-slate-400 font-bold text-xs">
-                        Tidak ada catatan mutasi piutang pada filter periode ini.
+                {!loading && filteredReportData.length === 0 && (
+                    <div className="p-14 text-center space-y-2">
+                        <FileText size={32} className={`mx-auto ${isDarkMode ? 'text-gray-600' : 'text-slate-300'}`} />
+                        <p className={`text-xs font-bold ${isDarkMode ? 'text-gray-400' : 'text-slate-500'}`}>
+                            {tableSearch ? `Tidak ada pelanggan yang cocok dengan "${tableSearch}".` : 'Tidak ada catatan mutasi piutang pada filter periode ini.'}
+                        </p>
                     </div>
                 )}
             </div>
