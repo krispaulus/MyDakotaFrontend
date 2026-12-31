@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom';
 import api from '../api/axios';
 import DataTableTemplate from '../components/organisms/DataTableTemplate';
 import { useDarkMode } from '../context/DarkModeContext';
-import { Filter, Printer, X, RefreshCw, RotateCcw, SquarePen, Trash2 } from 'lucide-react';
+import { Filter, Printer, X, RefreshCw, RotateCcw, SquarePen, Trash2, Lock } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 const PembayaranVendor = () => {
@@ -50,8 +50,11 @@ const PembayaranVendor = () => {
         total_dpp: 0,
         nilai_ppn: 0,
         nilai_pph: 0,
+        tpayh_postingyn: 'N',
         details: []
     });
+
+    const isLocked = isEditMode && formData.tpayh_postingyn === 'Y';
 
     // Ambil cabang aktif user login dari localStorage / sesuaikan key dengan AuthContext aplikasi kamu
     const getLoginCabangId = (list = []) => {
@@ -237,6 +240,7 @@ const PembayaranVendor = () => {
             total_dpp: 0,
             nilai_ppn: 0,
             nilai_pph: 0,
+            tpayh_postingyn: 'N',
             details: []
         });
         setIsModalOpen(true);
@@ -263,6 +267,7 @@ const PembayaranVendor = () => {
                 total_dpp: header?.total_dpp ?? item.total_dpp ?? 0,
                 nilai_ppn: header?.nilai_ppn ?? 0,
                 nilai_pph: header?.nilai_pph ?? 0,
+                tpayh_postingyn: header?.tpayh_postingyn || item.tpayh_postingyn || 'N',
                 details
             });
             setIsModalOpen(true);
@@ -1100,11 +1105,18 @@ const PembayaranVendor = () => {
             className="fixed inset-0 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs transition-opacity"
             style={{ zIndex: 99999 }}
         >
-            <div className={`w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden transition-all transform ${isDarkMode ? 'bg-gray-800 text-white' : 'bg-white text-slate-800'}`}>
-                <div className="px-8 py-6 border-b border-slate-100 flex items-center justify-between">
-                    <h2 className="text-base font-black uppercase tracking-wider text-slate-800">
-                        {isEditMode ? `EDIT PEMBAYARAN VENDOR (${formData.tpayh_no})` : 'ADD PEMBAYARAN VENDOR INFO'}
-                    </h2>
+            <div className={`w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl transition-all transform ${isDarkMode ? 'bg-gray-800 text-white' : 'bg-white text-slate-800'}`}>
+                <div className={`px-8 py-5 border-b sticky top-0 z-10 flex items-center justify-between ${isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-slate-100'}`}>
+                    <div className="flex items-center gap-2">
+                        <h2 className="text-base font-black uppercase tracking-wider text-slate-800">
+                            {isEditMode ? `EDIT PEMBAYARAN VENDOR (${formData.tpayh_no})` : 'ADD PEMBAYARAN VENDOR INFO'}
+                        </h2>
+                        {isLocked && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-200 rounded">
+                                <Lock size={11} /> READ-ONLY (SUDAH POSTING)
+                            </span>
+                        )}
+                    </div>
                     <button
                         type="button"
                         onClick={() => setIsModalOpen(false)}
@@ -1127,13 +1139,17 @@ const PembayaranVendor = () => {
                             >
                                 <option value="">-- Pilih Kode Cabang --</option>
                                 {formData.tpayh_cbid &&
-                                    !cabangList.some((c) => String(c.agen_id ?? '').trim() === String(formData.tpayh_cbid).trim()) && (
-                                        <option value={String(formData.tpayh_cbid)}>
-                                            {String(formData.tpayh_cbid).replace(/^0+/, '') === '1'
-                                                ? 'DLI PUSAT (1)'
-                                                : `CABANG (${formData.tpayh_cbid})`}
-                                        </option>
-                                    )}
+                                    !cabangList.some((c) => String(c.agen_id ?? '').trim() === String(formData.tpayh_cbid).trim()) && (() => {
+                                        const raw = String(formData.tpayh_cbid).trim();
+                                        const digits = raw.replace(/\D/g, '').replace(/^0+/, '') || '';
+                                        const matchedByDigits = digits
+                                            ? cabangList.find((c) => String(c.agen_id ?? '').replace(/^0+/, '') === digits)
+                                            : null;
+                                        const label = matchedByDigits
+                                            ? `${matchedByDigits.agen_nama} (${raw})`
+                                            : (digits === '1' ? `DLI PUSAT (${raw})` : `CABANG (${raw})`);
+                                        return <option value={raw}>{label}</option>;
+                                    })()}
                                 {cabangList.map((cabang, idx) => {
                                     const idVal = cabang.agen_id ? String(cabang.agen_id) : '1';
                                     return (
@@ -1162,9 +1178,13 @@ const PembayaranVendor = () => {
                             <input
                                 type="date"
                                 required
+                                disabled={isLocked}
                                 value={formData.tpayh_tanggal}
                                 onChange={(e) => setFormData({ ...formData, tpayh_tanggal: e.target.value })}
-                                className="w-full px-3.5 py-2.5 border border-slate-200 rounded-lg bg-white font-medium text-slate-800 outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition"
+                                className={`w-full px-3.5 py-2.5 border border-slate-200 rounded-lg font-medium outline-none transition ${isLocked
+                                    ? 'bg-slate-100 text-slate-500 cursor-not-allowed'
+                                    : 'bg-white text-slate-800 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600'
+                                    }`}
                             />
                         </div>
 
@@ -1172,6 +1192,7 @@ const PembayaranVendor = () => {
                             <label className="font-bold text-slate-700 block mb-1.5">Nama Vendor</label>
                             <select
                                 required
+                                disabled={isLocked}
                                 value={formData.tpayh_vendname}
                                 onChange={(e) => {
                                     const selected = vendorList.find(v => v.vend_name === e.target.value);
@@ -1181,7 +1202,10 @@ const PembayaranVendor = () => {
                                         tpayh_vendid: selected ? selected.vend_id : ''
                                     });
                                 }}
-                                className="w-full px-3.5 py-2.5 border border-slate-200 rounded-lg bg-white font-bold text-slate-800 uppercase outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition"
+                                className={`w-full px-3.5 py-2.5 border border-slate-200 rounded-lg font-bold uppercase outline-none transition ${isLocked
+                                    ? 'bg-slate-100 text-slate-500 cursor-not-allowed'
+                                    : 'bg-white text-slate-800 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600'
+                                    }`}
                             >
                                 <option value="">-- Pilih Vendor --</option>
                                 {vendorList.map((vendor, idx) => (
@@ -1197,22 +1221,28 @@ const PembayaranVendor = () => {
                             <input
                                 type="number"
                                 required
+                                disabled={isLocked}
                                 value={formData.total_dpp}
                                 onChange={(e) => setFormData({ ...formData, total_dpp: e.target.value })}
-                                className="w-full px-3.5 py-2.5 border border-slate-200 rounded-lg bg-white font-mono font-bold text-emerald-600 outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition"
+                                className={`w-full px-3.5 py-2.5 border border-slate-200 rounded-lg font-mono font-bold outline-none transition ${isLocked
+                                    ? 'bg-slate-100 text-slate-500 cursor-not-allowed'
+                                    : 'bg-white text-emerald-600 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600'
+                                    }`}
                             />
                         </div>
 
                         <div className="md:col-span-2 space-y-2">
                             <div className="flex items-center justify-between">
                                 <label className="font-bold text-slate-700">Detail Invoice Vendor</label>
-                                <button
-                                    type="button"
-                                    onClick={handleOpenPicker}
-                                    className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition cursor-pointer"
-                                >
-                                    + Cari Invoice Vendor
-                                </button>
+                                {!isLocked && (
+                                    <button
+                                        type="button"
+                                        onClick={handleOpenPicker}
+                                        className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition cursor-pointer"
+                                    >
+                                        + Cari Invoice Vendor
+                                    </button>
+                                )}
                             </div>
 
                             <div className="overflow-x-auto border border-slate-200 rounded-lg">
@@ -1248,19 +1278,25 @@ const PembayaranVendor = () => {
                                                     <td className="p-2 text-right">
                                                         <input
                                                             type="number"
+                                                            disabled={isLocked}
                                                             value={d.nilai_bayar}
                                                             onChange={(e) => handleChangeNilaiBayar(d.aptivh_id, e.target.value)}
-                                                            className="w-32 px-2 py-1 border border-slate-300 rounded text-right font-mono font-bold"
+                                                            className={`w-32 px-2 py-1 border border-slate-300 rounded text-right font-mono font-bold ${isLocked ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : ''
+                                                                }`}
                                                         />
                                                     </td>
                                                     <td className="p-2 text-center">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleRemoveDetail(d.aptivh_id)}
-                                                            className="px-2 py-1 bg-rose-500 hover:bg-rose-600 text-white rounded cursor-pointer"
-                                                        >
-                                                            Hapus
-                                                        </button>
+                                                        {!isLocked ? (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleRemoveDetail(d.aptivh_id)}
+                                                                className="px-2 py-1 bg-rose-500 hover:bg-rose-600 text-white rounded cursor-pointer"
+                                                            >
+                                                                Hapus
+                                                            </button>
+                                                        ) : (
+                                                            <span className="text-slate-400">-</span>
+                                                        )}
                                                     </td>
                                                 </tr>
                                             ))
@@ -1291,10 +1327,14 @@ const PembayaranVendor = () => {
                             <label className="font-bold text-slate-700 block mb-1.5">Keterangan</label>
                             <textarea
                                 rows={3}
+                                disabled={isLocked}
                                 placeholder="Masukkan rincian keterangan pelunasan..."
                                 value={formData.tpayh_keterangan}
                                 onChange={(e) => setFormData({ ...formData, tpayh_keterangan: e.target.value })}
-                                className="w-full px-3.5 py-2.5 border border-slate-200 rounded-lg bg-white font-medium text-slate-800 outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition"
+                                className={`w-full px-3.5 py-2.5 border border-slate-200 rounded-lg font-medium outline-none transition ${isLocked
+                                    ? 'bg-slate-100 text-slate-500 cursor-not-allowed'
+                                    : 'bg-white text-slate-800 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600'
+                                    }`}
                             />
                         </div>
                     </div>
@@ -1305,14 +1345,16 @@ const PembayaranVendor = () => {
                             onClick={() => setIsModalOpen(false)}
                             className="px-8 py-2.5 border border-slate-300 text-slate-700 font-bold rounded-lg hover:bg-slate-50 transition uppercase cursor-pointer"
                         >
-                            CANCEL
+                            {isLocked ? 'TUTUP' : 'CANCEL'}
                         </button>
-                        <button
-                            type="submit"
-                            className="px-8 py-2.5 bg-indigo-900 hover:bg-indigo-950 text-white font-bold rounded-lg transition shadow-md uppercase cursor-pointer"
-                        >
-                            {isEditMode ? 'UPDATE PEMBAYARAN' : 'ADD PEMBAYARAN'}
-                        </button>
+                        {!isLocked && (
+                            <button
+                                type="submit"
+                                className="px-8 py-2.5 bg-indigo-900 hover:bg-indigo-950 text-white font-bold rounded-lg transition shadow-md uppercase cursor-pointer"
+                            >
+                                {isEditMode ? 'UPDATE PEMBAYARAN' : 'ADD PEMBAYARAN'}
+                            </button>
+                        )}
                     </div>
                 </form>
             </div>
