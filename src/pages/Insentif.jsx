@@ -843,7 +843,10 @@ const InsentifSuperadmin = () => {
                     periodeawal: genForm.periodeawal,
                     periodeakhir: genForm.periodeakhir
                 },
-                getAuthHeaders()
+                {
+                    ...getAuthHeaders(),
+                    timeout: 300000 // 5 menit
+                }
             );
 
             setShowGenerate(false);
@@ -856,10 +859,13 @@ const InsentifSuperadmin = () => {
                 handleOpenDetail(res.data.ipich_no);
             }
         } catch (err) {
+            const isTimeout = err.code === 'ECONNABORTED' || err.message?.toLowerCase().includes('timeout');
             showAlert(
-                'error',
-                'Gagal Generate Insentif',
-                err.response?.data?.message || 'Terjadi kesalahan saat melakukan generate insentif.'
+                isTimeout ? 'warning' : 'error',
+                isTimeout ? 'Proses Masih Berjalan' : 'Gagal Generate Insentif',
+                isTimeout
+                    ? 'Waktu tunggu habis karena data cukup besar. Server kemungkinan tetap menyelesaikan generate — silakan refresh halaman daftar beberapa saat lagi.'
+                    : (err.response?.data?.message || 'Terjadi kesalahan saat melakukan generate insentif.')
             );
         } finally {
             setGenerating(false);

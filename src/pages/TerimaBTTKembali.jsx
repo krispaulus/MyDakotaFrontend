@@ -87,7 +87,7 @@ const TerimaBTTKembali = () => {
             const ptId = localStorage.getItem('pt_id') || 'C';
 
             const payload = {
-                btt_id: formBTTID.trim(),
+                btt_id: formBTTID.trim().toUpperCase(),
                 tgl_kembali: formTglKembali,
                 agen_id: activeAgenId
             };
@@ -128,6 +128,47 @@ const TerimaBTTKembali = () => {
                     fetchData();
                 } catch (err) {
                     Swal.fire('Gagal!', err.response?.data?.error || 'Gagal menghapus.', 'error');
+                }
+            }
+        });
+    };
+
+    const handleEdit = (item) => {
+        Swal.fire({
+            title: `Edit Tgl Kembali (${item.tb_bttid})`,
+            html: `
+                <div class="text-left text-xs space-y-2 p-1">
+                    <div><b>Customer:</b> ${item.cust_name || '-'}</div>
+                    <div><b>Tujuan:</b> ${item.bttt_tujuankota || '-'}</div>
+                    <label class="font-bold text-slate-700 block pt-2">Tanggal Kembali:</label>
+                    <input id="swal-tgl-kembali" type="date" value="${item.tb_tglkembali || today}" class="w-full p-2 border border-slate-300 rounded-lg font-bold" />
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: 'Simpan',
+            confirmButtonColor: '#0284c7',
+            cancelButtonText: 'Batal',
+            preConfirm: () => {
+                const val = document.getElementById('swal-tgl-kembali').value;
+                if (!val) Swal.showValidationMessage('Tanggal kembali wajib diisi!');
+                return val;
+            }
+        }).then(async (res) => {
+            if (res.isConfirmed) {
+                try {
+                    const token = localStorage.getItem('token');
+                    const ptId = localStorage.getItem('pt_id') || 'C';
+                    await api.put(`/terima-btt/update?pt_id=${ptId}`, {
+                        btt_id: String(item.tb_bttid || '').trim().toUpperCase(),
+                        tgl_kembali: res.value,
+                        agen_id: activeAgenId
+                    }, {
+                        headers: { Authorization: `Bearer ${token}` }
+                    });
+                    Swal.fire('Berhasil!', 'Tanggal kembali berhasil diperbarui.', 'success');
+                    fetchData();
+                } catch (err) {
+                    Swal.fire('Gagal!', err.response?.data?.error || 'Gagal memperbarui data.', 'error');
                 }
             }
         });
@@ -220,8 +261,8 @@ const TerimaBTTKembali = () => {
                             type="text"
                             placeholder="Ketik atau scan nomor resi BTT..."
                             value={formBTTID}
-                            onChange={(e) => setFormBTTID(e.target.value)}
-                            className="w-full p-2 bg-white border border-slate-300 rounded-lg font-mono font-bold text-slate-800 outline-none focus:border-blue-500"
+                            onChange={(e) => setFormBTTID(e.target.value.toUpperCase())}
+                            className="w-full p-2 bg-white border border-slate-300 rounded-lg font-mono font-bold uppercase text-slate-800 outline-none focus:border-blue-500"
                             required
                             autoFocus
                         />
@@ -245,23 +286,6 @@ const TerimaBTTKembali = () => {
             </div>
         </div>
     ) : null;
-
-    useEffect(() => {
-        let isMounted = true;
-
-        const init = async () => {
-            if (isMounted) {
-                await fetchDropdowns().catch(console.error);
-                await fetchData().catch(console.error);
-            }
-        };
-
-        init();
-
-        return () => {
-            isMounted = false;
-        };
-    }, []);
 
     return (
         <div className="space-y-5">
@@ -301,8 +325,8 @@ const TerimaBTTKembali = () => {
                                 type="text"
                                 placeholder="Nomor BTT..."
                                 value={noBTT}
-                                onChange={(e) => setNoBTT(e.target.value)}
-                                className="w-full p-2 border border-slate-300 rounded-lg font-bold text-slate-800 outline-none"
+                                onChange={(e) => setNoBTT(e.target.value.toUpperCase())}
+                                className="w-full p-2 border border-slate-300 rounded-lg font-bold uppercase text-slate-800 outline-none"
                             />
                         </div>
 
@@ -387,6 +411,7 @@ const TerimaBTTKembali = () => {
                 isDarkMode={isDarkMode}
                 onFilter={() => setShowFilter(prev => !prev)}
                 onAdd={() => setIsAddModalOpen(true)}
+                onEdit={handleEdit}
                 onDelete={handleDelete}
             />
 
