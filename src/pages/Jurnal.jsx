@@ -20,10 +20,58 @@ const Jurnal = () => {
     const getActiveAgenId = () => (localStorage.getItem('active_agen_id') || localStorage.getItem('agen_id') || '').trim();
     const getActiveAgenNama = () => (localStorage.getItem('active_agen_nama') || '').trim();
 
+    const canAccessAllCabang = () => {
+        let userObj = {};
+        try {
+            userObj = JSON.parse(localStorage.getItem('user') || '{}') || {};
+        } catch {
+            userObj = {};
+        }
+
+        const username = String(
+            localStorage.getItem('username') ||
+            userObj.username ||
+            ''
+        ).trim().toUpperCase();
+
+        const nama = String(
+            localStorage.getItem('nama') ||
+            localStorage.getItem('user_nama') ||
+            localStorage.getItem('fullname') ||
+            userObj.nama ||
+            userObj.name ||
+            userObj.fullname ||
+            ''
+        ).trim().toUpperCase();
+
+        const role = String(
+            localStorage.getItem('role') ||
+            localStorage.getItem('user_role') ||
+            localStorage.getItem('jabatan') ||
+            userObj.role ||
+            userObj.jabatan ||
+            ''
+        ).trim().toUpperCase();
+
+        const allowedUsernames = ['TRI', 'TRISUGIARTI', 'KEPALA_KEUANGAN', 'KEPALAKET', 'KADEP_KEUANGAN'];
+        const isTri =
+            allowedUsernames.some((u) => username === u) ||
+            username.includes('TRI') ||
+            nama.includes('TRI SUGIARTI');
+        const isKepalaKeuangan =
+            allowedUsernames.some((u) => username === u) ||
+            role.includes('KEPALA KEUANGAN') ||
+            role.includes('HEAD OF FINANCE') ||
+            role.includes('MANAGER KEUANGAN') ||
+            nama.includes('KEPALA KEUANGAN');
+
+        return isTri || isKepalaKeuangan;
+    };
+
     const isPusatOrHolding = () => {
         const id = getActiveAgenId();
         const nama = getActiveAgenNama().toUpperCase();
-        return !id || id === 'ALL' || nama === 'ALL' || nama.includes('HOLDING');
+        return !id || id === 'ALL' || nama === 'ALL' || nama.includes('HOLDING') || canAccessAllCabang();
     };
 
     const [activeAgenId, setActiveAgenId] = useState(getActiveAgenId);
@@ -98,7 +146,7 @@ const Jurnal = () => {
         try {
             const token = localStorage.getItem('token');
             const ptId = getActivePtId();
-            const effectiveAgenId = getActiveAgenId();
+            const effectiveAgenId = isCabangLocked ? getActiveAgenId() : 'ALL';
             const effectiveCabang = isCabangLocked ? (getActiveAgenNama() || selectedCabang) : selectedCabang;
 
             let queryParams = `/gl/jurnal?limit=500&pt_id=${encodeURIComponent(ptId)}`;
@@ -133,7 +181,8 @@ const Jurnal = () => {
 
             const locked = !(
                 !latestId || latestId === 'ALL' ||
-                latestNama.toUpperCase() === 'ALL' || latestNama.toUpperCase().includes('HOLDING')
+                latestNama.toUpperCase() === 'ALL' || latestNama.toUpperCase().includes('HOLDING') ||
+                canAccessAllCabang()
             );
             setSelectedCabang(locked ? latestNama : '');
         };

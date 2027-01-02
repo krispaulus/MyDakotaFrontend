@@ -37,11 +37,61 @@ const PenerimaanPembayaran = () => {
     };
 
     // Helper dinamis membaca cabang aktif di header
+    // Helper dinamis membaca cabang aktif di header
     const getActiveAgenId = () => (localStorage.getItem('active_agen_id') || localStorage.getItem('active_cabang_id') || '').trim();
     const getActiveAgenNama = () => (localStorage.getItem('active_agen_nama') || localStorage.getItem('active_cabang_nama') || '').trim().toUpperCase();
+
+    const canAccessAllCabang = () => {
+        let userObj = {};
+        try {
+            userObj = JSON.parse(localStorage.getItem('user') || '{}') || {};
+        } catch {
+            userObj = {};
+        }
+
+        const username = String(
+            localStorage.getItem('username') ||
+            userObj.username ||
+            ''
+        ).trim().toUpperCase();
+
+        const nama = String(
+            localStorage.getItem('nama') ||
+            localStorage.getItem('user_nama') ||
+            localStorage.getItem('fullname') ||
+            userObj.nama ||
+            userObj.name ||
+            userObj.fullname ||
+            ''
+        ).trim().toUpperCase();
+
+        const role = String(
+            localStorage.getItem('role') ||
+            localStorage.getItem('user_role') ||
+            localStorage.getItem('jabatan') ||
+            userObj.role ||
+            userObj.jabatan ||
+            ''
+        ).trim().toUpperCase();
+
+        const allowedUsernames = ['TRI', 'TRISUGIARTI', 'KEPALA_KEUANGAN', 'KEPALAKET', 'KADEP_KEUANGAN'];
+        const isTri =
+            allowedUsernames.some((u) => username === u) ||
+            username.includes('TRI') ||
+            nama.includes('TRI SUGIARTI');
+        const isKepalaKeuangan =
+            allowedUsernames.some((u) => username === u) ||
+            role.includes('KEPALA KEUANGAN') ||
+            role.includes('HEAD OF FINANCE') ||
+            role.includes('MANAGER KEUANGAN') ||
+            nama.includes('KEPALA KEUANGAN');
+
+        return isTri || isKepalaKeuangan;
+    };
+
     const isHoldingUser = () => {
         const nama = getActiveAgenNama();
-        return !getActiveAgenId() || nama.includes('HOLDING');
+        return !getActiveAgenId() || nama.includes('HOLDING') || canAccessAllCabang();
     };
 
     // 2. Deklarasikan state agen aktif
@@ -342,8 +392,16 @@ const PenerimaanPembayaran = () => {
                 params.start_date = startDate;
                 params.end_date = endDate;
             }
-            if (currentAgenId) params.agen_id = currentAgenId;
-            if (currentCabang && currentCabang !== 'ALL') params.cabang = currentCabang;
+            if (isCabangLocked && currentAgenId) {
+                params.agen_id = currentAgenId;
+            } else {
+                params.agen_id = 'ALL';
+            }
+            if (currentCabang && currentCabang !== 'ALL') {
+                params.cabang = currentCabang;
+            } else if (!isCabangLocked) {
+                params.cabang = 'ALL';
+            }
             if (filterCustomer.trim()) params.customer = filterCustomer.trim();
             if (filterNoReceipt.trim()) params.no_receipt = filterNoReceipt.trim();
             if (filterNoKwitansi.trim()) params.no_kwitansi = filterNoKwitansi.trim();
@@ -416,7 +474,7 @@ const PenerimaanPembayaran = () => {
             setActiveAgenId(latestId);
             setActiveAgenNama(latestNama);
 
-            const locked = !(!latestId || latestNama.includes('HOLDING'));
+            const locked = !(!latestId || latestNama.includes('HOLDING') || canAccessAllCabang());
             const nextCabang = locked ? (latestNama || latestId) : 'ALL';
             setFilterCabang(nextCabang);
             fetchCustomersByCabang(nextCabang);
