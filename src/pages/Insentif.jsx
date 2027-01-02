@@ -10,7 +10,14 @@ const InsentifSuperadmin = () => {
     const { isDarkMode } = useDarkMode();
     const rawRole = (localStorage.getItem('role_akses') || '').toString().trim().toUpperCase();
     const rawName = (localStorage.getItem('user_name') || '').toString().trim().toLowerCase();
-    const isSuperAdmin = rawRole === 'S' || rawRole === 'SUPERADMIN' || rawName.startsWith('super');
+    const rawUsername = (localStorage.getItem('username') || '').toString().trim().toLowerCase();
+    const allowedUsers = ['kholid'];
+    const isSuperAdmin =
+        rawRole === 'S' ||
+        rawRole === 'SUPERADMIN' ||
+        rawName.startsWith('super') ||
+        allowedUsers.includes(rawName) ||
+        allowedUsers.includes(rawUsername);
 
     // State Autocomplete Filter PIC (Bar Atas)
     const [filterPicDisplay, setFilterPicDisplay] = useState('');
